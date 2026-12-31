@@ -1,4 +1,5 @@
 import { Vec3 } from 'vec3';
+import { rememberExit } from './shelterExit.js';
 
 const sides = [new Vec3(0,0,-1),new Vec3(1,0,0),new Vec3(0,0,1),new Vec3(-1,0,0)];
 
@@ -83,6 +84,7 @@ export async function buildShelter(bot, stopped) {
   }
   check();
   if (!enclosed(bot,feet)) throw new Error('Shelter is not sealed');
+  rememberExit(bot,feet,false);
 }
 
 export async function seekShelter(bot, stopped, GoalBlock) {
@@ -161,4 +163,5 @@ export async function digRefuge(bot, stopped) {
     throw new Error('Roof obstructed');
   await bot.placeBlock(support,sides[0].scaled(-1));
   if (!enclosed(bot,feet)) throw new Error('Refuge not sealed');
+  rememberExit(bot,feet,true);
 }

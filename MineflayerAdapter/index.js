@@ -33,6 +33,7 @@ import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent } from './nightWatch.js';
+import { leaveShelter, forgetExit } from './shelterExit.js';
 import { defendInReach, retreatSite } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import { watchSpawns } from './spawnWatch.js';
@@ -404,6 +405,7 @@ function registerBotEventHandlers() {
   bot.on('move',   () => sendEvent('move',   botPos()));
   bot.on('death', () => {
     console.warn('[mc] bot died');
+    forgetExit(bot);
     handleStop(true);
     sendEvent('death', botPos());
   });
@@ -700,6 +702,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
   try {
   if (['move', 'mine', 'place', 'wander', 'craft', 'smelt', 'findFlatArea'].includes(action)) companion?.stop();
+  if (['move','mine','wander','findFlatArea'].includes(action))
+    await leaveShelter(bot, () => _stopRequested, HOSTILE_MOB_NAMES);
   switch (action) {
 
     case 'move': {
