@@ -723,7 +723,12 @@ app.MapGet("/api/blueprints", () => Results.Ok(new[]
     { new { Id = "small-house", Name = "Small Survival House", Tags = new[] { "house", "starter" } } }));
 
 app.MapPost("/api/agent/connect", () => Results.Ok(new { Status = "connected" }));
-app.MapPost("/api/agent/stop",    () => Results.Ok(new { Status = "stopped" }));
+app.MapPost("/api/agent/stop", (AgentBackgroundService? agent) =>
+{
+    if (agent is null) return Results.BadRequest("Agent not enabled.");
+    agent.CancelGoal();
+    return Results.Ok(new { Status = "stop requested" });
+});
 app.MapPost("/api/agent/command", (CommandRequest req, AgentBackgroundService? agent,
     IToolCaller? tools) =>
 {

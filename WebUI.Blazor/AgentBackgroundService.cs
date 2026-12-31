@@ -407,7 +407,7 @@ public sealed class AgentBackgroundService(
     public void CancelGoal()
     {
         // Sprint 18: abort in-progress Node.js action immediately on cancel.
-        SendEmergencyStop();
+        SendEmergencyStop(interruptNavigation: true);
 
         if (_currentGoal is not null)
             logger.LogInformation("[goal] cancelled: {Goal} | pending actions: {PendingCount}",
@@ -1225,7 +1225,7 @@ public sealed class AgentBackgroundService(
         await _queue.ClearAndEnqueueAsync(
             new ActionData { Tool = "GetStatus" },
             () => worldAdapter.SendActionAsync(
-                new ActionData { Tool = EmergencyStopActionName }, CancellationToken.None),
+                new ActionData { Tool = EmergencyStopActionName, Arguments = { ["interruptNavigation"] = true } }, CancellationToken.None),
             onStopError: ex => logger.LogWarning(ex,
                 "[damage] ClearAndEnqueueAsync stop callback failed during damage interrupt"));
         _lastDamageInterruptAt = _timeProvider.UtcNow;
@@ -3636,12 +3636,12 @@ public sealed class AgentBackgroundService(
     /// Sprint 18: resolves "leo stop" not stopping Node.js and goal completion not aborting
     /// in-progress mine loops.
     /// </summary>
-    private void SendEmergencyStop()
+    private void SendEmergencyStop(bool interruptNavigation = false)
     {
         try
         {
             _ = worldAdapter.SendActionAsync(
-                new ActionData { Tool = EmergencyStopActionName }, CancellationToken.None);
+                new ActionData { Tool = EmergencyStopActionName, Arguments = { ["interruptNavigation"] = interruptNavigation } }, CancellationToken.None);
             logger.LogInformation("[stop] emergency stop dispatched to adapter via {Action}", EmergencyStopActionName);
         }
         catch (Exception ex)

@@ -33,7 +33,7 @@ import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import mineflayer from 'mineflayer';
 import mflPathfinder from 'mineflayer-pathfinder';
-const { pathfinder, Movements, goals: pfGoals } = mflPathfinder;
+const { pathfinder, goals: pfGoals } = mflPathfinder;
 import { WebSocketServer } from 'ws';
 import { emitGameModeEvent, normalizeGameMode } from './gameModeState.js';
 import { toVec3 } from './vec3.js';
@@ -92,26 +92,16 @@ let _dispatchingAction = null;
  *   1. Sets _stopRequested so in-progress loops exit on next iteration.
  *   2. Clears cmdQueue so no more queued commands run.
  *   3. Calls bot.pathfinder.setGoal(null) to cancel active pathfinding —
- *      UNLESS a place or move action is currently being dispatched. In that
- *      case, the pathfinder navigation must be allowed to complete to avoid
- *      "The goal was changed before it could be completed!" errors.
- *
- * Called directly from the WebSocket message handler (bypasses enqueueCommand)
- * so it takes effect immediately without waiting for the queue to drain.
+ *      when interrupted by a player or by damage. Routine cleanup lets
+ *      move/place finish to avoid abandoning a pending placement.
+ * Bypasses the queue so an active goto cannot block cancellation.
  */
-function handleStop() {
-  console.log('[stop] emergency stop — clearing queue, stopping pathfinder');
+function handleStop(interruptNavigation) {
   companion?.stop();
   _stopRequested = true;
-  cmdQueue.length = 0; // Drain pending commands
-
-  // Sprint 57 (TSK-0270 follow-up): Do NOT cancel pathfinder during place/move
-  // actions. Cancelling setGoal(null) while a place or move navigation is in
-  // progress causes "The goal was changed before it could be completed!" —
-  // which makes EVERY block placement fail. Instead, let the current
-  // navigation complete; subsequent queued actions are already cleared above.
+  cmdQueue.length = 0;
   const isNavigatingAction = _dispatchingAction === 'place' || _dispatchingAction === 'move';
-  if (!isNavigatingAction) {
+  if (interruptNavigation || !isNavigatingAction) {
     try { bot.pathfinder.setGoal(null); }
     catch (err) { console.debug('[stop] setGoal cancel ignored (bot may not be connected):', err && err.message); }
   } else {
@@ -182,6 +172,7 @@ async function drainQueue() {
     _stopRequested = false;
     _dispatchingAction = msg.action; // Sprint 57: track for handleStop suppression
     await dispatch(msg).catch(e => {
+      if (_stopRequested && e.name === 'GoalChanged') return;
       // Sprint 41: include action args (position, block, etc.) in the error event
       // so C# can log the exact context of the failure, not just the error message.
       const errorData = { action: msg.action, message: e.message };
@@ -314,7 +305,7 @@ wss.on('connection', (ws) => {
     // This ensures "leo stop" actually stops in-progress mining/pathfinding
     // rather than being queued behind the current action.
     if (msg.action === 'stop' || msg.action === 'StopNow' || msg.action === 'EmergencyStop') {
-      handleStop();
+      handleStop(msg.arguments?.interruptNavigation === true);
       return;
     }
 
@@ -708,6 +699,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         await bot.pathfinder.goto(new pfGoals.GoalNear(x, y, z, 1));
         sendEvent('moveComplete', { ...botPos(), correlationId });
       } catch (err) {
+        if (_stopRequested && err.name === 'GoalChanged') break;
         const reasonCode = classifyError(err.message, 'move');
         logStructured('warn', 'move', 'goto failed', {
           x, y, z, reasonCode, message: err.message, correlationId,

@@ -1,3 +1,4 @@
+import { clearInterval, setInterval } from 'node:timers';
 import pathfinder from 'mineflayer-pathfinder';
 const { goals } = pathfinder;
 
