@@ -85,6 +85,8 @@ public sealed class PlaceBlockGoal : IGoal
 
     public bool HasFailed(WorldState state)
     {
+        // The adapter can supply creative items just before placing.
+        if (state.IsCreativeMode || IsComplete(state)) return false;
         var have = state.Inventory.GetValueOrDefault(_item);
         return have <= 0 && !state.IsInventoryStale;
     }

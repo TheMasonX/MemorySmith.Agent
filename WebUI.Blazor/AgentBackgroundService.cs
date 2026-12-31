@@ -194,7 +194,7 @@ public sealed class AgentBackgroundService(
     // Sprint 52: max concurrent PlaceBlock dispatches per cycle.
     private readonly int _maxConcurrentPlaceBlock = maxConcurrentPlaceBlock;
     // Sprint 54 (TSK-0199): max character length for chat responses before splitting.
-    private readonly int _chatMaxResponseLength = chatMaxResponseLength > 0 ? chatMaxResponseLength : int.MaxValue;
+    private readonly int _chatMaxResponseLength = chatMaxResponseLength is > 0 and < 240 ? chatMaxResponseLength : 240;
 
     private readonly Channel<string> _gameErrors =
         Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleWriter = true });
@@ -256,11 +256,6 @@ public sealed class AgentBackgroundService(
     // is still processing the previous plan's actions.
     private DateTimeOffset _lastMeaningfulEventAt = DateTimeOffset.MinValue;
 
-    /// <summary>
-    /// Sprint 58 Wave D (TSK-0331): CTS for creative provisioning loop.
-    /// Cancelled in SetGoal before starting a new provisioning loop, and in CancelGoal.
-    /// </summary>
-    private CancellationTokenSource? _goalProvisioningCts;
     // Sprint 4a: connection status for SignalR push; D2: "reconnecting" broadcast
     private string _connectionStatus = "disconnected";
 
@@ -373,25 +368,6 @@ public sealed class AgentBackgroundService(
         _consecutiveGetStatusTimeouts = 0;
         // Sprint 54 (TSK-0226): reset per-block timeout counters for new goal.
         _blockTimeoutCounts.Clear();
-        // Sprint 52: Creative provisioning via /give. The adapter's creative API
-        // (setInventorySlot) may not work on all versions. /give provides a reliable
-        // fallback — works without OP on LAN worlds in 1.16.5.
-        if (_worldState.IsCreativeMode)
-        {
-            // Sprint 58 Wave D (TSK-0331): use a linked CTS so provisioning aborts
-            // when the goal changes. Previously used CancellationToken.None which
-            // could let /give commands leak across goal boundaries.
-            _goalProvisioningCts?.Cancel();
-            _goalProvisioningCts?.Dispose();
-            _goalProvisioningCts = new CancellationTokenSource();
-            // Link to connection CTS so shutdown also cancels provisioning.
-            var linkedCts = _connectionCts is not null
-                ? CancellationTokenSource.CreateLinkedTokenSource(
-                    _goalProvisioningCts.Token, _connectionCts.Token)
-                : _goalProvisioningCts;
-            _ = ProvisionGoalIfCreativeAsync(goal, linkedCts.Token);
-        }
-
         // TSK-0021: report task-relevant inventory instead of generic top-5 summary.
         var taskInv = SummarizeTaskRelevantInventory(goal);
         logger.LogInformation("[goal] set: {Goal} — {Description} | inventory: [{Inventory}] pos=({PosX},{PosY},{PosZ})",
@@ -417,8 +393,6 @@ public sealed class AgentBackgroundService(
         // can use Blueprint.Name (not the goal suffix slug) for fact key prefix matching.
         var previousBuildGoal = _currentGoal as IBuildGoal;
         _currentGoal = null;
-        // Sprint 58 Wave D (TSK-0331): cancel provisioning loop on goal cancel.
-        _goalProvisioningCts?.Cancel();
         _journal?.Log(new JournalEntry(
             _timeProvider.UtcNow, JournalEntryType.GoalCancel, previousGoalName ?? "unknown"));
         _consecutiveFailures = 0;
@@ -462,101 +436,6 @@ public sealed class AgentBackgroundService(
     /// current action in the dashboard.
     /// </summary>
     public ActionData? GetCurrentAction() => _queue.Peek();
-
-    // ── Creative provisioning (Sprint 52: delegated to adapter) ──────────────
-
-    /// <summary>
-    /// Sprint 56 (TSK-0275): Sanitize a block/item name for command dispatch.
-    /// Only allows alphanumeric characters and underscores. Rejects anything that could
-    /// be command injection (spaces, semicolons, shell metacharacters, path traversal).
-    /// Returns null if the name fails validation.
-    /// </summary>
-    private static string? SanitizeBlockName(string block)
-    {
-        if (string.IsNullOrWhiteSpace(block)) return null;
-        // Strip optional minecraft: namespace prefix.
-        var name = block.StartsWith("minecraft:", StringComparison.OrdinalIgnoreCase)
-            ? block[10..] : block;
-        // Only allow [a-zA-Z0-9_]; reject anything else (spaces, semicolons, etc.).
-        if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"^[a-zA-Z0-9_]+$"))
-            return null;
-        return name;
-    }
-
-    /// <summary>
-    /// Sprint 60 Wave D (TSK-0302): Creative provisioning via the adapter's
-    /// CreativeProvision action. Uses <c>bot.creative.setInventorySlot()</c>
-    /// (version-agnostic, no OP required) with a built-in /give fallback.
-    ///
-    /// This replaces the previous /give chat-command approach which silently
-    /// failed on LAN worlds where /give requires OP that can't be granted.
-    /// The adapter's <c>creativeProvider.js</c> handles the dual-path strategy.
-    /// </summary>
-    private async Task ProvisionGoalIfCreativeAsync(IGoal goal, CancellationToken ct)
-    {
-        try
-        {
-            if (goal is IBuildGoal buildGoal)
-            {
-                var materials = buildGoal.Blueprint.Materials
-                    .GroupBy(m => m.Block, StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(g => g.Key, g => g.Sum(m => m.Quantity), StringComparer.OrdinalIgnoreCase);
-
-                var anyProvisioned = false;
-                foreach (var (block, quantity) in materials)
-                {
-                    // Sprint 58 Wave C (TSK-0326): guard against goal change mid-provisioning.
-                    if (_currentGoal != goal)
-                    {
-                        logger.LogInformation(
-                            "[creative] goal changed during provisioning — stopping for '{Blueprint}'",
-                            buildGoal.Blueprint.Name);
-                        return;
-                    }
-
-                    // Sanitize block name (defensive).
-                    var safeBlock = SanitizeBlockName(block);
-                    if (safeBlock is null)
-                    {
-                        logger.LogWarning(
-                            "[creative] rejected unsafe block name '{Block}' for '{Blueprint}'",
-                            block, buildGoal.Blueprint.Name);
-                        continue;
-                    }
-
-                    var have = _worldState.Inventory.GetValueOrDefault(safeBlock);
-                    var need = Math.Max(0, quantity - have);
-                    if (need <= 0) continue;
-
-                    // 200ms spacing to avoid flooding the adapter
-                    if (anyProvisioned)
-                        await Task.Delay(200, ct);
-
-                    _queue.Enqueue(new ActionData
-                    {
-                        Tool = "CreativeProvision",
-                        Arguments =
-                        {
-                            ["item"] = safeBlock,
-                            ["count"] = need,
-                        }
-                    });
-                    logger.LogInformation(
-                        "[creative] provisioning {Need}x {Item} for '{Blueprint}' via CreativeProvision",
-                        need, block, buildGoal.Blueprint.Name);
-                    anyProvisioned = true;
-                }
-
-                if (anyProvisioned)
-                    _queue.Enqueue(new ActionData { Tool = "GetStatus" });
-            }
-        }
-        catch (OperationCanceledException) { /* shutdown */ }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "[creative] provisioning failed: {Message}", ex.Message);
-        }
-    }
 
     // Sprint 56 (TSK-0277 / TSK-0286): Denied commands are configurable via
     // Agent:Safety:DeniedCommands in appsettings.json (SafetyOptions).
@@ -1039,6 +918,17 @@ public sealed class AgentBackgroundService(
                         bqe.Blocks.Count, bqe.From.X, bqe.From.Y, bqe.From.Z,
                         bqe.To.X, bqe.To.Y, bqe.To.Z);
                     CompleteCorrelatedActionByTool(ActionProtocol.QueryBlocks);
+                    if (_pendingBuildCheck is { } check && bqe.From == check.Build.From && bqe.To == check.Build.To)
+                    {
+                        _pendingBuildCheck = null;
+                        if (_timeProvider.UtcNow <= check.Deadline)
+                        {
+                            var result = check.Build.Compare(bqe);
+                            _lastBuildScan = (check.Build, result, _timeProvider.UtcNow);
+                            _queue.Enqueue(ActionFactory.Create("Chat", ("message", result)));
+                            logger.LogInformation("[query] {BuildComparison}", result);
+                        }
+                    }
                     if (_pendingBlockReply is { } reply && bqe.From == reply.Target && bqe.To == reply.Target)
                     {
                         _pendingBlockReply = null;
@@ -1312,6 +1202,9 @@ public sealed class AgentBackgroundService(
 
     // Sprint 39 P1-C: HandleChatEventAsync now consumes IntentDraft? (was ChatInterpretation).
     // null = not addressed. Intent is a string field; goal creation routes through IntentManager.
+    private BuildSnapshot? _lastCompletedBuild;
+    private (BuildSnapshot Build, string Result, DateTimeOffset At)? _lastBuildScan;
+    private (BuildSnapshot Build, DateTimeOffset Deadline)? _pendingBuildCheck;
     private (Position Target, DateTimeOffset Deadline)? _pendingBlockReply;
 
     private async Task HandleChatEventAsync(WorldEvent worldEvent, CancellationToken ct)
@@ -1338,9 +1231,15 @@ public sealed class AgentBackgroundService(
         using var thinkingCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var thinkingTask = EnqueueThinkingIfSlowAsync(thinkingCts.Token);
 
+        var building = _currentGoal as IBuildGoal;
+        var snapshot = building is null ? _lastCompletedBuild : BuildSnapshot.Capture(building, _worldState);
         var chatState = _worldState.With(b =>
         {
             b.SetFact("currentGoal", _currentGoal?.Name ?? "idle", FactSource.Observed);
+            if (snapshot is not null)
+                b.SetFact("chatBuild", (building is null ? "Last completed " : "Active ") + snapshot.Summary, FactSource.Observed);
+            if (_lastBuildScan is { } scan && ReferenceEquals(snapshot, scan.Build))
+                b.SetFact("buildScan", $"{scan.At:HH:mm:ss} UTC: {scan.Result}", FactSource.Observed);
             if (_lastFailureReason is { } failure)
                 b.SetFact("lastFailure", failure.ToString(), FactSource.Observed);
         });
@@ -1370,6 +1269,19 @@ public sealed class AgentBackgroundService(
         // Sprint 12: IMPORTANT — save the response BEFORE the switch.
         var pendingResponse = !string.IsNullOrEmpty(intent.Response)
             ? intent.Response : null;
+
+        if (intent.Intent == "verify_build")
+        {
+            intent = intent with { Intent = "conversation", NextSteps = null };
+            if (snapshot is null) pendingResponse = "I don't have a build with a known location to check yet.";
+            else if (!snapshot.FitsQuery) pendingResponse = "This build exceeds my 4096-cell scan limit.";
+            else
+            {
+                _pendingBuildCheck = (snapshot, _timeProvider.UtcNow.AddSeconds(15));
+                _queue.Enqueue(snapshot.Query());
+                pendingResponse = $"Checking {snapshot.Name} against its blueprint.";
+            }
+        }
 
         if (intent.Item == "follow_player" && chat.PlayerPos is null)
         {
@@ -1658,23 +1570,7 @@ public sealed class AgentBackgroundService(
 
                 if (pendingResponse is not null)
                 {
-                    // Sprint 54 (TSK-0199): split long responses into multiple in-game chat messages
-                    var chunks = SplitResponse(pendingResponse, _chatMaxResponseLength);
-                    foreach (var chunk in chunks)
-                    {
-                        _queue.Enqueue(new ActionData
-                        {
-                            Tool = "Chat",
-                            Arguments = { ["message"] = chunk }
-                        });
-                        _ = PushChatToDashboardAsync("bot", botName, chunk);
-                    }
-                    if (chunks.Count > 1)
-                    {
-                        logger.LogInformation(
-                            "[chat] response split into {Count} messages (limit={Limit} chars)",
-                            chunks.Count, _chatMaxResponseLength);
-                    }
+                    EnqueueReply(botName, pendingResponse);
                     pendingResponse = null;
                 }
 
@@ -1788,25 +1684,28 @@ public sealed class AgentBackgroundService(
                 break;
         }
 
-        if (pendingResponse is not null)
+        if (pendingResponse is not null) EnqueueReply(botName, pendingResponse);
+    }
+
+    private void ReplacePendingPlan(IEnumerable<ActionData> actions)
+    {
+        lock (_pendingLock)
         {
-            // Sprint 54 (TSK-0199): split long responses into multiple in-game chat messages
-            var chunks = SplitResponse(pendingResponse, _chatMaxResponseLength);
-            foreach (var chunk in chunks)
-            {
-                _queue.Enqueue(new ActionData
-                {
-                    Tool = "Chat",
-                    Arguments = { ["message"] = chunk }
-                });
-                _ = PushChatToDashboardAsync("bot", botName, chunk);
-            }
-            if (chunks.Count > 1)
-            {
-                logger.LogInformation(
-                    "[chat] response split into {Count} messages (limit={Limit} chars)",
-                    chunks.Count, _chatMaxResponseLength);
-            }
+            _queue.DiscardPlan(_pendingActions);
+            _pendingActions.Clear();
+            _pendingActions.AddRange(actions);
+            _queue.EnqueueAll(_pendingActions);
+        }
+    }
+
+    private void EnqueueReply(string botName, string response)
+    {
+        // A slash at the beginning of any chunk must stay conversational.
+        foreach (var chunk in SplitResponse(response, _chatMaxResponseLength))
+        {
+            var message = chunk.TrimStart().StartsWith('/') ? "Command text: " + chunk : chunk;
+            _queue.Enqueue(ActionFactory.Create("Chat", ("message", message)));
+            _ = PushChatToDashboardAsync("bot", botName, message);
         }
     }
 
@@ -1843,6 +1742,8 @@ public sealed class AgentBackgroundService(
                 SummarizeTaskRelevantInventory(_currentGoal), isg.TargetCount,
                 _worldState.Position.X, _worldState.Position.Y, _worldState.Position.Z);
 
+        if (_currentGoal is IBuildGoal finishedBuild)
+            _lastCompletedBuild = BuildSnapshot.Capture(finishedBuild, _worldState);
         logger.LogInformation("[goal] completed: {Goal} | inventory: [{Inventory}]",
             _currentGoal.Name, SummarizeTaskRelevantInventory(_currentGoal));
         _currentGoal = null;
@@ -1851,8 +1752,7 @@ public sealed class AgentBackgroundService(
         // Sprint 15 P1 (Sprint 13 D3): clear recovery rate-limiter so the next run
         // of the same goal can trigger recovery fresh if it fails again.
         _lastRecoveredGoalName = null;
-        _queue.Clear();
-        lock (_pendingLock) _pendingActions.Clear();
+        ReplacePendingPlan([]);
         // Sprint 25 P0-D: clear correlation tracking on goal completion.
         _correlatedActions.Clear();
         _placeBlockContexts.Clear();
@@ -1994,6 +1894,8 @@ public sealed class AgentBackgroundService(
                             _currentGoal.Name, _worldState.GameMode, _worldState.IsInventoryStale,
                             SummarizeTaskRelevantInventory(_currentGoal), itemGoal2.TargetCount);
 
+                    if (_currentGoal is IBuildGoal finishedBuild)
+                        _lastCompletedBuild = BuildSnapshot.Capture(finishedBuild, _worldState);
                     logger.LogInformation("[goal] completed: {Goal} | inventory: [{Inventory}]",
                         _currentGoal.Name, SummarizeTaskRelevantInventory(_currentGoal));
 
@@ -2210,24 +2112,10 @@ public sealed class AgentBackgroundService(
                     foreach (var planAction in plan.Actions)
                         foreach (var kv in planContext)
                             planAction.Context.TryAdd(kv.Key, kv.Value);
-                    // Sprint 41: clear stale actions from the previous plan before enqueuing
-                    // the new one. Without this, old actions (e.g. PlaceBlock from a previous
-                    // cycle with a stale checkpoint) pile up and create a backlog that delays
-                    // new plan execution and confuses the governor's fingerprint check.
-                    _queue.Clear();
-                    _queue.EnqueueAll(plan.Actions);
+                    ReplacePendingPlan(plan.Actions);
                     _actionDispatchedThisCycle = false;
-                    // Sprint 58 Wave D (TSK-0333): reset block counter at plan cycle start
-                    // so it doesn't accumulate across continuous placement phases.
                     _blocksPlacedThisCycle = 0;
-                    // Sprint 38 P3: new plan generated — clear cycle outcomes accumulator so
-                    // the ILlmEvaluator only sees outcomes from this plan cycle (Sprint 39).
                     _cycleOutcomes.Clear();
-                    lock (_pendingLock)
-                    {
-                        _pendingActions.Clear();
-                        _pendingActions.AddRange(plan.Actions);
-                    }
                     _lastReplanAt = _timeProvider.UtcNow; // Sprint 18: record plan time
                     // Sprint 19: log action sequence for tracing plan structure
                     // TSK-0019: RLE-compress consecutive repeated actions (e.g. PlaceBlock×63)
@@ -2275,7 +2163,7 @@ public sealed class AgentBackgroundService(
                 _lastActionDispatchedAt = _timeProvider.UtcNow;
                 lock (_pendingLock)
                 {
-                    if (_pendingActions.Count > 0) _pendingActions.RemoveAt(0);
+                    _pendingActions.RemoveAll(pending => ReferenceEquals(pending, action));
                 }
                 Guid correlationId = Guid.Empty;
                 try
@@ -2406,12 +2294,15 @@ public sealed class AgentBackgroundService(
                                 evaluatingGoal.Name);
                             evalResult = new EvaluationResult(false, $"error: {evalEx.Message}");
                         }
-                        if (evalResult.ShouldReplan)
+                        if (evalResult.ShouldReplan && ReferenceEquals(evaluatingGoal, _currentGoal))
                         {
-                            logger.LogInformation(
-                                "[evaluator] LLM recommends replan for goal {Goal} after {Count} outcomes — breaking action loop. Suggestion: {Suggestion}",
-                                evaluatingGoal.Name, evalSnapshot.Length, evalResult.Suggestion);
-                            break; // exit action dispatch loop → outer while calls PlanAsync again
+                            // This is the agent loop itself. Finish recording this outcome,
+                            // then plan again without discarding unrelated player requests.
+                            ReplacePendingPlan([]);
+                            _cycleOutcomes.Clear();
+                            _lastReplanAt = DateTimeOffset.MinValue;
+                            logger.LogInformation("[evaluator] replanning {Goal}: {Suggestion}",
+                                evaluatingGoal.Name, evalResult.Suggestion);
                         }
 
                         // Sprint 57 Wave D / Sprint 58 Wave C (TSK-0325): track consecutive
@@ -2828,16 +2719,8 @@ public sealed class AgentBackgroundService(
     /// </summary>
     private void LogBuildProgress()
     {
-        if (_currentGoal?.Name is null || !_currentGoal.Name.StartsWith("Build:")) return;
-        var bpId = _currentGoal.Name["Build:".Length..];
-        // Get total blocks from the plan — approximate from last DecomposeBuild call
-        // We use a single fact to track total: build:{blueprint}:total
-        var totalKey = $"build:{bpId}:total";
-        int total = 215; // fallback for small-house
-        if (_worldState.Facts.TryGetValue(totalKey, out var tv) && tv?.ToString() is string ts)
-            int.TryParse(ts, out total);
-
-        var report = BuildProgressReport.FromFacts(_worldState, bpId, total);
+        if (_currentGoal is not IBuildGoal build) return;
+        var report = BuildProgressReport.FromFacts(_worldState, build.Blueprint.Name, build.Blocks.Count);
         if (report.PlacedCount > 0 || report.SkippedCount > 0)
         {
             logger.LogInformation(

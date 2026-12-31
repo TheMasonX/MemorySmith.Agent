@@ -27,3 +27,5 @@ Use only on the local flat test map. This changes Leo's inventory through normal
 3. With at least five oak logs available, request `Leo, build a bridge at 105 28 117`. Wait for completion. Request `Leo, build an arch at 105 28 115`. During either job ask for status.
 4. Run `node MineflayerAdapter/survival-fixture.mjs 51277 verify` to check every cell, including air. Use `inspect` to diagnose incomplete work.
 5. Restore Leo with `Leo, run /gamemode creative @s`. Confirm mode and stop the agent. Run `node MineflayerAdapter/survival-fixture.mjs 51277 cleanup` to return Leo to ground and remove the fixture and test builds. Check with `inspect` before restarting the agent.
+
+For the creative variant, leave the tree intact. Place an emerald block at 112 28 118 and a gold block at 112 28 117. Build the arch and bridge at the same coordinates as above. Use `Leo, verify the last build` after each one. The bot checks planned block types in the current or most recently completed blueprint for this session. This excludes orientation and unplanned spaces. Append `creative` to both the fixture verify and cleanup commands to include the additional cells.

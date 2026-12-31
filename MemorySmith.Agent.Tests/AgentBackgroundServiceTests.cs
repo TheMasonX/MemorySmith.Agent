@@ -59,6 +59,37 @@ public class AgentBackgroundServiceTests
 
     // -- PlanAsync call verification ---------------------------------------------------
 
+    private sealed class ReplanOnce : ILlmEvaluator
+    {
+        private int _calls;
+        public Task<EvaluationResult> EvaluateAsync(IGoal goal, IReadOnlyList<ActionOutcome> outcomes,
+            WorldState worldState, CancellationToken ct = default, bool forceEvaluate = false, WorldStateDiff? diff = null)
+            => Task.FromResult(new EvaluationResult(Interlocked.Increment(ref _calls) == 1));
+
+        public Task<EvaluationDirective> EvaluateWithDirectiveAsync(IGoal goal, IReadOnlyList<ActionOutcome> outcomes,
+            WorldState worldState, CancellationToken ct = default, bool forceEvaluate = false, WorldStateDiff? diff = null)
+            => Task.FromResult<EvaluationDirective>(new EvaluationDirective.Continue());
+    }
+
+    [Test]
+    public async Task EvaluatorReplanKeepsDispatchLoopAlive()
+    {
+        _planner.PlanToReturn = new ActionPlan("GatherWood", ["FindTree"], [new ActionData { Tool = "NoOp" }]);
+        _dispatcher.Register(new NoOpTool("NoOp"));
+        using var service = new WebUI.Blazor.AgentBackgroundService(_adapter, _dispatcher,
+            NullLogger<WebUI.Blazor.AgentBackgroundService>.Instance, _planner, llmEvaluator: new ReplanOnce());
+        service.SetGoal(new SimpleGoal("GatherWood", "", ["FindTree"], _ => false));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        await service.StartAsync(cts.Token);
+        try
+        {
+            while (_planner.PlanCalls.Count < 2 && !cts.IsCancellationRequested)
+                await Task.Delay(20);
+            Assert.That(_planner.PlanCalls.Count, Is.GreaterThanOrEqualTo(2));
+        }
+        finally { await service.StopAsync(CancellationToken.None); }
+    }
+
     [Test]
     public async Task PlanAsync_IsCalled_WhenQueueIsEmptyAndGoalIsSet()
     {

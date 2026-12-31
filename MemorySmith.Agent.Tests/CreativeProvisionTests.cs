@@ -8,6 +8,16 @@ public class CreativeProvisionTests
 {
     private readonly WorldState creative = new() { GameMode = "creative" };
 
+    [Test]
+    public void AbsentCreativeStackDoesNotAbandonPendingPlacement()
+    {
+        var goal = new global::Agent.Planning.Goals.PlaceBlockGoal("emerald_block");
+        Assert.That(goal.HasFailed(creative), Is.False);
+        Assert.That(goal.IsComplete(creative), Is.False);
+        goal.IncrementDispatched();
+        Assert.That(goal.IsComplete(creative), Is.True);
+    }
+
     [TestCase("iron_ore", "iron_ingot")]
     [TestCase("gold_ore", "gold_ingot")]
     [TestCase("ancient_debris", "netherite_scrap")]

@@ -50,6 +50,20 @@ public sealed class ActionQueue
         }
     }
 
+    /// <summary>Discard only actions owned by the stale plan, preserving FIFO for player requests.</summary>
+    public void DiscardPlan(IEnumerable<ActionData> actions)
+    {
+        var stale = new HashSet<ActionData>(actions, ReferenceEqualityComparer.Instance);
+        lock (_lock)
+        {
+            for (int remaining = _queue.Count; remaining > 0; remaining--)
+            {
+                var action = _queue.Dequeue();
+                if (!stale.Contains(action)) _queue.Enqueue(action);
+            }
+        }
+    }
+
     public ActionData? Dequeue()
     {
         lock (_lock)

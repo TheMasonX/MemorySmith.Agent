@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { Vec3 } from 'vec3'
 
 // Local flat test map. Setup and cleanup use Leo while the host is offline.
-const [port, mode] = process.argv.slice(2)
+const [port, mode, variant] = process.argv.slice(2)
 assert.ok(Number.isInteger(+port) && +port > 0 && +port <= 65535)
 assert.ok(['setup','inspect','verify','cleanup'].includes(mode))
 const observer = mode === 'inspect' || mode === 'verify'
@@ -22,6 +22,8 @@ const builds = [
   [105,30,115,107,30,115,'oak_planks']
 ]
 if (mode === 'cleanup' || mode === 'verify') boxes.push(...builds)
+if (variant === 'creative' && (mode === 'cleanup' || mode === 'verify'))
+  boxes.push([112,28,118,112,28,118,'emerald_block'],[112,28,117,112,28,117,'gold_block'])
 const expected = new Map()
 function cells([x1,y1,z1,x2,y2,z2], check) {
   for(let x=x1;x<=x2;x++) for(let y=y1;y<=y2;y++) for(let z=z1;z<=z2;z++) check(new Vec3(x,y,z))
@@ -39,7 +41,7 @@ try {
     assert.ok(name)
     if(mode === 'verify') {
       const wanted = expected.get(p.toString())
-      assert.equal(name, !wanted || wanted === 'birch_log' ? 'air' : wanted,p.toString())
+      assert.equal(name, !wanted || (variant !== 'creative' && wanted === 'birch_log') ? 'air' : wanted,p.toString())
     }
     if(name === 'air') return
     counts[name] = (counts[name] ?? 0)+1

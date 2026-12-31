@@ -29,6 +29,7 @@
 
 import { createCompanion } from './companion.js';
 import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
+import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
@@ -492,7 +493,7 @@ function findGroundY(x, z) {
       const block = bot.blockAt(toVec3(x, y, z));
       if (block && block.type !== 0) return y + 1;
     }
-  } catch (err) {
+  } catch {
     // Chunk not loaded — return null, caller will use original Y
   }
   return null;
@@ -612,7 +613,7 @@ function scanBlockBelow() {
         });
       }
     }
-  } catch (err) {
+  } catch {
     // Silent — blockAt can throw on unloaded chunks
   }
 }
@@ -1053,19 +1054,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       if (_stopRequested) break;
 
       let item = bot.inventory.items().find(i => i.name === shortMat || i.name === material);
-      // Sprint 52: creative inventory provisioned via reusable provider module.
-      // Sprint 56 (TSK-0270): use normalizeGameMode for robust comparison —
-      // bot.game.gameMode may be number (1) or string ("creative") depending on
-      // Mineflayer version and MC server implementation.
       if (!item && normalizeGameMode(bot.game?.gameMode) === 'creative') {
-        console.error(`[place] creative check: item=${shortMat} gameMode=${bot.game?.gameMode} inventorySize=${bot.inventory.items().length}`);
-        const { ensureCreativeItem } = require('./creativeProvider.cjs');
-        const ok = await ensureCreativeItem(bot, shortMat || material, 1);
-        console.error(`[place] creative result: item=${shortMat} ok=${ok}`);
-        if (ok) {
-          item = bot.inventory.items().find(i => i.name === shortMat || i.name === material);
-          console.error(`[place] creative recheck: item=${shortMat} found=${!!item}`);
-        }
+        item = await supplyCreativeBlock(bot, shortMat);
       }
       if (!item) {
         console.error(`[place] FAIL: ${material} not in inventory (gameMode=${bot.game?.gameMode}, inventory=[${bot.inventory.items().map(i=>i.name).join(',')}])`);
@@ -1507,37 +1497,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
     case 'status':
       sendBotStatus();
       break;
-
-    case 'CreativeProvision': {
-      // Sprint 60 Wave D (TSK-0302): Creative provisioning via adapter's
-      // ensureCreativeItem (uses setInventorySlot + /give fallback).
-      // Replaces the fragile C#-side /give chat command that silently fails on LAN.
-      const { item: provItem, count: provCount = 64 } = args;
-      if (!provItem) throw new Error('CreativeProvision requires item');
-      const { ensureCreativeItem } = require('./creativeProvider.cjs');
-      const ok = await ensureCreativeItem(bot, provItem, provCount);
-      if (ok) {
-        logStructured('info', 'CreativeProvision', 'success', {
-          item: provItem, count: provCount, correlationId,
-        });
-        sendEvent('creativeProvisionComplete', { item: provItem, count: provCount, correlationId });
-      } else {
-        logStructured('warn', 'CreativeProvision', 'failed — falling back to /give', {
-          item: provItem, count: provCount, correlationId,
-        });
-        // Fall back to /give as last resort
-        try {
-          bot.chat(`/give @p ${provItem} ${provCount}`);
-          sendEvent('creativeProvisionComplete', { item: provItem, count: provCount, correlationId });
-        } catch (e) {
-          logStructured('error', 'CreativeProvision', '/give also failed', {
-            item: provItem, error: e.message, correlationId,
-          });
-          sendEvent('error', { action: 'CreativeProvision', message: e.message, correlationId });
-        }
-      }
-      break;
-    }
 
     case 'chat':
       // Sprint 40 P0-B: guard against bot.chat() being called before bot has spawned.
