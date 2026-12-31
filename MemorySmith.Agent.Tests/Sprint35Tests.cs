@@ -88,11 +88,8 @@ public class Sprint35Tests
     }
 
     [Test]
-    public void BlockMinedEvent_UpdatesInventoryWithMappedDrop()
+    public void OreDropsAreNotCreditedBeforePickup()
     {
-        // Sprint 40 P0-B: BlockMinedEvent now updates inventory using the block-to-item
-        // drop map. diamond_ore maps to diamond via BlockToItemDrop. This ensures items
-        // are credited even when the drop entity is not collected (playerCollect miss).
         var projector = new WorldStateProjector();
         var state = new WorldState();
 
@@ -100,11 +97,7 @@ public class Sprint35Tests
             new Position(100, 64, 200), new Position(100, 64, 200), DateTimeOffset.UtcNow);
         var updated = projector.Apply(state, mined);
 
-        // Inventory should have been updated with the mapped drop name (diamond)
-        Assert.That(updated.Inventory.ContainsKey("diamond_ore"), Is.False,
-            "BlockMined should not update inventory with block name (diamond_ore) — uses mapped drop");
-        Assert.That(updated.Inventory.GetValueOrDefault("diamond"), Is.EqualTo(1),
-            "BlockMined should add mapped drop (diamond) to inventory via BlockToItemDrop");
+        Assert.That(updated.Inventory, Is.Empty);
 
         // The fact should still be stored for diagnostics
         Assert.That(updated.Facts.ContainsKey("event:BlockMined:Block"), Is.True,

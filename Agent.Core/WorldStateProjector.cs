@@ -31,15 +31,6 @@ namespace Agent.Core;
 /// Sprint 38 P4-A: ApplyItemConsumed added — ItemConsumedEvent now updates inventory.
 /// TSK-0117: ApplyCraftComplete and ApplySmeltComplete added — CraftCompleteEvent and
 /// SmeltCompleteEvent from the Node.js adapter now update inventory post-craft/post-smelt.
-/// Sprint 40 P0-B (Fix C): Restored inventory increment for BlockMinedEvent for self-dropping blocks.
-///   The Sprint 35 change removed ALL inventory updates from BlockMinedEvent, relying entirely
-///   on ItemCollectedEvent (playerCollect) for inventory truth. However, if the item drop entity
-///   is not collected (falls through a hole, too far away), playerCollect never fires and the
-///   inventory stays at 0 forever. This fix adds ApplyBlockMined which increments inventory
-///   for blocks that drop themselves (dirt, sand, logs, cobblestone, etc.) while still relying
-///   on ItemCollectedEvent for ores with different drop names (diamond_ore -> diamond).
-///   The block-to-item map covers known mappings; unknown blocks fall through to the bare
-///   block name as a best-effort default.
 /// </summary>
 public sealed class WorldStateProjector
 {
@@ -54,10 +45,8 @@ public sealed class WorldStateProjector
         GameModeChangedEvent e => ApplyGameModeChanged(current, e),
         DamageTakenEvent e => StoreFacts(current, e),  // Sprint 23: store facts only; health already updated via HealthEvent
         MoveEvent e => ApplyMove(current, e),
-        // Sprint 40 P0-B: ApplyBlockMined replaces the Sprint 35 bare StoreFacts call.
-        // Increments inventory for self-dropping blocks; falls back to ItemCollectedEvent
-        // for ores with different drop names (diamond_ore -> diamond).
-        BlockMinedEvent e => ApplyBlockMined(current, e),
+        // A dig can produce no drops, or a drop that remains in the world.
+        BlockMinedEvent e => StoreFacts(current, e, SourceFor(e)),
         ItemCollectedEvent e => ApplyItemCollected(current, e),
         // Sprint 35 P0-B: MineCompleteEvent stored as facts; lifecycle handled by AgentBackgroundService.
         MineCompleteEvent e => StoreFacts(current, e),
@@ -102,32 +91,6 @@ public sealed class WorldStateProjector
     {
         var result = current with { Position = e.Pos };
         return StoreFacts(result, e);
-    }
-
-    // ── TSK-0108: Shared block-to-item drop mapping ─────────────────────────────
-    // SelfDroppingBlocks and BlockToItemDrop moved to CommonMinecraftBlocks.cs
-    // so WorldModel.PredictMine uses the same mapping. Use CommonMinecraftBlocks.ResolveBlockDrop
-    // for the canonical item drop name given a block name.
-
-    /// <summary>
-    /// Sprint 40 P0-B: Restored inventory increment for BlockMinedEvent.
-    /// Maps the mined block name to its item drop and increments inventory.
-    /// For blocks that drop themselves (dirt, sand, logs), uses the block name directly.
-    /// For blocks with different drops (stone->cobblestone, diamond_ore->diamond),
-    /// uses the BlockToItemDrop map. Falls back to the block name for unknown blocks.
-    /// ItemCollectedEvent (playerCollect) remains the authoritative source and will
-    /// add a second increment when the item IS collected — but this is acceptable
-    /// because: (a) it's rare to mine a block and not collect it, (b) periodic
-    /// GetStatus reconciles any drift, and (c) the alternative (stuck at 0 forever
-    /// when drop falls through a hole) is far worse than occasional double-count.
-    /// </summary>
-    private static WorldState ApplyBlockMined(WorldState current, BlockMinedEvent e)
-    {
-        // TSK-0108: use shared resolver from CommonMinecraftBlocks for consistency
-        // with WorldModel.PredictMine.
-        var itemDrop = CommonMinecraftBlocks.ResolveBlockDrop(e.Block);
-        var result = current.With(b => b.AddInventoryItem(itemDrop, e.Count));
-        return StoreFacts(result, e, SourceFor(e));
     }
 
     /// <summary>

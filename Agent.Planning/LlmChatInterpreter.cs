@@ -172,7 +172,7 @@ public sealed class LlmChatInterpreter(
         if (llmResult?.Intent == "clarify" && !string.IsNullOrEmpty(llmResult.Response))
             logger?.LogInformation("[llm] low-confidence — clarification requested: {Question}", llmResult.Response);
 
-        return llmResult ?? quick;
+        return llmResult is null ? quick : ChatConstruction.PreferNamedPrefab(llmResult, effective, botName);
     }
 
     public void RecordBotSpoke() => patternFallback.RecordBotSpoke();
@@ -307,6 +307,8 @@ public sealed class LlmChatInterpreter(
 
         BUILD COMMAND: When the user says "build <something>" (e.g. "build a house",
         "build a tower"), you MUST use intent "build" AND provide a valid "blueprint".
+        Available prefabs include arch, bridge, small-house, castle, farm and wizards-tower.
+        Use the prefab for a named request, without extra placement steps.
         Look at their exact words to determine the blueprint ID. For example:
           "build a house"      → "build", "blueprint": "house"
           "build a tower"      → "build", "blueprint": "tower"

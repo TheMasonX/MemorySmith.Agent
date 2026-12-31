@@ -89,6 +89,11 @@ public static class AliasRegistry
     public static readonly IReadOnlyDictionary<string, string> BlueprintAliases =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["arch"]            = "arch",
+            ["bridge"]          = "bridge",
+            ["farm"]            = "farm",
+            ["castle"]          = "castle",
+            ["wizard tower"]    = "wizards-tower",
             ["house"]           = "small-house",
             ["small house"]     = "small-house",
             ["cabin"]           = "small-house",

@@ -1,0 +1,31 @@
+﻿{
+  "id": "tsk-0459-verify-survival-gathering-against-real-inventory-and-avoid-mining-underfoot",
+  "key": "TSK-0459",
+  "title": "Verify survival gathering against real inventory and avoid mining underfoot",
+  "description": "Live dirt test declared 3 when inventory had 2. BlockMined \u002B ItemCollected double count. Avoid destructive underfoot selection and optional tool crafting.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T10:55:26.238889Z",
+  "updatedAtUtc": "2026-12-31T11:04:42.1998097Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0459-verify-survival-gathering-against-real-inventory-and-avoid-mining-underfoot.json"
+}

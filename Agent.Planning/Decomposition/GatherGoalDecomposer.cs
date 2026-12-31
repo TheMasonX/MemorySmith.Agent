@@ -62,7 +62,7 @@ public sealed class GatherGoalDecomposer(HtnTaskLibrary taskLibrary) : IGoalDeco
         // material pre-gathering (planks, sticks), and the craft itself.
         var actions = new List<ActionData>();
         var requiredToolType = ToolRequirements.GetRequiredToolType(spec);
-        if (!state.IsCreativeMode && requiredToolType is not null
+        if (!state.IsCreativeMode && requiredToolType == ToolRequirements.Pickaxe
             && !ToolRequirements.HasAnyToolOfType(state.Inventory, requiredToolType))
         {
             var woodenTool = ToolRequirements.GetWoodenTool(requiredToolType);

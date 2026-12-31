@@ -202,17 +202,13 @@ public class WorldStateProjectorTests
     // from ItemCollectedEvent (Mineflayer playerCollect). GetStatus reconciles drift.
 
     [Test]
-    public void Apply_BlockMined_UpdatesInventoryForSelfDroppingBlocks()
+    public void MiningAndCollectingOneDropCreditsItOnce()
     {
-        // Sprint 40 P0-B: BlockMinedEvent now updates inventory for self-dropping blocks.
-        // The Sprint 35 change (no inventory updates) caused items to be lost when
-        // ItemCollectedEvent (playerCollect) never fired (e.g. drop fell through a hole).
-        // Self-dropping blocks like oak_log, dirt, cobblestone now increment inventory.
-        var ev = new BlockMinedEvent("oak_log", 5, new Position(0, 64, 0), new Position(0, 64, 0), Now);
-        var result = _projector.Apply(EmptyState, ev);
-
-        Assert.That(result.Inventory.GetValueOrDefault("oak_log"), Is.EqualTo(5),
-            "Sprint 40: Self-dropping block (oak_log) should update inventory");
+        var mined = new BlockMinedEvent("grass_block", 1, new Position(), new Position(), Now);
+        var dug = _projector.Apply(EmptyState, mined);
+        Assert.That(dug.Inventory.GetValueOrDefault("dirt"), Is.Zero);
+        var collected = _projector.Apply(dug, new ItemCollectedEvent("dirt", 1, Now));
+        Assert.That(collected.Inventory["dirt"], Is.EqualTo(1));
     }
 
     [Test]
@@ -230,15 +226,10 @@ public class WorldStateProjectorTests
     }
 
     [Test]
-    public void Apply_BlockMined_NamespacedId_UpdatesInventory()
+    public void NamespacedDigWithoutPickupLeavesInventoryAlone()
     {
-        // Sprint 40 P0-B: Namespaced BlockMinedEvent now updates inventory.
-        // The namespace is stripped and the block drop lookup is applied.
-        var ev = new BlockMinedEvent("minecraft:cobblestone", 64, new Position(0, 64, 0), new Position(0, 64, 0), Now);
-        var result = _projector.Apply(EmptyState, ev);
-
-        Assert.That(result.Inventory.GetValueOrDefault("cobblestone"), Is.EqualTo(64),
-            "Sprint 40: Namespaced BlockMinedEvent should update inventory");
+        var ev = new BlockMinedEvent("minecraft:cobblestone", 64, new Position(), new Position(), Now);
+        Assert.That(_projector.Apply(EmptyState, ev).Inventory, Is.Empty);
     }
 
     [Test]

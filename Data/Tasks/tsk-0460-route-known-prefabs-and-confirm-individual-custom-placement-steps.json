@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0460-route-known-prefabs-and-confirm-individual-custom-placement-steps",
+  "key": "TSK-0460",
+  "title": "Route known prefabs and confirm individual custom placement steps",
+  "description": "Arch request sometimes generates place steps. Validate coordinates and advance matching sequence goals only. Exercise live multi-block builds.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "construction",
+    "chat"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T10:57:31.2493734Z",
+  "updatedAtUtc": "2026-12-31T11:04:42.3048348Z",
+  "completedAtUtc": "2026-12-31T11:04:42.3048348Z",
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0460-route-known-prefabs-and-confirm-individual-custom-placement-steps.json"
+}

@@ -27,6 +27,7 @@
  *     events. Enables C#-side end-to-end action lifecycle tracking.
  */
 
+import { canHarvest } from './harvestPolicy.js';
 import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import mineflayer from 'mineflayer';
@@ -775,7 +776,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
         // ── Helper: filter out positions that have exhausted dig retries ─────
         function excludeExhausted(candidates) {
-          return candidates?.filter(c => !isDigExhausted(c)) ?? [];
+          return candidates?.filter(c => !isDigExhausted(c) && canHarvest(bot, c)) ?? [];
         }
 
         // ── First pass: blocks at the expected Y-level ───────────────────────
@@ -1026,15 +1027,16 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             }
           }
 
+          if (!canHarvest(bot, fresh.position)) {
+            digFailures.set(digKey, C.MAX_DIG_FAILURES);
+            continue;
+          }
           await bot.dig(fresh);
           mined++;
           pathFailures = 0;
           // Reset dig failure count on success
           digFailures.delete(digKey);
           // Sprint 36: send delta count (1 per dig) instead of cumulative mined counter.
-          // The C# ApplyBlockMined uses e.Count as an additive delta via AddInventoryItem.
-          // Sending cumulative count caused inventory ballooning (e.g. count=1, then 2, then 3
-          // was interpreted as +1, +2, +3 = 6 dirt instead of +1+1+1 = 3 dirt).
           // Sprint 40 P0-B: include block target position (blockPos) and bot position (pos).
           // Previously only botPos() was sent, making it impossible to know WHICH block was mined.
           // Sprint 40 P0-C (Fix): Report the ACTUAL mined block name (e.g. "grass_block") so
@@ -1065,7 +1067,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           // Check if the item at this block position is still an entity (not collected)
           // by looking for a dropped item entity near the dig position.
           const nearbyEntity = bot.nearestEntity(e => {
-            if (!e || e.type !== 'object' || e.objectType !== 'Item') return false;
+            if (!e || (e.name !== 'item' && e.objectType !== 'Item')) return false;
             const dx = e.position.x - targetPos.x;
             const dy = e.position.y - targetPos.y;
             const dz = e.position.z - targetPos.z;
@@ -1111,6 +1113,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // Sprint 35 P0-B: emit mineComplete at the end of the mining loop — definitive signal.
       // Consumed by AgentBackgroundService to transition correlated action to Completed state.
       // Sprint 40 P0-B: include block position from the LAST mined block.
+      sendBotStatus();
       sendEvent('mineComplete', {
         block: shortName, mined, targetCount: count,
         blockX: blockTargetPos.bx,

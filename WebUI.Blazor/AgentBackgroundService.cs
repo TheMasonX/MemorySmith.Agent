@@ -797,28 +797,17 @@ public sealed class AgentBackgroundService(
                     var itemKey = e.Block.Contains(':') ? e.Block.Split(':')[1] : e.Block;
                     // Sprint 40 P0-B: include BOTH bot position and block target position
                     logger.LogInformation(
-                        "Inventory +{Count} {Block} -> total {Total} " +
+                        "Mined {Count} {Block} " +
                         "bot=({PosX},{PosY},{PosZ}) block=({BX},{BY},{BZ})",
-                        e.Count, itemKey, _worldState.Inventory.GetValueOrDefault(itemKey),
+                        e.Count, itemKey,
                         e.Pos.X, e.Pos.Y, e.Pos.Z,
                         e.BlockPosition.X, e.BlockPosition.Y, e.BlockPosition.Z);
-                    // Sprint 37 (Issue A): a block was mined — inventory is no longer stale.
-                    // This replaces the stale-flag-clearing role formerly served by GetStatus
-                    // in the gather plan. Without this, GenericGatherGoal.IsComplete defers
-                    // indefinitely when no GetStatus action is dispatched.
-                    if (_worldState.IsInventoryStale)
-                        _worldState = _worldState.With(b => b.SetInventoryStale(false));
-                    // Sprint 37 (Issue B): complete MineBlock correlation on each mined block.
-                    // Check for pending correlation BEFORE completing so the diagnostic is accurate.
-                    var hadPendingMineBlock = _correlatedActions.Values.Any(a =>
-                        a.State == ActionLifecycle.Dispatched &&
-                        a.ToolName.Equals("MineBlock", StringComparison.OrdinalIgnoreCase));
+                    // A dig is progress. Only release the in-flight slot after the
+                    // entire mining loop has finished collecting drops.
+                    break;
+
+                case MineCompleteEvent:
                     CompleteCorrelatedActionByTool("MineBlock");
-                    if (!hadPendingMineBlock)
-                        logger.LogDebug(
-                            "[correlation] BlockMinedEvent for {Block} arrived — no pending MineBlock " +
-                            "(normal: already completed by previous block, or event for abandoned goal)",
-                            itemKey);
                     break;
 
                 case CraftCompleteEvent e:
@@ -927,8 +916,12 @@ public sealed class AgentBackgroundService(
                     // placement rather than pre-marking all as dispatched during decompose.
                     // Sprint 58 Wave D (TSK-0330): use Interlocked.Increment for
                     // thread safety between event processing and dispatch tasks.
-                    if (_currentGoal is Agent.Planning.Goals.PlaceBlockGoal pgGoal)
-                        pgGoal.IncrementDispatched();
+                    var activeGoal = _currentGoal is TaskSequenceGoal sequenceGoal ? sequenceGoal.CurrentStep : _currentGoal;
+                    if (activeGoal is PlaceBlockGoal placement && placement.Item == bpe.Block
+                        && (placement.X is null || placement.X == bpe.X)
+                        && (placement.Y is null || placement.Y == bpe.Y)
+                        && (placement.Z is null || placement.Z == bpe.Z))
+                        placement.IncrementDispatched();
                     // TSK-0128: use event's CorrelationId for direct context lookup.
                     // TSK-0125: SetBlockStatus writes per-block status instead of linear checkpoint.
                     AdvanceBuildCheckpoint("place", bpe.CorrelationId);
@@ -1558,6 +1551,17 @@ public sealed class AgentBackgroundService(
                         logger.LogInformation(
                             "[intent] {Intent} -> goal request: {GoalName}",
                             intent.Intent, goalRequest.GoalName);
+
+                        if (goalRequest is PlaceGoalRequest first && intent.NextSteps is { Count: > 0 } cells
+                            && cells.All(step => step.StartsWith("place ", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            var layout = ChatConstruction.CreateLayout(first, cells);
+                            if (layout is null)
+                                pendingResponse = "I need a distinct location for each block. What layout should I use?";
+                            else
+                                SetGoal(layout);
+                            break;
+                        }
 
                         // Sprint 54 (TSK-0205): multi-step chaining via nextSteps.
                         // When the LLM returns subsequent commands, create a
