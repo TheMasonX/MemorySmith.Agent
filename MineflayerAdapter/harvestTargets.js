@@ -1,0 +1,35 @@
+import * as C from './config.js';
+import { canHarvest } from './harvestPolicy.js';
+
+const falling = /^(?:sand|red_sand|gravel|anvil|chipped_anvil|damaged_anvil|dragon_egg|.+_concrete_powder)$/;
+
+export function overheadHazard(bot, position) {
+  const above = bot.blockAt(position.offset(0, 1, 0));
+  if (!above) return 'unknownAbove';
+  if (C.LIQUID_BLOCK_NAMES.has(above.name)) return 'liquidAbove';
+  if (falling.test(above.name) || above.name === 'scaffolding') return 'gravityAbove';
+  return null;
+}
+
+// Search once per radius. A failed route is local to this action, so a future
+// gather can retry that location after the terrain or the bot's position changes.
+export function selectHarvestTarget(bot, matching, failures) {
+  const feet = bot.entity.position.floored();
+  const score = p => Math.hypot(p.x - feet.x, p.z - feet.z) +
+    Math.abs(p.y - feet.y + 1) * C.MINE_Y_PENALTY_WEIGHT;
+  for (const [maxDistance, count] of [
+    [C.MINE_SEARCH_RADIUS_NEAR, C.MINE_SECOND_PASS_COUNT],
+    [C.MINE_SEARCH_RADIUS_FAR, C.MINE_SECOND_PASS_COUNT * 4]
+  ]) {
+    const candidates = bot.findBlocks({ matching, maxDistance, count });
+    candidates.sort((a,b) => score(a) - score(b));
+    for (const pos of candidates) {
+      const { x, y, z } = pos;
+      if ((failures.get([x,y,z].join()) ?? 0) >= C.MAX_DIG_FAILURES) continue;
+      if (!canHarvest(bot, pos) || overheadHazard(bot, pos)) continue;
+      const block = bot.blockAt(pos);
+      if (block && matching.includes(block.type)) return { x, y, z, blockName: block.name };
+    }
+  }
+  return null;
+}

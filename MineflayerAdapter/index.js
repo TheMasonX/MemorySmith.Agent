@@ -28,6 +28,7 @@
  */
 
 import { createCompanion } from './companion.js';
+import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
 import { canHarvest } from './harvestPolicy.js';
 import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
@@ -732,162 +733,10 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       const _mineStart = Date.now();
       logStructured('info', 'mine', 'start', { block: shortName, targetCount: count, pos: botPos() });
 
-      /**
-       * Selects the best target block with Y-level preference and alias support.
-       * Sprint 40 P0-C: Prefers blocks at the expected Y-level (botFeetY - 1) to avoid
-       * off-by-one errors where the nearest block by Euclidean distance is at Y=62-63
-       * instead of Y=64. Also accepts alias blocks that drop the same item (e.g.
-       * grass_block for dirt, since grass drops dirt when mined without silk touch).
-       *
-       * Scoring constants are named at the top of this file for easy tuning:
-       *   C.MINE_Y_PENALTY_WEIGHT, C.MINE_FIRST_PASS_COUNT, C.MINE_SECOND_PASS_COUNT
-       *
-       * @returns {{x:number, y:number, z:number, blockName:string}|null}
-       *   The target position and the actual Minecraft block name at that position,
-       *   or null if no acceptable block is within range.
-       */
-      function findBestBlock() {
-        const expectedY = botPos().y - 1;
-        const pos = botPos();
-
-        // Build the set of acceptable block IDs (primary block + aliases).
-        // Uses an array of IDs for findBlocks/findBlock matching — more widely
-        // supported across Mineflayer versions than function matching.
-        const aliasNames = C.BLOCK_MINING_ALIASES[shortName] ?? [shortName];
-        const acceptableIds = aliasNames
-          .map(n => bot.registry.blocksByName[n]?.id)
-          .filter(id => id != null);
-
-        if (acceptableIds.length === 0) {
-          // No known IDs — fall back to the primary block only
-          acceptableIds.push(blockId);
-        }
-
-        /**
-         * Resolve a position to the actual Minecraft block name by checking which
-         * alias name matches the block's type ID at that position.
-         * Uses bot.registry.blocksByName (confirmed working) rather than the
-         * nonexistent blocksById to avoid "Cannot read properties of undefined"
-         * crashes in Mineflayer 4.x.
-         */
-        function actualBlockName(pos) {
-          const block = bot.blockAt(pos);
-          if (!block) return shortName;
-          const match = aliasNames.find(n => bot.registry.blocksByName[n]?.id === block.type);
-          return match ?? shortName;
-        }
-
-        // ── Helper: filter out positions that have exhausted dig retries ─────
-        function excludeExhausted(candidates) {
-          return candidates?.filter(c => !isDigExhausted(c) && canHarvest(bot, c)) ?? [];
-        }
-
-        // ── First pass: blocks at the expected Y-level ───────────────────────
-        const sameLevelCandidates = bot.findBlocks({
-          matching: [...acceptableIds],
-          maxDistance: C.MINE_SEARCH_RADIUS_NEAR,
-          count: C.MINE_FIRST_PASS_COUNT,
-        });
-        let sameLevel = excludeExhausted(sameLevelCandidates?.filter(c => c.y === expectedY));
-        if (sameLevel.length > 0) {
-          // Sort by XZ distance only (same Y-level, so no Y penalty)
-          sameLevel.sort((a, b) => {
-            const da = (a.x - pos.x) ** 2 + (a.z - pos.z) ** 2;
-            const db = (b.x - pos.x) ** 2 + (b.z - pos.z) ** 2;
-            return da - db;
-          });
-          const block = bot.blockAt(sameLevel[0]);
-          if (block && acceptableIds.includes(block.type)) {
-            return {
-              x: sameLevel[0].x, y: sameLevel[0].y, z: sameLevel[0].z,
-              blockName: actualBlockName(sameLevel[0]),
-            };
-          }
-        }
-
-        // ── Second pass: nearby Y-levels with scoring ────────────────────────
-        const nearbyCandidates = bot.findBlocks({
-          matching: [...acceptableIds],
-          maxDistance: C.MINE_SEARCH_RADIUS_NEAR,
-          count: C.MINE_SECOND_PASS_COUNT,
-        });
-        let nearby = excludeExhausted(nearbyCandidates);
-        if (nearby.length > 0) {
-          // Score: Euclidean (XZ) distance + Y-penalty for each level away from expectedY
-          // Math.max(0, a.y - expectedY) penalizes only blocks BELOW the surface
-          // (blocks above won't be dirt/grass, so treat them neutrally)
-          nearby.sort((a, b) => {
-            const scoreA = Math.sqrt(
-              (a.x - pos.x) ** 2 + Math.max(0, a.y - expectedY) ** 2 + (a.z - pos.z) ** 2
-            ) + Math.abs(a.y - expectedY) * C.MINE_Y_PENALTY_WEIGHT;
-            const scoreB = Math.sqrt(
-              (b.x - pos.x) ** 2 + Math.max(0, b.y - expectedY) ** 2 + (b.z - pos.z) ** 2
-            ) + Math.abs(b.y - expectedY) * C.MINE_Y_PENALTY_WEIGHT;
-            return scoreA - scoreB;
-          });
-          const best = nearby[0];
-          const block = bot.blockAt(best);
-          if (block && acceptableIds.includes(block.type)) {
-            return {
-              x: best.x, y: best.y, z: best.z,
-              blockName: actualBlockName(best),
-            };
-          }
-        }
-
-        // ── Fallback: original findBlock behavior (any Y-level, nearest Euclidean) ──
-        // Also excludes exhausted positions.
-        const fallbackCandidates = bot.findBlocks({
-          matching: [...acceptableIds],
-          maxDistance: C.MINE_SEARCH_RADIUS_FAR,
-          count: C.MINE_FIRST_PASS_COUNT,
-        });
-        const fallbackFiltered = excludeExhausted(fallbackCandidates);
-        if (fallbackFiltered.length > 0) {
-          fallbackFiltered.sort((a, b) => {
-            const da = (a.x - pos.x) ** 2 + (a.z - pos.z) ** 2;
-            const db = (b.x - pos.x) ** 2 + (b.z - pos.z) ** 2;
-            return da - db;
-          });
-          const block = bot.blockAt(fallbackFiltered[0]);
-          if (block && acceptableIds.includes(block.type)) {
-            return {
-              x: fallbackFiltered[0].x, y: fallbackFiltered[0].y, z: fallbackFiltered[0].z,
-              blockName: actualBlockName(fallbackFiltered[0]),
-            };
-          }
-        }
-
-        // ── No valid (non-exhausted) blocks found ───────────────────────────
-        // Returns null to trigger blockNotFound → mine loop exit.
-        // Without this, returning an exhausted position causes an infinite loop:
-        //   findBestBlock → skip exhausted → continue → findBestBlock (same pos) → ...
-        return null;
-      }
-
-      // Sprint 40 P0-C (Fix): track dig failures per block position to prevent
-      // infinite retry loops when bot.dig() encounters an unrecoverable error.
-      // Key = "x,y,z", value = consecutive failure count.
-      // Sprint 41 FIX: Defined BEFORE findBestBlock so it's accessible in the
-      // closure. findBestBlock uses this to exclude positions that have already
-      // exhausted C.MAX_DIG_FAILURES, preventing an infinite loop where the same
-      // unbreakable block is selected → skipped → selected → skipped ...
       const digFailures = new Map();
-
-      /**
-       * Returns true if the given position has already exhausted its dig retries.
-       * Used by findBestBlock to exclude positions that can't be mined.
-       */
-      function isDigExhausted(pos) {
-        const key = `${pos.x},${pos.y},${pos.z}`;
-        return (digFailures.get(key) ?? 0) >= C.MAX_DIG_FAILURES;
-      }
-
-      // Sprint 41 FIX: blockTargetPos declared OUTSIDE the while loop with
-      // let (not const) so it's accessible in the mineComplete event below.
-      // Previously it was const inside the while body — block-scoped to each
-      // iteration and invisible outside the loop, causing "blockTargetPos is
-      // not defined" ReferenceError after the loop completed.
+      const acceptableIds = (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
+        .map(name => bot.registry.blocksByName[name]?.id).filter(id => id != null);
+      if (!acceptableIds.length) acceptableIds.push(blockId);
       let blockTargetPos = null;
 
       while (mined < count) {
@@ -900,7 +749,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           return; // Exit dispatch — don't send a normal completion event
         }
 
-        const targetPos = findBestBlock();
+        const targetPos = selectHarvestTarget(bot, acceptableIds, digFailures);
         if (!targetPos) {
           console.log(`[mine] no ${shortName} found (mined ${mined}/${count})`);
           logStructured('warn', 'mine', 'no blocks in range', {
@@ -936,6 +785,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             });
             return;
           }
+          digFailures.set([targetPos.x, targetPos.y, targetPos.z].join(), C.MAX_DIG_FAILURES);
           pathFailures++;
           console.warn(`[mine] nav to ${shortName} failed (${pathFailures}/${C.MAX_MINE_PATH_FAILURES}): ${e.message}`);
           if (pathFailures >= C.MAX_MINE_PATH_FAILURES)
@@ -945,13 +795,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         }
 
         const fresh = bot.blockAt(toVec3(targetPos.x, targetPos.y, targetPos.z));
-        // Sprint 40 P0-C (Fix): Check against all acceptable block IDs (primary + aliases),
-        // not just the primary blockId. E.g. when mining "dirt", also accept "grass_block".
-        const aliasNames = C.BLOCK_MINING_ALIASES[shortName] ?? [shortName];
-        const acceptableIds = aliasNames
-          .map(n => bot.registry.blocksByName[n]?.id)
-          .filter(id => id != null);
-        if (acceptableIds.length === 0) acceptableIds.push(blockId);
         if (!fresh || !acceptableIds.includes(fresh.type)) {
           await new Promise(r => setTimeout(r, 100));
           continue;
@@ -993,44 +836,13 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         }
 
         try {
-          // Sprint 56 (TSK-0266): Pre-dig hazard check — look for liquid or
-          // gravity blocks above the target that could collapse when dug.
-          const blockAbove = bot.blockAt(toVec3(fresh.x, fresh.y + 1, fresh.z));
-          if (blockAbove && blockAbove.type !== 0) {
-            const GRAVITY_BLOCK_NAMES = new Set([
-              'sand', 'red_sand', 'gravel', 'white_concrete_powder',
-              'orange_concrete_powder', 'magenta_concrete_powder',
-              'light_blue_concrete_powder', 'yellow_concrete_powder',
-              'lime_concrete_powder', 'pink_concrete_powder',
-              'gray_concrete_powder', 'light_gray_concrete_powder',
-              'cyan_concrete_powder', 'purple_concrete_powder',
-              'blue_concrete_powder', 'brown_concrete_powder',
-              'green_concrete_powder', 'red_concrete_powder',
-              'black_concrete_powder', 'anvil', 'chipped_anvil',
-              'damaged_anvil', 'dragon_egg', 'scaffolding',
-            ]);
-            const isGravity = GRAVITY_BLOCK_NAMES.has(blockAbove.name);
-            const isLiquid = C.LIQUID_BLOCK_NAMES.has(blockAbove.name);
-            if (isGravity || isLiquid) {
-              logStructured('warn', 'mine', 'hazard detected above target — skipping dig', {
-                target: fresh.name,
-                aboveBlock: blockAbove.name,
-                hazardType: isLiquid ? 'liquid' : 'gravity',
-                x: fresh.x, y: fresh.y, z: fresh.z,
-              });
-              sendEvent('blockMineSkipped', {
-                block: fresh.name,
-                x: fresh.x, y: fresh.y, z: fresh.z,
-                reason: isLiquid ? 'liquidAbove' : 'gravityAbove',
-                aboveBlock: blockAbove.name,
-                correlationId,
-              });
-              digFailures.set(digKey, 999); // permanently skip this block
-              continue; // skip to next block
-            }
-          }
-
-          if (!canHarvest(bot, fresh.position)) {
+          if (_stopRequested) return;
+          const hazard = overheadHazard(bot, fresh.position);
+          if (hazard || !canHarvest(bot, fresh.position)) {
+            sendEvent('blockMineSkipped', {
+              block: fresh.name, x: targetPos.x, y: targetPos.y, z: targetPos.z,
+              reason: hazard ?? 'protected', correlationId,
+            });
             digFailures.set(digKey, C.MAX_DIG_FAILURES);
             continue;
           }
