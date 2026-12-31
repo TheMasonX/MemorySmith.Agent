@@ -38,6 +38,20 @@ public sealed class ChatHistory
     // CS0420 because the ref operation strips the volatile guarantee.
     private ChatTurn[] _buffer = [];
 
+    private readonly object _factLock = new();
+    private readonly List<ChatTurn> _facts = [];
+
+    public void Remember(string fact)
+    {
+        var key = fact.Split(" is ", 2)[0];
+        lock (_factLock)
+        {
+            _facts.RemoveAll(t => t.Message.StartsWith(key + " is ", StringComparison.OrdinalIgnoreCase));
+            _facts.Add(new("Player memory", fact, DateTimeOffset.UtcNow));
+            if (_facts.Count > 20) _facts.RemoveAt(0);
+        }
+    }
+
     public ChatHistory(int maxTurns = MaxTurnsDefault)
     {
         _maxTurns = maxTurns;
@@ -89,6 +103,26 @@ public sealed class ChatHistory
         var current = Volatile.Read(ref _buffer);
         if (current.Length == 0) return null;
         return string.Join("\n", current.Select(t => $"[{t.Timestamp:HH:mm}] {t.Speaker}: {t.Message}"));
+    }
+
+    public string? RelevantTo(string speaker, string bot, string message)
+    {
+        var terms = System.Text.RegularExpressions.Regex.Matches(message.ToLowerInvariant(), @"[\p{L}\d]{3,}")
+            .Select(m => m.Value).Where(t => t is not ("the" or "and" or "you" or "what" or "are" or "can" or "that"))
+            .ToHashSet();
+        var turns = Volatile.Read(ref _buffer);
+        var prior = turns.Where(t => t.Speaker == speaker || t.Speaker == bot).TakeLast(4).ToArray();
+        ChatTurn[] facts;
+        lock (_factLock) facts = [.. _facts];
+        var matches = facts.Reverse()
+            .Select(t => (Turn: t, Score: System.Text.RegularExpressions.Regex.Matches(
+                t.Message.ToLowerInvariant(), @"[\p{L}\d]{3,}").Select(m => m.Value).Distinct().Count(terms.Contains)))
+            .Where(m => m.Score > 0).OrderByDescending(m => m.Score).Take(3).Select(m => m.Turn);
+        var continuation = System.Text.RegularExpressions.Regex.IsMatch(message,
+            @"(?i)\b(it|that|there|those|again|continue|same|previous|before|earlier|also|yes|no|why|them|more)\b");
+        var selected = matches.Concat(continuation ? prior : []).Select(t =>
+            $"{t.Speaker}: {t.Message[..Math.Min(220, t.Message.Length)].ReplaceLineEndings(" ")}").ToArray();
+        return selected.Length == 0 ? null : "Relevant prior context:\n" + string.Join("\n", selected);
     }
 
     /// <summary>Clears all history (e.g. on reconnect or goal reset).</summary>

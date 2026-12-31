@@ -1,0 +1,52 @@
+using Agent.Core;
+using Agent.Planning;
+
+namespace MemorySmith.Agent.Tests;
+
+[TestFixture]
+public class ChatContextTests
+{
+    private static string Prompt(string text)
+    {
+        var state = new WorldState { Inventory = { ["cobblestone"] = 7 }, Facts = { ["nearbyEntities"] = "slime" } };
+        return ChatContext.Build("Leo", text, new(), new(2,64,3), state, 2, null, null, true);
+    }
+
+    [Test]
+    public void GreetingDoesNotSendUnrelatedData()
+    {
+        var context = Prompt("hello");
+        Assert.That(context.Length, Is.LessThan(900));
+        Assert.That(context, Does.Not.Contain("cobblestone").And.Not.Contain("slime").And.Not.Contain("small-house"));
+    }
+
+    [Test]
+    public void ScopingSeparatesObservationsAndBuildInstructions()
+    {
+        Assert.That(Prompt("what can you see?"), Does.Contain("slime").And.Not.Contain("cobblestone"));
+        Assert.That(Prompt("build a bridge"), Does.Contain("cobblestone").And.Contain("small-house").And.Not.Contain("slime"));
+    }
+
+    [Test]
+    public void SavedFactsSurviveChatAndPreferCurrentValues()
+    {
+        var history = new ChatHistory(2);
+        history.Remember("camp is west");
+        history.Remember("camp is east");
+        for (int i = 0; i < 10; i++) history.Record("Alex", "hello");
+        Assert.That(history.RelevantTo("Alex", "Leo", "where is camp?"), Does.Contain("east").And.Not.Contain("west"));
+        Assert.That(history.RelevantTo("Alex", "Leo", "campfire"), Is.Null);
+    }
+
+    [Test]
+    public void RecallDoesNotExposeUnrelatedTurns()
+    {
+        var history = new ChatHistory();
+        history.Remember("camp marker is blue");
+        history.Remember("farm is south");
+        history.Record("Sam", "other conversation");
+        history.Record("Alex", "previous question");
+        Assert.That(history.RelevantTo("Alex", "Leo", "where is camp?"), Does.Contain("blue").And.Not.Contain("farm"));
+        Assert.That(history.RelevantTo("Alex", "Leo", "say that again"), Does.Contain("previous question").And.Not.Contain("Sam"));
+    }
+}

@@ -32,7 +32,7 @@ public sealed class ChatInterpreter : IChatInterpreter
 
     /// <summary>Matches explicit coordinate navigation commands.</summary>
     private static readonly Regex GoToRegex = new(
-        @"\b(go\s+to|goto|move\s+to|walk\s+to|navigate\s+to|teleport\s+to|tp\s+to)\b\s+(?<x>-?\d+)\s+(?<y>-?\d+)\s+(?<z>-?\d+)",
+        @"\b(go\s+to|goto|move\s+to|walk\s+to|navigate\s+to|teleport\s+to|tp\s+to)\b\s+(?<x>-?\d{1,8})[, ]+(?<y>-?\d{1,5})[, ]+(?<z>-?\d{1,8})\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // ── State ─────────────────────────────────────────────────────────────────
@@ -270,7 +270,7 @@ public sealed class ChatInterpreter : IChatInterpreter
         // Sprint 54 (TSK-0203): "remember X is Y" / "recall X" — deterministic fast-path
         // for explicit memory commands. Conversation-path remembers are handled by the LLM.
         var rememberMatch = Regex.Match(message,
-            @"\bremember\s+(?:the\s+)?(?<key>.+?)\s+is\s+(?<value>.+?)(?:[.!]?\s*$)",
+            $@"^(?:{namePattern}[,:! ]+)?(?:please +)?remember\s+(?:the\s+)?(?<key>.+?)\s+is\s+(?<value>.+?)(?:[.!]?\s*$)",
             RegexOptions.IgnoreCase);
         if (rememberMatch.Success)
         {

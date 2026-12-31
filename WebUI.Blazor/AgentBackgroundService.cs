@@ -1338,9 +1338,15 @@ public sealed class AgentBackgroundService(
         using var thinkingCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var thinkingTask = EnqueueThinkingIfSlowAsync(thinkingCts.Token);
 
+        var chatState = _worldState.With(b =>
+        {
+            b.SetFact("currentGoal", _currentGoal?.Name ?? "idle", FactSource.Observed);
+            if (_lastFailureReason is { } failure)
+                b.SetFact("lastFailure", failure.ToString(), FactSource.Observed);
+        });
         var intent = await chatInterpreter.InterpretAsync(
             chat.Username, chat.Message, botName, chat.OnlinePlayers,
-            _worldState.Position, chat.PlayerPos, _worldState, ct);
+            chatState.Position, chat.PlayerPos, chatState, ct);
 
         await thinkingCts.CancelAsync();
         try { await thinkingTask.ConfigureAwait(false); }
@@ -1380,6 +1386,7 @@ public sealed class AgentBackgroundService(
                 try
                 {
                     await Agent.Memory.SessionFacts.SaveAsync(_memoryGateway, key, value, ct);
+                    _chatHistory?.Remember($"{key} is {value}");
                     pendingResponse = $"Saved to the wiki: {key} is {value}.";
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -1395,8 +1402,7 @@ public sealed class AgentBackgroundService(
         // A query mentioned in nextSteps is a request for an observation, not an
         // observation result. Dispatch it before replying and avoid repeating an
         // unverified environmental claim from the LLM response.
-        var directQuery = System.Text.RegularExpressions.Regex.Match(chat.Message,
-            @"(?i)\bwhat(?:'s| is| block is| block) (?:at|located at) +(-?\d{1,8})[, ]+(-?\d{1,5})[, ]+(-?\d{1,8})\b");
+        var directQuery = ChatContext.BlockQuestion.Match(chat.Message);
         var queryStep = intent.NextSteps?.FirstOrDefault(step =>
             step.Contains("queryblocks", StringComparison.OrdinalIgnoreCase) ||
             step.Contains("query blocks", StringComparison.OrdinalIgnoreCase));
@@ -1405,7 +1411,7 @@ public sealed class AgentBackgroundService(
         if (queryStep is not null)
         {
             var queryCoordinates = System.Text.RegularExpressions.Regex.Match(
-                queryStep, @"(?<x>-?\d+)\s*[,) ]\s*(?<y>-?\d+)\s*[,) ]\s*(?<z>-?\d+)");
+                queryStep, @"(?<!\d)(?<x>-?\d{1,8})\s*[,) ]\s*(?<y>-?\d{1,5})\s*[,) ]\s*(?<z>-?\d{1,8})(?!\d)");
             var queryPosition = queryCoordinates.Success
                 ? new Position(
                     int.Parse(queryCoordinates.Groups["x"].Value),
@@ -3270,7 +3276,7 @@ public sealed class AgentBackgroundService(
         {
             var facts = await Agent.Memory.SessionFacts.LoadAsync(_memoryGateway!, ct);
             foreach (var fact in facts)
-                _chatHistory?.Record("Player memory", fact);
+                _chatHistory?.Remember(fact);
             logger.LogInformation("[memory] loaded {Count} session facts into chat context", facts.Count);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
