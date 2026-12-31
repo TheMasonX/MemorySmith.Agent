@@ -10,6 +10,7 @@ MemorySmith.Agent uses a sprint-based delivery model. Each sprint is council-rev
 - **Cache:** articles are kept in `cache/wiki/` for 7 days (misses for 24 hours); stale copies are used if the wiki is unreachable.
 - **Config:** `Agent:Wiki` in `appsettings.json`; set `Enabled` to `false` to opt out.
 - **Limits:** the planner does not consult the wiki on its own.
+- **Fix:** "stop", "cancel", "quit", "abort" and "never mind" cancel instantly only when the message is the command itself; other sentences containing those words go to the model.
 
 ### v0.61.0 — Debugging and dashboard visibility
 - **Dashboard:** current action ("Next") box, grouped action queue, log text search (`/api/dashboard/logs?q=`), expandable exceptions, scroll preservation, server-side error/warning counts, live panels updated over SignalR.

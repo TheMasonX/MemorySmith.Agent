@@ -189,9 +189,16 @@ public sealed class ChatInterpreter : IChatInterpreter
     /// </summary>
     private static IntentDraft ParseIntent(string message, WorldState state, string? botName = null)
     {
-        // Sprint 54 (TSK-0200): removed "enough" — too many false positives in everyday language.
-        // Canonical stop commands only: stop, cancel, quit, abort, nevermind.
-        if (Regex.IsMatch(message, @"\b(stop|cancel|quit|abort|nevermind|never mind)\b",
+        // Only a message that is nothing but the command cancels without asking the model,
+        // so questions like "how do I stop a creeper exploding?" still reach it.
+        // Sprint 54 (TSK-0200): "enough" removed — too many false positives in everyday language.
+        var self = string.IsNullOrEmpty(botName) ? "(?!)" : $"@?{Regex.Escape(botName)}";
+        if (Regex.IsMatch(message.Trim(),
+            $@"^(?:(?:hey|ok|okay)[,!]? +)?(?:{self}[,:!]? +)?(?:please +)?" +
+            @"(?:stop|cancel|quit|abort|never ?mind)" +
+            @"(?: +(?:it|that|this|now|everything|what(?:ever)? +you(?:['’]?re| +are) +doing" +
+            @"|following(?: +me)?|(?:the +)?(?:build(?:ing)?|mining|gathering|crafting|patrol(?:ling)?|goal|task)))?" +
+            $@"(?:[, ]+please)?(?:[, ]+{self})?[.! ]*$",
             RegexOptions.IgnoreCase))
             return new IntentDraft("yes", "cancel",
                 null, null, null, null, null, null,

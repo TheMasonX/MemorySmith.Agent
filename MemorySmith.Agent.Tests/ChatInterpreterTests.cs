@@ -125,6 +125,26 @@ public sealed class ChatInterpreterTests
         Assert.That(result!.Intent, Is.EqualTo("cancel"));
     }
 
+    [TestCase("AgentBot, stop!")]
+    [TestCase("please stop following me")]
+    [TestCase("ok cancel the build")]
+    [TestCase("never mind AgentBot")]
+    public async Task Cancel_DirectCommandForms(string message)
+    {
+        var result = await Interpret(new ChatInterpreter(Opts), message);
+        Assert.That(result!.Intent, Is.EqualTo("cancel"));
+    }
+
+    [TestCase("how do I stop a creeper exploding?")]
+    [TestCase("don't stop")]
+    [TestCase("can you cancel out poison with milk?")]
+    [TestCase("stop by the village and get bread")]
+    public async Task Cancel_WordInsideASentenceIsLeftToTheModel(string message)
+    {
+        var result = await Interpret(new ChatInterpreter(Opts), message);
+        Assert.That(result!.Intent, Is.Not.EqualTo("cancel"));
+    }
+
     // ── Status ────────────────────────────────────────────────────────────────
 
     [Test]
