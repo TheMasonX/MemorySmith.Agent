@@ -4,7 +4,7 @@
   "title": "MSA bug audit: local page path traversal guard (verify reachability)",
   "description": "IDs: MSR-1 (MemorySmithBlueprintRepository.LoadLocalPage ~219-223 and MemorySmithItemRegistry.LoadLocalPage ~145-150 combine unsanitised slug and rel, so ..-segments can escape _localPagesRoot; the guard exists only in RestMemoryGateway.PagePath ~186-190). First verify whether IDs can come from chat or LLM output. Fix with one shared SafePagePath helper used by all three loaders. RGW-2 (UpdatePageAsync 404 fallback title ~166-180) is a related low item. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
   "type": "Bug",
-  "status": "Backlog",
+  "status": "Done",
   "priority": "Medium",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -25,11 +25,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:09:24.1207869Z",
-  "updatedAtUtc": "2026-12-31T20:09:24.1207869Z",
-  "completedAtUtc": null,
-  "revision": 1,
+  "updatedAtUtc": "2026-12-31T23:34:33.4709964Z",
+  "completedAtUtc": "2026-12-31T23:34:33.4709964Z",
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0485-msa-bug-audit-local-page-path-traversal-guard-verify-reachability.json"
 }

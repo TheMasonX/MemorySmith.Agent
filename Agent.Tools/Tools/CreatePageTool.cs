@@ -41,14 +41,18 @@ public sealed class CreatePageTool : ITool
 
     public async Task<ToolResult> ExecuteAsync(JsonElement arguments, CancellationToken ct = default)
     {
-        var title = arguments.TryGetProperty("title", out var t) ? t.GetString()
-                    : throw new ArgumentException("CreatePage requires 'title' parameter.");
-        var body = arguments.TryGetProperty("body", out var b) && b.ValueKind != JsonValueKind.Null
-            ? b.GetString()
-            : arguments.TryGetProperty("content", out var c) && c.ValueKind != JsonValueKind.Null
-                ? c.GetString()
-                : throw new ArgumentException("CreatePage requires 'body' or 'content' parameter.");
-        var type  = arguments.TryGetProperty("type",  out var ty) ? ty.GetString() ?? string.Empty : string.Empty;
+        if (arguments.ValueKind != JsonValueKind.Object ||
+            !arguments.TryGetProperty("title", out var t) || t.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(t.GetString()))
+            return new ToolResult(false, "CreatePage requires a nonempty title.");
+        var title = t.GetString()!;
+        var hasBody = arguments.TryGetProperty("body", out var b) && b.ValueKind == JsonValueKind.String;
+        var hasContent = arguments.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String;
+        var body = hasBody ? b.GetString() : hasContent ? c.GetString() : null;
+        if (string.IsNullOrWhiteSpace(body))
+            return new ToolResult(false, "CreatePage requires nonempty body or content.");
+        var type = arguments.TryGetProperty("type", out var ty) && ty.ValueKind == JsonValueKind.String
+            ? ty.GetString() ?? string.Empty : string.Empty;
 
         var page = await _memory.CreatePageAsync(title!, body!, type, ct).ConfigureAwait(false);
         return new ToolResult(

@@ -50,6 +50,8 @@ public sealed class MemorySmithItemRegistry(
         // Normalize itemId to slug form: underscores → hyphens, lowercase.
         var slug = itemId.Replace('_', '-').ToLowerInvariant();
 
+        if (!LocalPageName.IsValid(slug)) return null;
+
         // Sprint 2c: cache look-up (before any HTTP call).
         if (CachingEnabled && _cache.TryGetValue(slug, out var entry) && DateTimeOffset.UtcNow < entry.Expires)
             return entry.Spec;
@@ -144,7 +146,9 @@ public sealed class MemorySmithItemRegistry(
     {
         if (string.IsNullOrWhiteSpace(_localPagesRoot)) return null;
 
-        var rel = pageId.Replace("item-registry/", string.Empty, StringComparison.OrdinalIgnoreCase);
+        if (!pageId.StartsWith(PagePrefix, StringComparison.OrdinalIgnoreCase)) return null;
+        var rel = pageId[PagePrefix.Length..];
+        if (!LocalPageName.IsValid(rel)) return null;
         var candidate = Path.Combine(_localPagesRoot, "Data", "Pages", "item-registry", $"{rel}.md");
         return File.Exists(candidate) ? File.ReadAllText(candidate) : null;
     }

@@ -57,8 +57,9 @@ public sealed class QueryEntitiesTool(IWorldAdapter worldAdapter) : ITool
     public async Task<ToolResult> ExecuteAsync(
         JsonElement arguments, CancellationToken cancellationToken = default)
     {
-        var radius = arguments.TryGetProperty("radius", out var r)
-            && r.TryGetInt32(out var rv) ? Math.Min(rv, 64) : 16;
+        if (arguments.ValueKind != JsonValueKind.Object)
+            return new ToolResult(false, "QueryEntities requires an argument object.");
+        var radius = ToolLimits.ReadClamped(arguments, "radius", 16, 1, ToolLimits.MaxScanRadius);
 
         var action = new ActionData
         {

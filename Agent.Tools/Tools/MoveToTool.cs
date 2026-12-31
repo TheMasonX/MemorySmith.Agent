@@ -36,23 +36,9 @@ public sealed class MoveToTool(IWorldAdapter worldAdapter) : ITool
     public async Task<ToolResult> ExecuteAsync(JsonElement arguments, CancellationToken cancellationToken = default)
     {
         // Priority: explicit x/y/z arguments, then context-carried nearestX/Y/Z
-        int x, y, z;
-        if (arguments.TryGetProperty("x", out var xEl) &&
-            arguments.TryGetProperty("y", out var yEl) &&
-            arguments.TryGetProperty("z", out var zEl))
-        {
-            x = xEl.GetInt32(); y = yEl.GetInt32(); z = zEl.GetInt32();
-        }
-        else if (arguments.TryGetProperty("nearestX", out var nxEl) &&
-                 arguments.TryGetProperty("nearestY", out var nyEl) &&
-                 arguments.TryGetProperty("nearestZ", out var nzEl))
-        {
-            x = nxEl.GetInt32(); y = nyEl.GetInt32(); z = nzEl.GetInt32();
-        }
-        else
-        {
-            return new ToolResult(false, "MoveTo requires x, y, z arguments (or nearestX/Y/Z from context).");
-        }
+        if (!ToolCoordinates.TryRead(arguments, "x", "y", "z", out var x, out var y, out var z) &&
+            !ToolCoordinates.TryRead(arguments, "nearestX", "nearestY", "nearestZ", out x, out y, out z))
+            return new ToolResult(false, "MoveTo requires integer x, y, z arguments (or nearestX/Y/Z from context).");
 
         var action = new ActionData
         {

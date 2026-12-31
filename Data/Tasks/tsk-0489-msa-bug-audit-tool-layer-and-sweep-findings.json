@@ -25,15 +25,21 @@
       "author": "anonymous",
       "body": "v0.66.0: TM-2 (required arguments checked even without \u0027properties\u0027) and TM-3 (SearchMemory failures logged) fixed; 921/921. All other items remain.",
       "createdAtUtc": "2026-12-31T20:18:28.2630141Z"
+    },
+    {
+      "id": "c-133f37d96f9b4560ad183c322711b4ae",
+      "author": "anonymous",
+      "body": "Partial fixes verified in Agent.Tools. MoveTo and PlaceBlock reject invalid coordinates, scan and wander ranges are bounded, and CreatePage rejects empty input. ToolCoordinateValidationTests and existing suite passed (951 .NET tests). Other audit items remain open.",
+      "createdAtUtc": "2026-12-31T23:39:41.7640924Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:09:24.6124598Z",
-  "updatedAtUtc": "2026-12-31T20:18:28.2630141Z",
+  "updatedAtUtc": "2026-12-31T23:39:41.7640924Z",
   "completedAtUtc": null,
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

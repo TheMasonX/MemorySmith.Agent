@@ -29,20 +29,17 @@ public sealed class PlaceBlockTool(IWorldAdapter worldAdapter) : ITool
     public async Task<ToolResult> ExecuteAsync(
         JsonElement arguments, CancellationToken cancellationToken = default)
     {
-        if (!arguments.TryGetProperty("x", out var xEl) ||
-            !arguments.TryGetProperty("y", out var yEl) ||
-            !arguments.TryGetProperty("z", out var zEl))
-            return new ToolResult(false, "PlaceBlock requires x, y, and z.");
+        if (!ToolCoordinates.TryRead(arguments, "x", "y", "z", out var x, out var y, out var z))
+            return new ToolResult(false, "PlaceBlock requires integer x, y, and z.");
 
         // Accept 'material' or 'block' (planner may emit either)
         if (!arguments.TryGetProperty("material", out var matEl) &&
             !arguments.TryGetProperty("block", out matEl))
             return new ToolResult(false, "PlaceBlock requires material (or block).");
 
-        var x        = xEl.GetInt32();
-        var y        = yEl.GetInt32();
-        var z        = zEl.GetInt32();
-        var material = matEl.GetString() ?? "cobblestone";
+        if (matEl.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(matEl.GetString()))
+            return new ToolResult(false, "PlaceBlock requires a nonempty material name.");
+        var material = matEl.GetString()!;
 
         var action = new ActionData
         {

@@ -231,6 +231,10 @@ public sealed class HtnPlanner : IPlanner
 
             return ParseLlmActions(response);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "[planner] LLM fallback failed for goal '{Goal}'", goal.Name);
@@ -243,12 +247,26 @@ public sealed class HtnPlanner : IPlanner
         try
         {
             using var doc = JsonDocument.Parse(llmResponse.Trim());
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                _logger.LogWarning("[planner] LLM fallback expected an action array");
+                return null;
+            }
             var actions = new List<ActionData>();
             foreach (var el in doc.RootElement.EnumerateArray())
             {
-                if (!el.TryGetProperty("tool", out var toolEl)) continue;
+                if (el.ValueKind != JsonValueKind.Object || !el.TryGetProperty("tool", out var toolEl) ||
+                    toolEl.ValueKind != JsonValueKind.String)
+                {
+                    _logger.LogWarning("[planner] Skipped LLM action without a string tool");
+                    continue;
+                }
                 var tool = toolEl.GetString();
-                if (string.IsNullOrWhiteSpace(tool)) continue;
+                if (string.IsNullOrWhiteSpace(tool))
+                {
+                    _logger.LogWarning("[planner] Skipped LLM action with an empty tool");
+                    continue;
+                }
 
                 var args = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                 if (el.TryGetProperty("args", out var argsEl) && argsEl.ValueKind == JsonValueKind.Object)
@@ -309,6 +327,10 @@ public sealed class HtnPlanner : IPlanner
                         newAction.Context.TryAdd(key, value);
 
             return ReplanResult.Success(newPlan);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

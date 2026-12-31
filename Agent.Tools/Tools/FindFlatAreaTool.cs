@@ -55,12 +55,11 @@ public sealed class FindFlatAreaTool(IWorldAdapter worldAdapter) : ITool
     public async Task<ToolResult> ExecuteAsync(
         JsonElement arguments, CancellationToken cancellationToken = default)
     {
-        // Sprint 25 P0-A: TryGetInt32 handles scientific notation and non-integer values
-        // gracefully by falling back to the default instead of throwing.
-        var radius      = arguments.TryGetProperty("radius",      out var r)
-            && r.TryGetInt32(out var rv) ? rv : 32;
-        var minFlatArea  = arguments.TryGetProperty("minFlatArea",  out var m)
-            && m.TryGetInt32(out var mv) ? mv : 25;
+        if (arguments.ValueKind != JsonValueKind.Object)
+            return new ToolResult(false, "FindFlatArea requires an argument object.");
+        var radius = ToolLimits.ReadClamped(arguments, "radius", 32, 1, ToolLimits.MaxScanRadius);
+        var diameter = radius * 2 + 1;
+        var minFlatArea = ToolLimits.ReadClamped(arguments, "minFlatArea", 25, 1, diameter * diameter);
 
         var action = new ActionData
         {

@@ -33,6 +33,7 @@ public sealed class MemorySmithBlueprintRepository(
     {
         // Normalize to slug form: underscores → hyphens, lowercase.
         var slug   = blueprintId.Replace('_', '-').ToLowerInvariant();
+        if (!LocalPageName.IsValid(slug)) return null;
         var pageId = $"{PagePrefix}{slug}";
 
         // 1. Direct page lookup (fast, deterministic — preferred per D-003).
@@ -218,6 +219,7 @@ public sealed class MemorySmithBlueprintRepository(
     {
         if (string.IsNullOrWhiteSpace(_localPagesRoot)) return null;
 
+        if (!LocalPageName.IsValid(slug)) return null;
         var candidate = Path.Combine(_localPagesRoot, "Data", "Pages", "blueprints", $"{slug}.md");
         return File.Exists(candidate) ? File.ReadAllText(candidate) : null;
     }

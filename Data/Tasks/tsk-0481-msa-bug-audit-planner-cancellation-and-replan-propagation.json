@@ -19,16 +19,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-c6dab77465024feaabb4afa33591680d",
+      "author": "anonymous",
+      "body": "HtnPlanner now propagates requested cancellation in fallback and replan, and logs malformed LLM action entries. HtnPlannerParsingTests added; 946 .NET tests passed. Remaining replan behavior needs review.",
+      "createdAtUtc": "2026-12-31T23:34:33.6942795Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:09:23.6652797Z",
-  "updatedAtUtc": "2026-12-31T20:09:23.6652797Z",
+  "updatedAtUtc": "2026-12-31T23:34:33.6942795Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0481-msa-bug-audit-planner-cancellation-and-replan-propagation.json"
 }

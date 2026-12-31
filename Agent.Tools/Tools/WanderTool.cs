@@ -38,8 +38,10 @@ public sealed class WanderTool(IWorldAdapter worldAdapter) : ITool
     public async Task<ToolResult> ExecuteAsync(
         JsonElement arguments, CancellationToken cancellationToken = default)
     {
-        var radius  = arguments.TryGetProperty("radius",             out var r) ? r.GetInt32() : 20;
-        var maxDist = arguments.TryGetProperty("maxDistanceFromSpawn", out var m) ? m.GetInt32() : 100;
+        if (arguments.ValueKind != JsonValueKind.Object)
+            return new ToolResult(false, "Wander requires an argument object.");
+        var radius = ToolLimits.ReadClamped(arguments, "radius", 20, 1, ToolLimits.MaxWanderRadius);
+        var maxDist = ToolLimits.ReadClamped(arguments, "maxDistanceFromSpawn", 100, 1, ToolLimits.MaxWanderBoundary);
 
         var action = new ActionData
         {
