@@ -29,3 +29,12 @@ test('search skips hazardous and unreachable blocks and widens beyond protected 
   assert.equal(selectHarvestTarget(bot, [1], new Map()).x, 24);
   assert.equal(selectHarvestTarget(bot, [2], failures), null);
 });
+
+test('dirt collection does not chase a drop into a deeper layer',()=>{
+  const bot = {
+    entity: { position:new Vec3(0,3,0) },
+    findBlocks:()=>[new Vec3(1,2,0),new Vec3(3,3,0)],
+    blockAt:p=>p.y===(p.x===1?2:3) ? {name:'dirt',type:1} : {name:'air',boundingBox:'empty'}
+  };
+  assert.equal(selectHarvestTarget(bot,[1],new Map(),3).y,3);
+});

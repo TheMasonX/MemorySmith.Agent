@@ -111,3 +111,54 @@ export async function seekShelter(bot, stopped, GoalBlock) {
   }
   throw new Error('No reachable clear shelter site nearby');
 }
+
+const soil = new Set(['grass_block','dirt']);
+const foundation = new Set(['stone','dirt','bedrock','grass_block']);
+
+// A deliberately short descent. Check every landing, wall and the final
+// floor before breaking ground. Never open a shaft in unknown terrain.
+export function safeDescent(bot, start) {
+  if (bot.game?.gameMode !== 'survival' || bot.game.dimension !== 'overworld') return false;
+  if (Object.values(bot.players).some(p => p.entity && p.entity !== bot.entity &&
+      p.entity.position.distanceTo(start) < 5)) return false;
+  if (bot.blockAt(start.offset(0,-1,0))?.name !== 'grass_block') return false;
+  if (!foundation.has(bot.blockAt(start.offset(0,-4,0))?.name)) return false;
+  for (let depth=1; depth<=3; depth++) {
+    const level = start.offset(0,-depth,0);
+    if (!soil.has(bot.blockAt(level)?.name) ||
+        !sides.every(side => soil.has(bot.blockAt(level.plus(side))?.name))) return false;
+  }
+  return sides.every(side => air.has(bot.blockAt(start.plus(side))?.name));
+}
+
+export async function digRefuge(bot, stopped) {
+  const start = bot.entity.position.floored();
+  if (!safeDescent(bot,start)) throw new Error('No safe soil column');
+  const check = feet => {
+    if (stopped() || bot.health <= 0 || bot.game.gameMode !== 'survival' ||
+        !bot.entity.onGround || !bot.entity.position.floored().equals(feet))
+      throw new Error('Refuge descent interrupted');
+  };
+  for (let depth=1; depth<=3; depth++) {
+    const landing = start.offset(0,-depth,0);
+    check(landing.offset(0,1,0));
+    const block = bot.blockAt(landing);
+    if (!soil.has(block?.name) || !foundation.has(bot.blockAt(landing.offset(0,-1,0))?.name) ||
+        !sides.every(side => soil.has(bot.blockAt(landing.plus(side))?.name)))
+      throw new Error('Unsafe refuge landing');
+    await bot.dig(block);
+    await bot.waitForTicks(9);
+    check(landing);
+  }
+  const feet = start.offset(0,-3,0);
+  const dirt = bot.inventory.items().find(i => i.name === 'dirt');
+  if (!dirt) throw new Error('No dirt collected to seal refuge');
+  await bot.equip(dirt,'hand');
+  check(feet);
+  const cap = feet.offset(0,2,0);
+  const support = bot.blockAt(cap.plus(sides[0]));
+  if (!soil.has(support?.name) || !air.has(bot.blockAt(cap)?.name))
+    throw new Error('Roof obstructed');
+  await bot.placeBlock(support,sides[0].scaled(-1));
+  if (!enclosed(bot,feet)) throw new Error('Refuge not sealed');
+}

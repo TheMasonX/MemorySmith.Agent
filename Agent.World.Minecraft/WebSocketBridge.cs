@@ -545,6 +545,8 @@ public sealed class WebSocketBridge(string uri,
             Timestamp: now)
         {
             TimeOfDay = GetString(root, "timeOfDay"),
+            CanDigRefuge = root.TryGetProperty("canDigRefuge", out var soil) &&
+                soil.ValueKind is JsonValueKind.True or JsonValueKind.False ? soil.GetBoolean() : null,
             InShelter = root.TryGetProperty("inShelter", out var shelter) &&
                 shelter.ValueKind is JsonValueKind.True or JsonValueKind.False ? shelter.GetBoolean() : null
         };

@@ -29,3 +29,32 @@ export function defendInReach(bot, log) {
   bot.on('physicsTick', defend);
   bot.once('end', () => bot.removeListener('physicsTick', defend));
 }
+
+const dangers = new Set([...attackers, 'creeper', 'skeleton', 'witch', 'spider', 'pillager', 'stray']);
+
+// Choose an open patch away from the whole group. A single GoalInvert
+// can flee from one mob straight towards the next.
+export function retreatSite(bot) {
+  const start = bot.entity.position;
+  const mobs = Object.values(bot.entities).filter(e => e.type === 'mob' &&
+    dangers.has(e.name) && e.isValid !== false && e.position.distanceTo(start) < 40);
+  const clearance = p => Math.min(...mobs.map(e => p.distanceTo(e.position)));
+  if (clearance(start) > 9) return null;
+  let best = null;
+  let score = 9;
+  for (let i = 0; i < 16; i++) {
+    const angle = i * Math.PI / 8;
+    const direction = start.offset(Math.cos(angle)*22,0,Math.sin(angle)*22).floored();
+    for (const y of [0,1,-1]) {
+      const p = direction.offset(0,y,0);
+      if (!['grass_block','dirt','stone'].includes(bot.blockAt(p.offset(0,-1,0))?.name) ||
+          bot.blockAt(p)?.name !== 'air' || bot.blockAt(p.offset(0,1,0))?.name !== 'air') continue;
+      const value = clearance(p) + Math.min(6, clearance(start.plus(p).scaled(0.5))) * 0.7;
+      if (clearance(p) > 9 && value > score) {
+        best = p;
+        score = value;
+      }
+    }
+  }
+  return best;
+}

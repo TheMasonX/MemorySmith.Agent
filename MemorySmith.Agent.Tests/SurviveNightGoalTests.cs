@@ -38,6 +38,17 @@ public class SurviveNightGoalTests
     // ── HasFailed ─────────────────────────────────────────────────────────────
 
     [Test]
+    public void NightWithoutMaterialsUsesCheckedSoilOnly()
+    {
+        var state = new WorldState().With(b => b.SetGameMode("survival")
+            .SetFact("timeOfDay", "night", FactSource.Observed)
+            .SetFact("canDigRefuge", "True", FactSource.Observed));
+        var actions = new global::Agent.Planning.HtnTaskLibrary().Decompose("SurviveNight", [], state);
+        Assert.That(actions.Single().Tool, Is.EqualTo("BuildShelter"));
+        Assert.That(actions.Single().Arguments["digRefuge"], Is.True);
+    }
+
+    [Test]
     public void HasFailed_HealthAboveThreshold_IsFalse()
     {
         var state = new WorldState().With(b => b.SetHealth(5));

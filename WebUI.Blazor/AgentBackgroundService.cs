@@ -1924,7 +1924,13 @@ public sealed class AgentBackgroundService(
         {
             if (_queue.IsEmpty && _currentGoal is not null && !_actionDispatchedThisCycle)
             {
-                   // Sprint 22 D-1: staleness debug log at IsComplete call site.
+                // Intermediate placement snapshots spend dirt before the roof seals.
+                // Let the current job finish before deciding to gather or build again.
+                if (_currentGoal is SurviveNightGoal &&
+                    (PendingCountOfTool("BuildShelter") > 0 || PendingCountOfTool("MineBlock") > 0))
+                    return;
+
+                // Sprint 22 D-1: staleness debug log at IsComplete call site.
                 // Fires only when stale (SetGoal → before first GetStatus arrives),
                 // so this is infrequent and won't flood logs during normal operation.
                 if (_worldState.IsInventoryStale)
@@ -3034,6 +3040,7 @@ public sealed class AgentBackgroundService(
     /// </summary>
     private static bool IsFireAndForgetTool(string toolName) =>
         toolName.Equals("MoveTo", StringComparison.OrdinalIgnoreCase)
+        || toolName.Equals("BuildShelter", StringComparison.OrdinalIgnoreCase)
         || toolName.Equals("MineBlock", StringComparison.OrdinalIgnoreCase)
         || toolName == "place"
         || toolName.Equals("GetStatus", StringComparison.OrdinalIgnoreCase)

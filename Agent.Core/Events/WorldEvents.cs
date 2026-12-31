@@ -183,6 +183,7 @@ public sealed record StatusEvent(
 {
     public string? TimeOfDay { get; init; }
     public bool? InShelter { get; init; }
+    public bool? CanDigRefuge { get; init; }
 }
 
 public sealed record BlockPlacedEvent(int X, int Y, int Z, string Block, DateTimeOffset Timestamp, Guid? CorrelationId = null)

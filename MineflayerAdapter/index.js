@@ -32,8 +32,8 @@ import { describeMissingRecipe } from './craftDiagnostics.js';
 import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
-import { nightObservations, seekShelter } from './nightWatch.js';
-import { defendInReach } from './defense.js';
+import { nightObservations, seekShelter, digRefuge, safeDescent } from './nightWatch.js';
+import { defendInReach, retreatSite } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import { watchSpawns } from './spawnWatch.js';
 import mineflayer from 'mineflayer';
@@ -548,6 +548,7 @@ function sendBotStatus() {
     food: bot.food   ?? 20,
     inventory: invMap,
     ...nightObservations(bot),
+    canDigRefuge: !!bot.entity?.position && safeDescent(bot,bot.entity.position.floored()),
     ...(gameMode ? { gameMode } : {}),
   });
 }
@@ -758,7 +759,16 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       companion?.stop();
       bot.pathfinder.setMovements(createMovements(bot));
       try {
-        await seekShelter(bot, () => _stopRequested, pfGoals.GoalBlock);
+        if (args.digRefuge === true) {
+          if (nightObservations(bot).inShelter) break;
+          const safe = retreatSite(bot);
+          if (safe) await bot.pathfinder.goto(new pfGoals.GoalNear(safe.x,safe.y,safe.z,1));
+          await bot.waitForTicks(4);
+          if (!safeDescent(bot,bot.entity.position.floored())) throw new Error('No safe soil column');
+          await digRefuge(bot, () => _stopRequested);
+        } else {
+          await seekShelter(bot, () => _stopRequested, pfGoals.GoalBlock);
+        }
       } finally {
         sendBotStatus();
       }
@@ -785,7 +795,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       logStructured('info', 'mine', 'start', { block: shortName, targetCount: count, pos: botPos() });
 
       const digFailures = new Map();
-      const minHarvestY = shortName === 'dirt' ? Math.floor(bot.entity.position.y) - 1 : -Infinity;
+      let retreats = 0;
+      let minHarvestY = shortName === 'dirt' ? Math.floor(bot.entity.position.y) - 1 : -Infinity;
       const acceptableIds = (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
         .map(name => bot.registry.blocksByName[name]?.id).filter(id => id != null);
       if (!acceptableIds.length) acceptableIds.push(blockId);
@@ -801,6 +812,15 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           return; // Exit dispatch — don't send a normal completion event
         }
 
+        if (args.forShelter === true && shortName === 'dirt' && bot.game.gameMode === 'survival' && retreats < 3) {
+          const safe = retreatSite(bot);
+          if (safe) {
+            retreats++;
+            await bot.pathfinder.goto(new pfGoals.GoalNear(safe.x,safe.y,safe.z,1));
+            minHarvestY = Math.max(minHarvestY, Math.floor(bot.entity.position.y)-1);
+            continue;
+          }
+        }
         const targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY);
         if (!targetPos) {
           console.log(`[mine] no ${shortName} found (mined ${mined}/${count})`);
@@ -934,7 +954,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           // Check if the item at this block position is still an entity (not collected)
           // by looking for a dropped item entity near the dig position.
           const nearbyEntity = bot.nearestEntity(e => {
-            if (!e || (e.name !== 'item' && e.objectType !== 'Item')) return false;
+            if (e?.name !== 'item') return false;
             const dx = e.position.x - targetPos.x;
             const dy = e.position.y - targetPos.y;
             const dz = e.position.z - targetPos.z;

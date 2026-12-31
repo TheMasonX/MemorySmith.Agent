@@ -764,10 +764,13 @@ public sealed class HtnTaskLibrary
         var have = state.Inventory.Where(pair => pair.Key is "dirt" or "cobblestone" or "oak_planks" or "birch_planks" or "spruce_planks")
             .Sum(pair => pair.Value);
         if (have >= shelterCost) return [ActionFactory.Create("BuildShelter")];
+        if (state.Facts.GetValueOrDefault("timeOfDay")?.ToString() is "dusk" or "night" or "dawn" &&
+            bool.TryParse(state.Facts.GetValueOrDefault("canDigRefuge")?.ToString(), out var canDig) && canDig)
+            return [ActionFactory.Create("BuildShelter", ("digRefuge", true))];
         var logs = state.Inventory.GetValueOrDefault("oak_log");
         if (logs > 0)
             return [ActionFactory.Create("CraftItem", ("item", "oak_planks"), ("count", 4 * Math.Min(logs, (shelterCost - have + 3) / 4)))];
-        return [ActionFactory.Create("MineBlock", ("block", "dirt"), ("count", shelterCost - have))];
+        return [ActionFactory.Create("MineBlock", ("block", "dirt"), ("count", shelterCost - have), ("forShelter", true))];
     }
 
     private static IReadOnlyList<ActionData> FindShelterDecompose(

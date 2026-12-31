@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vec3 } from 'vec3';
-import { skyPhase, nightObservations, buildShelter, shelterCells } from '../nightWatch.js';
+import { safeDescent, skyPhase, nightObservations, buildShelter, shelterCells } from '../nightWatch.js';
 
 function fixture() {
   const feet = new Vec3(0,4,0);
@@ -49,4 +49,19 @@ test('stop and insufficient inventory prevent further placement',async()=>{
   item.count = 10;
   await assert.rejects(buildShelter(bot,()=>placed.size >= 2),/interrupted/);
   assert.equal(placed.size,2);
+});
+
+test('a descent needs known soil on every side and a safe final landing',()=>{
+  const { bot, feet } = fixture();
+  let missing;
+  bot.blockAt = p => p.equals(missing ?? feet) ? null :
+    { name:p.y >= 4 ? 'air' : p.y === 3 ? 'grass_block' : p.y === 0 ? 'bedrock' : 'dirt' };
+  assert.equal(safeDescent(bot,feet),true);
+  missing = feet.offset(0,-4,0);
+  assert.equal(safeDescent(bot,feet),false);
+  missing = feet.offset(1,-2,0);
+  assert.equal(safeDescent(bot,feet),false);
+  missing = null;
+  bot.players.Alex = { entity:{ position:feet.offset(1,0,0) } };
+  assert.equal(safeDescent(bot,feet),false);
 });

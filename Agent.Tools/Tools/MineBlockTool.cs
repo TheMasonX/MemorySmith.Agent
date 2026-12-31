@@ -17,7 +17,8 @@ public sealed class MineBlockTool(IWorldAdapter worldAdapter) : ITool
           "type": "object",
           "properties": {
             "block": { "type": "string", "description": "Block name to mine, e.g. minecraft:oak_log" },
-            "count": { "type": "integer", "description": "Number of blocks to mine (default: 1)" }
+            "count": { "type": "integer", "description": "Number of blocks to mine (default: 1)" },
+            "forShelter": { "type": "boolean" }
           },
           "required": ["block"]
         }
@@ -38,6 +39,9 @@ public sealed class MineBlockTool(IWorldAdapter worldAdapter) : ITool
             Tool = ActionProtocol.Mine,
             Arguments = { ["block"] = block, ["count"] = count }
         };
+
+        if (arguments.TryGetProperty("forShelter", out var shelter) && shelter.ValueKind == JsonValueKind.True)
+            action.Arguments["forShelter"] = true;
 
         await worldAdapter.SendActionAsync(action, cancellationToken);
         return new ToolResult(true, $"MineBlock({block}, {count}) dispatched.");
