@@ -756,9 +756,12 @@ public sealed class HtnTaskLibrary
     private static IReadOnlyList<ActionData> SurviveNightDecompose(string[] _, WorldState state)
     {
         if (state.GameMode != "survival" || state.IsInventoryStale ||
-            state.Facts.GetValueOrDefault("timeOfDay")?.ToString() is not ("day" or "morning" or "dusk" or "night" or "dawn") ||
-            string.Equals(state.Facts.GetValueOrDefault("inShelter")?.ToString(), "true", StringComparison.OrdinalIgnoreCase))
+            state.Facts.GetValueOrDefault("timeOfDay")?.ToString() is not ("day" or "morning" or "dusk" or "night" or "dawn"))
             return [ActionFactory.Create("GetStatus")];
+
+        if (string.Equals(state.Facts.GetValueOrDefault("inShelter")?.ToString(), "true", StringComparison.OrdinalIgnoreCase))
+            return [ActionFactory.Create("ShelterActivity", ("health", state.Health), ("food", state.Food),
+                ("phase", state.Facts.GetValueOrDefault("timeOfDay")), ("inventory", state.Inventory))];
 
         const int shelterCost = 10;
         var have = state.Inventory.Where(pair => pair.Key is "dirt" or "cobblestone" or "oak_planks" or "birch_planks" or "spruce_planks")
@@ -767,8 +770,7 @@ public sealed class HtnTaskLibrary
         var threats = state.Facts.GetValueOrDefault("nearbyHostiles")?.ToString();
         var urgent = state.Health < 14 || threats is not (null or "" or "none") ||
             state.Facts.GetValueOrDefault("timeOfDay")?.ToString() is "dusk" or "night" or "dawn";
-        if (urgent &&
-            bool.TryParse(state.Facts.GetValueOrDefault("canDigRefuge")?.ToString(), out var canDig) && canDig)
+        if (urgent)
             return [ActionFactory.Create("BuildShelter", ("digRefuge", true))];
         var logs = state.Inventory.GetValueOrDefault("oak_log");
         if (logs > 0)

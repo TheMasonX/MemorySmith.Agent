@@ -55,6 +55,15 @@ public sealed class ChatInterpreterTests
         Assert.That(context, Does.Contain(result!.Response!).And.Not.Contain("ten dirt"));
     }
 
+    [TestCase("AgentBot, hide")]
+    [TestCase("AgentBot shelter")]
+    [TestCase("AgentBot, take shelter")]
+    public async Task ShelterRequestsUseDirectIntent(string message)
+    {
+        var result = await Interpret(new ChatInterpreter(Opts), message);
+        Assert.That(result?.Intent, Is.EqualTo("take_shelter"));
+    }
+
     [Test]
     public async Task SoloPlayer_AlwaysAddressed()
     {

@@ -86,3 +86,11 @@ test('repair an interrupted soil refuge from inside before gathering more', asyn
   assert.equal(nightObservations(bot).inShelter,true);
   assert.equal(refugePlan(bot),null);
 });
+
+test('shelter work refuses unsafe or unrecognized actions', async()=>{
+  const { shelterActivity } = await import('../shelterActivity.js');
+  const bot = { health:4, food:17, game:{dimension:'overworld'},
+    entity:{position:new Vec3(0.5,4,0.5)}, time:{timeOfDay:14000},
+    blockAt:()=>({name:'air',boundingBox:'empty'}) };
+  await assert.rejects(shelterActivity(bot,'place_torch',()=>false),/interrupted/);
+});

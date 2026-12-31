@@ -175,7 +175,7 @@ public class AgentBackgroundServiceTests
     }
 
     [Test]
-    public async Task EntityObservations_LogAtInformationOnlyWhenTheEntitiesChange()
+    public async Task EntityObservations_LogAtDebug()
     {
         var logger = new TestLogger<WebUI.Blazor.AgentBackgroundService>();
         using var service = new WebUI.Blazor.AgentBackgroundService(_adapter, _dispatcher, logger, _planner);
@@ -194,7 +194,7 @@ public class AgentBackgroundServiceTests
             await Task.Delay(10);
         await service.StopAsync(CancellationToken.None);
 
-        Assert.That(Levels(), Is.EqualTo(new[] { LogLevel.Information, LogLevel.Debug, LogLevel.Information }));
+        Assert.That(Levels(), Is.EqualTo(new[] { LogLevel.Debug, LogLevel.Debug, LogLevel.Debug }));
     }
 
     [Test]

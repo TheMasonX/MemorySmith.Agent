@@ -57,7 +57,7 @@ public sealed class LlmChatInterpreter(
 
         var prior = history?.RelevantTo(username, botName, effective);
         history?.Record(username, effective);
-        if (quick?.Intent is "cancel" or "status" or "help" or "navigate" or "patrol" or "remember" or "survive_night")
+        if (quick?.Intent is "cancel" or "status" or "help" or "navigate" or "patrol" or "remember" or "survive_night" or "take_shelter")
         {
             logger?.LogInformation("[chat] <{Username}> '{Intent}' handled as a direct command; model not called",
                 username, quick.Intent);
@@ -150,6 +150,8 @@ public sealed class LlmChatInterpreter(
         if (llmResult?.Intent == "command" && (!options.CommandExecutionEnabled || llmResult.Item is null
             || !effective.Contains(llmResult.Item, StringComparison.Ordinal)))
             return llmResult with { Intent = "clarify", Item = null, Response = "Which exact slash command should I run?" };
+        if (llmResult?.Intent == "navigate" && (llmResult.X is null || llmResult.Y is null || llmResult.Z is null))
+            return llmResult with { Intent = "clarify", Response = "Where should I go?", NextSteps = null };
         if (llmResult?.Intent == "lookup")
             return await AnswerFromWikiAsync(llmResult, username, effective, botName, ct);
         return llmResult is null ? quick : ChatConstruction.PreferNamedPrefab(llmResult, effective, botName);

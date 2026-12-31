@@ -291,7 +291,8 @@ public sealed class AgentBackgroundService(
     // After 2 consecutive timeouts, IsInventoryStale is cleared so the agent
     // proceeds instead of blocking indefinitely on an unresponsive adapter.
     private int _consecutiveGetStatusTimeouts;
-    private string? _lastEntitySignature;
+    private DateTimeOffset _nextAutonomousShelterAt = DateTimeOffset.MinValue;
+    private DateTimeOffset _playerPriorityUntil = DateTimeOffset.MinValue;
 
     // Sprint 54 (TSK-0226): per-block consecutive place timeout counts.
     // Key: blockIndex. After MaxConsecutivePlaceTimeouts, the block is auto-skipped.
@@ -996,22 +997,12 @@ public sealed class AgentBackgroundService(
                 case EntityObservedEvent eoe:
                     {
                         var hostiles = eoe.Entities.Where(e => e.Hostile).ToList();
-                        var hostilesStr = string.Join(", ",
-                            hostiles.Select(e => $"{e.Name}@{e.Distance:F0}blk"));
-                        var allStr = string.Join(", ",
-                            eoe.Entities.Select(e => $"{e.Name}@{e.Distance:F0}blk"));
-                        // Repeat observations of the same entities are Debug so they don't
-                        // evict useful history from the Information-level log buffer.
-                        var entitySignature = string.Join(",",
-                            eoe.Entities.Select(e => e.Name).Order(StringComparer.Ordinal));
-                        var entityLogLevel = entitySignature == _lastEntitySignature
-                            ? LogLevel.Debug
-                            : LogLevel.Information;
-                        _lastEntitySignature = entitySignature;
-                        logger.Log(entityLogLevel,
-                            "[entity] {Count} entities observed near ({BotX},{BotY},{BotZ}): {Entities}",
-                            eoe.Entities.Count, eoe.BotPosition.X, eoe.BotPosition.Y,
-                            eoe.BotPosition.Z, allStr);
+                        if (logger.IsEnabled(LogLevel.Debug))
+                        {
+                            var allStr = string.Join(", ", eoe.Entities.Select(e => $"{e.Name}@{e.Distance:F0}blk"));
+                            logger.LogDebug("[entity] {Count} entities observed near ({BotX},{BotY},{BotZ}): {Entities}",
+                                eoe.Entities.Count, eoe.BotPosition.X, eoe.BotPosition.Y, eoe.BotPosition.Z, allStr);
+                        }
 
                         // Sprint 55: store entity summaries for LLM prompt inclusion
                         var summary = SpatialContext.Describe(eoe);
@@ -1408,6 +1399,10 @@ public sealed class AgentBackgroundService(
         if (pendingResponse is not null)
             _chatHistory?.Record(botName, pendingResponse);
 
+        if (intent.Intent is "cancel" or "navigate" or "take_shelter" or "survive_night" or "patrol"
+            or "gather" or "build" or "craft" or "place" or "smelt")
+            _playerPriorityUntil = _timeProvider.UtcNow.AddSeconds(90);
+
         switch (intent.Intent.ToLowerInvariant())
         {
             case "cancel":
@@ -1596,12 +1591,24 @@ public sealed class AgentBackgroundService(
                 }
                 break;
 
+            case "take_shelter":
+                if (_currentGoal is not null) CancelGoal();
+                EnqueueReply(botName, pendingResponse ?? "I'll find or make shelter here.");
+                _queue.Enqueue(ActionFactory.Create("BuildShelter", ("digRefuge", true)));
+                break;
+
             case "patrol":
                 if (_currentGoal is not null) CancelGoal();
                 _queue.Enqueue(ActionFactory.Create("Wander", ("patrol", true), ("radius", 8)));
                 break;
 
             case "navigate":
+                if (intent.X is null && intent.Y is null && intent.Z is null &&
+                    chat.PlayerPos is null && (intent.Item is null || intent.Item == "follow_player"))
+                {
+                    EnqueueReply(botName, "I can't see your position. Come closer so I can reach you.");
+                    break;
+                }
                 if (pendingResponse is not null)
                     logger.LogInformation("[chat] bot: {Response}", pendingResponse);
 
@@ -1923,6 +1930,14 @@ public sealed class AgentBackgroundService(
 
         while (!ct.IsCancellationRequested)
         {
+            if (_currentGoal is null && _queue.IsEmpty && !_actionDispatchedThisCycle &&
+                _timeProvider.UtcNow >= _playerPriorityUntil && _timeProvider.UtcNow >= _nextAutonomousShelterAt &&
+                ShelterDecision.ShouldSecure(_worldState))
+            {
+                _nextAutonomousShelterAt = _timeProvider.UtcNow.AddMinutes(2);
+                logger.LogInformation("[shelter] Starting autonomous safety goal");
+                SetGoal(new SurviveNightGoal());
+            }
             if (_queue.IsEmpty && _currentGoal is not null && !_actionDispatchedThisCycle)
             {
                 // Intermediate placement snapshots spend dirt before the roof seals.
@@ -2570,7 +2585,7 @@ public sealed class AgentBackgroundService(
                                 "[recovery] skipping for '{Error}' — bot is in creative mode, adapter handles inventory",
                                 errMsg);
                         }
-                        else if (_consecutiveFailures >= 2 || isImmediateRecovery)
+                        else if (_currentGoal is not SurviveNightGoal && (_consecutiveFailures >= 2 || isImmediateRecovery))
                         {
                             await TryRecoverFromGameErrorAsync(errMsg, ct);
                         }

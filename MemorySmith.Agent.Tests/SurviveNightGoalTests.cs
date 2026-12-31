@@ -23,7 +23,7 @@ public class SurviveNightGoalTests
 
     [TestCase("day", 0, false, "MineBlock")]
     [TestCase("dusk", 10, false, "BuildShelter")]
-    [TestCase("night", 0, true, "GetStatus")]
+    [TestCase("night", 0, true, "ShelterActivity")]
     [TestCase("unknown", 10, false, "GetStatus")]
     public void PrepareAndWait(string phase, int dirt, bool enclosed, string tool)
     {

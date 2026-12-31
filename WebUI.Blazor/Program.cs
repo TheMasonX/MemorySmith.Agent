@@ -328,6 +328,7 @@ if (agentEnabled)
         // for backward compatibility with plans and runtime paths that use the old name.
         d.Register(new GetStatusTool(world));
         d.Register(new ShelterTool(world));
+        d.Register(new ShelterActivityTool(world, sp.GetRequiredService<ILlmProvider>(), sp.GetRequiredService<ILogger<ShelterActivityTool>>()));
         d.Register("Status", new GetStatusTool(world));
         d.Register(new MineBlockTool(world));
         d.Register(new WanderTool(world));

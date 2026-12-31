@@ -7,7 +7,7 @@ public sealed class SurviveNightGoal : IGoal
 {
     public string Name => "SurviveNight";
     public string Description => "Take shelter at dusk or night and survive until daylight.";
-    public string[] Phases => ["GatherMaterials", "BuildShelter", "WaitForSunrise"];
+    public string[] Phases => ["Secure", "Assess", "ImproveUntilDaylight"];
     public Guid Id { get; } = Guid.NewGuid();
     public string? FailureReason { get; set; }
 

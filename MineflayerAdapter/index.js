@@ -1,3 +1,4 @@
+import { shelterActivity } from './shelterActivity.js';
 /**
  * MineflayerAdapter — Node.js bridge between the MemorySmith.Agent C# host
  * and a Minecraft server.
@@ -35,7 +36,7 @@ import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
 import { enterNearbyRoom } from './rooms.js';
 import { leaveShelter, forgetExit } from './shelterExit.js';
-import { defendInReach, retreat, retreatSites } from './defense.js';
+import { defendInReach, retreatSites } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import { watchSpawns } from './spawnWatch.js';
 import mineflayer from 'mineflayer';
@@ -768,6 +769,12 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       break;
     }
 
+    case 'shelterActivity': {
+      try { await shelterActivity(bot,args.choice,()=>_stopRequested); }
+      finally { sendBotStatus(); }
+      break;
+    }
+
     case 'buildShelter': {
       companion?.stop();
       bot.pathfinder.setMovements(createMovements(bot));
@@ -779,13 +786,17 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             await repairRefuge(bot,()=>_stopRequested);
             break;
           }
-          await retreat(bot,pfGoals.GoalNear,()=>_stopRequested);
-          await bot.waitForTicks(4);
-          if (!safeDescent(bot,bot.entity.position.floored())) throw new Error('No safe soil column');
+          if (!safeDescent(bot,bot.entity.position.floored())) {
+            await seekShelter(bot,()=>_stopRequested,pfGoals.GoalBlock);
+            break;
+          }
           await digRefuge(bot, () => _stopRequested);
         } else {
           await seekShelter(bot, () => _stopRequested, pfGoals.GoalBlock);
         }
+      } catch (err) {
+        if (!_stopRequested) bot.chat("I couldn't secure shelter. " + err.message);
+        throw err;
       } finally {
         sendBotStatus();
       }
@@ -819,8 +830,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       logStructured('info', 'mine', 'start', { block: shortName, targetCount: count, pos: botPos() });
 
       const digFailures = new Map();
-      let retreats = 0;
-      let minHarvestY = shortName === 'dirt' ? Math.floor(bot.entity.position.y) - 1 : -Infinity;
+      const minHarvestY = shortName === 'dirt' ? Math.floor(bot.entity.position.y) - 1 : -Infinity;
       const acceptableIds = (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
         .map(name => bot.registry.blocksByName[name]?.id).filter(id => id != null);
       if (!acceptableIds.length) acceptableIds.push(blockId);
@@ -836,13 +846,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           return; // Exit dispatch — don't send a normal completion event
         }
 
-        if (args.forShelter === true && shortName === 'dirt' && bot.game.gameMode === 'survival' && retreats < 3) {
-          if (await retreat(bot,pfGoals.GoalNear,()=>_stopRequested)) {
-            retreats++;
-            minHarvestY = Math.max(minHarvestY, Math.floor(bot.entity.position.y)-1);
-            continue;
-          }
-        }
         const targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY);
         if (!targetPos) {
           console.log(`[mine] no ${shortName} found (mined ${mined}/${count})`);
