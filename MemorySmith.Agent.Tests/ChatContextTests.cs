@@ -28,6 +28,15 @@ public class ChatContextTests
     }
 
     [Test]
+    public void ThreatQuestionsGetFocusedEvidence()
+    {
+        var state = new WorldState { Facts = { ["nearbyHostiles"] = "slime", ["nearbyEntities"] = "cow" } };
+        var context = ChatContext.Build("Leo", "what is attacking you?", new(), null, state, 1, null, null, false);
+        Assert.That(context, Does.Contain("slime").And.Contain("HP ").And.Not.Contain("cow"));
+        Assert.That(Prompt("are you safe?"), Does.Contain("unobserved").And.Contain("Estimated daylight"));
+    }
+
+    [Test]
     public void SavedFactsSurviveChatAndPreferCurrentValues()
     {
         var history = new ChatHistory(2);

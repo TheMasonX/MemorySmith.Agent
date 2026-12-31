@@ -19,7 +19,8 @@ public static class ChatContext
         bool build = Mentions("build|construct|blueprint|place|platform|pillar|wall|house|arch|bridge");
         bool progress = Mentions("progress|placed|missing|left|remaining|finished|done|verify|check|completed|going|previous|last|structure|dimensions|stuck|unclear");
         bool items = (build && !progress) || Mentions("craft|make|smelt|mine|gather|collect|inventory|carrying|materials|tools|equipment|food|have|need|wood|logs|iron");
-        bool nearby = Mentions("see|look|around|nearby|near|closest|nearest|where|who|mob[s]?|animal[s]?|danger|hostile[s]?|threat[s]?|slime[s]?|creeper[s]?|player[s]?|follow|find|go|walk|attack|fight|pig|cow|sheep|zombie|skeleton|pillager|surroundings");
+        bool danger = Mentions("attack(?:ed|ing|s)?|fight(?:ing)?|hurt|damage|safe|safety|danger|threats?|hostiles?|surviv(?:e|ing|al)|shelter|flee|escape");
+        bool nearby = !danger && Mentions("see|look|around|nearby|near|closest|nearest|where|who|mob[s]?|animal[s]?|danger|hostile[s]?|threat[s]?|slime[s]?|creeper[s]?|player[s]?|follow|find|go|walk|attack|fight|pig|cow|sheep|zombie|skeleton|pillager|surroundings");
         bool chain = Mentions("then|after|next|finally");
         var goal = state.Facts.GetValueOrDefault("currentGoal")?.ToString() ?? "idle";
         var checkpoint = (progress || build) ? state.Facts.GetValueOrDefault("chatBuild") as string : null;
@@ -42,12 +43,17 @@ public static class ChatContext
         }
         if (goal != "idle" && state.Facts.GetValueOrDefault("lastFailure") is string failure)
             prompt.AppendLine().Append("Last obstacle: ").Append(failure);
-        if (nearby || build || Mentions("here|there|position|location|coordinates|move|north|east|west|south|come|stay|route|jump"))
+        if (danger || nearby || build || Mentions("here|there|position|location|coordinates|move|north|east|west|south|come|stay|route|jump"))
         {
             prompt.AppendLine().Append($"Your position: ({origin.X},{origin.Y},{origin.Z}). North is -Z, east is +X.");
             if (player is not null)
                 prompt.Append($" Speaker: ({player.X},{player.Y},{player.Z}), {SpatialContext.Bearing(origin, player)} of you.");
             prompt.AppendLine().Append("Navigate to a point with x,y,z. For ongoing follow use item=follow_player. Patrol explores nearby until stopped.");
+        }
+        if (danger)
+        {
+            prompt.AppendLine().Append("Last nearby hostiles: ").Append(state.Facts.GetValueOrDefault("nearbyHostiles") ?? "unobserved")
+                .Append(". Proximity alone cannot identify an attacker. Missing observations do not establish safety.");
         }
         if (nearby)
         {
@@ -55,14 +61,14 @@ public static class ChatContext
             if (state.Facts.TryGetValue("blockBelow", out var below))
                 prompt.AppendLine().Append("Standing on: ").Append(below);
         }
-        if (Mentions("night|tonight|dark|morning|daylight|time|clock|sunset|sunrise|shelter|sheltered|safe|dusk|dawn"))
+        if (Mentions("night|tonight|dark|morning|daylight|time|clock|sunset|sunrise|shelter|sheltered|safe|safety|survive|dusk|dawn"))
         {
             prompt.AppendLine().Append("Use survive_night to gather blocks, build a compact refuge and wait for daylight when asked to survive the night.");
             prompt.AppendLine().Append("Estimated daylight phase: ").Append(state.Facts.GetValueOrDefault("timeOfDay") ?? "unknown")
                 .Append(". Immediate floor, roof and four full walls verified: ").Append(state.Facts.GetValueOrDefault("inShelter") ?? "unknown")
                 .Append(". No precise clock. A negative enclosure check does not rule out a larger room.");
         }
-        if (state.Health < 14 || state.Food < 10 || Mentions("health|hungry|hurt|food|hearts|safe|fight"))
+        if (danger || state.Health < 14 || state.Food < 10 || Mentions("health|hungry|hurt|food|hearts|safe|fight"))
             prompt.AppendLine().Append($"HP {state.Health}/20, food {state.Food}/20.");
         if (state.IsCreativeMode && (items || build))
             prompt.AppendLine().Append("Creative mode supplies missing blocks automatically. Acknowledge placement even if the item is absent.");
