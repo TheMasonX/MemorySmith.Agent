@@ -40,6 +40,22 @@ public sealed class ChatInterpreterTests
     // ── IsDirectedAtBot ───────────────────────────────────────────────────────
 
     [Test]
+    public async Task SafetyReportSeparatesEnclosureFromThreatsAndLowHealth()
+    {
+        var state = Empty.With(b => b.SetHealth(4).SetFood(17)
+            .SetFact("timeOfDay","night",FactSource.Observed)
+            .SetFact("currentGoal","SurviveNight",FactSource.Observed)
+            .SetFact("inShelter","True",FactSource.Observed)
+            .SetFact("nearbyHostiles","slime",FactSource.Observed));
+        var result = await Interpret(new ChatInterpreter(Opts), "Are you safe now?", state:state);
+        Assert.That(result?.Response, Does.Contain("inside a sealed refuge").And.Contain("4/20")
+            .And.Contain("food to heal").And.Contain("Hostiles nearby").And.Contain("until morning"));
+        var context = ChatContext.Build("Leo","Are you safe now? What do you still need, and when should you leave?",
+            BotPos,PlayerPos,state,1,null,null,false);
+        Assert.That(context, Does.Contain(result!.Response!).And.Not.Contain("ten dirt"));
+    }
+
+    [Test]
     public async Task SoloPlayer_AlwaysAddressed()
     {
         var interp = new ChatInterpreter(Opts);

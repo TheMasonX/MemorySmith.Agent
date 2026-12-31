@@ -97,6 +97,9 @@ public sealed class ChatInterpreter : IChatInterpreter
                 $"About {Distance(botPosition, playerPosition):F0} blocks horizontally. I'm at ({botPosition.X}, {botPosition.Y}, {botPosition.Z}).";
             return Task.FromResult<IntentDraft?>(new IntentDraft("yes", "status", null, null, null, null, null, null, 1.0, null, answer));
         }
+        if (IsDirectCommand(message, botName, @"are you (?:safe|sheltered|in shelter)(?: now)?|shelter status", allowQuestion: true))
+            return Task.FromResult<IntentDraft?>(new IntentDraft("yes", "status", null, null, null, null, null, null,
+                1.0, null, SurvivalStatus.Describe(state)));
         IntentDraft? result = ParseIntent(message, state, botName);
         return Task.FromResult<IntentDraft?>(result);
     }

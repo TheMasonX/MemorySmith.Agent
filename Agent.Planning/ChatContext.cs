@@ -61,14 +61,16 @@ public static class ChatContext
             if (state.Facts.TryGetValue("blockBelow", out var below))
                 prompt.AppendLine().Append("Standing on: ").Append(below);
         }
-        if (Mentions("night|tonight|dark|morning|daylight|time|clock|sunset|sunrise|shelter|sheltered|safe|safety|survive|dusk|dawn"))
+        var survival = Mentions("night|tonight|dark|morning|daylight|time|clock|sunset|sunrise|shelter|sheltered|safe|safety|survive|dusk|dawn");
+        if (survival)
         {
-            prompt.AppendLine().Append("Use survive_night when asked to survive the night. A compact refuge uses 10 dirt, cobblestone or plank blocks. At night Leo can instead dig into checked soil and cap it. Neither requires a torch.");
-            prompt.AppendLine().Append("Estimated daylight phase: ").Append(state.Facts.GetValueOrDefault("timeOfDay") ?? "unknown")
-                .Append(". Immediate floor, roof and four full walls verified: ").Append(state.Facts.GetValueOrDefault("inShelter") ?? "unknown")
-                .Append(". No precise clock. A negative enclosure check does not rule out a larger room.");
+            prompt.AppendLine().Append("Estimated daylight and current safety report (overrides history): ")
+                .Append(SurvivalStatus.Describe(state));
+            if (Mentions("survive|shelter|refuge|tonight") &&
+                !string.Equals(state.Facts.GetValueOrDefault("inShelter")?.ToString(), "true", StringComparison.OrdinalIgnoreCase))
+                prompt.AppendLine().Append("Use survive_night when asked to survive the night. A refuge takes ten dirt, cobblestone or plank blocks. Checked soil allows digging in and capping the hole instead. Neither requires a torch.");
         }
-        if (danger || state.Health < 14 || state.Food < 10 || Mentions("health|hungry|hurt|food|hearts|safe|fight"))
+        else if (danger || state.Health < 14 || state.Food < 10 || Mentions("health|hungry|hurt|food|hearts|fight"))
             prompt.AppendLine().Append($"HP {state.Health}/20, food {state.Food}/20.");
         if (state.IsCreativeMode && (items || build))
             prompt.AppendLine().Append("Creative mode supplies missing blocks automatically. Acknowledge placement even if the item is absent.");
