@@ -164,14 +164,22 @@ public sealed class LlmChatInterpreter(
 
         if (wiki is null) return Reply("I can't look that up right now.");
 
+        // Only the model writes wiki queries; the player's text is never used as one.
+        var query = draft.Item;
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            logger?.LogWarning("[wiki] model chose lookup without naming an article for <{Username}>", username);
+            return Reply("What should I look up?");
+        }
+
         WikiArticle? article;
         try
         {
-            article = await wiki.LookupAsync(draft.Item ?? message, message, ct);
+            article = await wiki.LookupAsync(query, message, ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            logger?.LogWarning(ex, "[wiki] lookup failed for '{Query}'", draft.Item ?? message);
+            logger?.LogWarning(ex, "[wiki] lookup failed for '{Query}'", query);
             return Reply("I couldn't reach the Minecraft wiki.");
         }
         if (article is null) return Reply("I couldn't find that on the Minecraft wiki.");

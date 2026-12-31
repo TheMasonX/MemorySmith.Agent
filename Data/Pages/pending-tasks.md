@@ -36,7 +36,8 @@ Set to InProgress; mark Done after one question has been answered in game.
 - Implemented: `Agent.Memory/MinecraftWikiClient.cs`, `WikiText.cs`, `WikiOptions.cs`,
   `Agent.Tools/Tools/SearchWikiTool.cs`, `lookup` intent in `Agent.Planning/LlmChatInterpreter.cs`,
   `Agent:Wiki` config.
-- Evidence: `dotnet test` 874/874, `Test-TaskRecords.ps1` passed, article fetch and conversion
+- Evidence: `dotnet test` 875/875, `Test-TaskRecords.ps1` passed, article fetch and conversion
   checked against minecraft.wiki.
-- Not verified: whether a real chat model chooses `intent=lookup`.
+- DeepSeek (`deepseek-chat`) check: answered a common question directly, chose `lookup` for copper
+  golem and potion of infestation, and left a gather command alone. Not yet tried in game.
 - Source is `minecraft.wiki`; the task's `minecraftwiki.net` link redirects to the old Fandom wiki.

@@ -123,6 +123,22 @@ public sealed class MinecraftWikiTests
         Assert.That(prompts[1], Does.Contain("Needs a blaze rod."));
     }
 
+    [Test]
+    public async Task LookupIntent_WithoutAnArticleNameNeverQueriesTheWiki()
+    {
+        var handler = new StubHandler(_ => Page(0, "Brewing Stand", "Needs a blaze rod."));
+        var replies = new Queue<string>(["""{"addressed":"yes","intent":"lookup","confidence":1,"response":"Checking."}"""]);
+        var opts = new ChatOptions { LlmEnabled = true };
+        var interpreter = new LlmChatInterpreter(new ScriptedProvider([], replies),
+            new ChatInterpreter(opts), new ChatRateLimiter(opts), opts, wiki: Client(handler));
+
+        var result = await interpreter.InterpretAsync("Steve", "how do I make a brewing stand?", "Leo", 1,
+            new Position(0, 64, 0), null, new WorldState());
+
+        Assert.That(result!.Intent, Is.EqualTo("conversation"));
+        Assert.That(handler.Calls, Is.Zero);
+    }
+
     private MinecraftWikiClient Client(StubHandler handler, TimeProvider? clock = null) =>
         new(new HttpClient(handler), new WikiOptions { CacheDirectory = _cache }, clock: clock);
 

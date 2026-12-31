@@ -5,7 +5,7 @@ MemorySmith.Agent uses a sprint-based delivery model. Each sprint is council-rev
 **Current version: v0.62.0** | **Latest: Minecraft Wiki lookup**
 
 ### v0.62.0 — Minecraft Wiki lookup (TSK-0469)
-- **Chat:** a game-knowledge question can be classified as `lookup`; the agent reads the article on minecraft.wiki and answers from it. That answer turn can only produce chat, never a goal or command.
+- **Chat:** when the agent does not know a game-knowledge answer, it chooses `lookup`, names the article and answers from minecraft.wiki. No pattern matching triggers a query or writes one, and the answer turn can only produce chat, never a goal or command.
 - **Tool:** `SearchWiki` (`query`, optional `focus`).
 - **Cache:** articles are kept in `cache/wiki/` for 7 days (misses for 24 hours); stale copies are used if the wiki is unreachable.
 - **Config:** `Agent:Wiki` in `appsettings.json`; set `Enabled` to `false` to opt out.
