@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
@@ -46,7 +47,7 @@
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>Phase</_Parameter1>
-      <_Parameter2>Respawn and chat shortcut fixes</_Parameter2>
+      <_Parameter2>Command center: activity stream and MCP server</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

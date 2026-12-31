@@ -2,7 +2,14 @@
 
 MemorySmith.Agent uses a sprint-based delivery model. Each sprint is council-reviewed by a 6-seat panel before merge.
 
-**Current version: v0.63.0** | **Latest: respawn and chat shortcut fixes**
+**Current version: v0.64.0** | **Latest: command center, activity stream and MCP server**
+
+### v0.64.0 — Command center
+- **Activity stream:** chat, model calls (chat, planner, evaluator) with full prompts and replies, tool calls, action results and journal entries, kept in `logs/activity/` for 14 days.
+- **Dashboard:** Activity and Help tabs, Minecraft connection indicator, recent chat restored on load, `#activity`-style links.
+- **API:** `/api/activity`, `/api/activity/{id}`, `/api/agent/capabilities`; status reports `connected`.
+- **MCP:** the agent now has its own server at `/mcp`.
+- **Limits:** `/api/activity` covers the newest 2000 entries; older ones stay in the files. The dashboard does not send an API key, so it needs loopback access without `Agent:ApiKey`.
 
 ### v0.63.0 — Respawn and chat shortcut fixes
 - **Adapter:** every respawn and dimension change now sends `spawn` and a fresh status, and resets the origin used to limit wandering (TSK-0192/0211).

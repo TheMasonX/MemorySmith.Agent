@@ -39,10 +39,14 @@ public sealed class ToolDispatcher : IToolCaller
     private readonly IAgentJournal? _journal;
     private readonly ILogger<ToolDispatcher>? _logger;
 
-    public ToolDispatcher(IAgentJournal? journal = null, ILogger<ToolDispatcher>? logger = null)
+    private readonly IActivityLog? _activity;
+
+    public ToolDispatcher(IAgentJournal? journal = null, ILogger<ToolDispatcher>? logger = null,
+        IActivityLog? activity = null)
     {
-        _journal = journal;
-        _logger  = logger;
+        _journal  = journal;
+        _logger   = logger;
+        _activity = activity;
     }
 
     // ── Registration ──────────────────────────────────────────────────────────
@@ -98,6 +102,26 @@ public sealed class ToolDispatcher : IToolCaller
     public async Task<ToolResult> CallAsync(
         string toolName, JsonElement arguments,
         CancellationToken cancellationToken = default)
+    {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var result = await DispatchAsync(toolName, arguments, cancellationToken);
+
+        if (!result.Success || !ActivityKinds.IsRoutinePoll(toolName))
+            _activity?.Record(ActivityKinds.Tool,
+                result.Success ? $"{toolName} ok" : $"{toolName} failed: {result.Message}",
+                new
+                {
+                    tool = toolName,
+                    arguments = arguments.ValueKind == JsonValueKind.Undefined ? (JsonElement?)null : arguments,
+                    success = result.Success,
+                    message = result.Message,
+                    elapsedMs = timer.ElapsedMilliseconds,
+                });
+        return result;
+    }
+
+    private async Task<ToolResult> DispatchAsync(
+        string toolName, JsonElement arguments, CancellationToken cancellationToken)
     {
         if (!_tools.TryGetValue(toolName, out var tool))
         {

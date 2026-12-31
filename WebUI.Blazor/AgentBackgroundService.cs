@@ -47,6 +47,7 @@ public sealed class AgentBackgroundService(
     int maxConsecutiveFailures = 3,
     IAgentJournal? journal = null,
     Logging.IChatLogger? chatLogger = null,
+    IActivityLog? activityLog = null,
     TimeSpan[]? reconnectDelays = null,
     IReplanGovernor? replanGovernor = null,
     ITimeProvider? timeProvider = null,
@@ -2607,11 +2608,21 @@ public sealed class AgentBackgroundService(
             {
                 logger.LogDebug("[correlation] {Tool} {Id} -> {State}",
                     current.ToolName, correlationId.ToString()[..8], newState);
+                RecordActionResult(updated, correlationId);
                 return;
             }
             // Another thread updated first — spin and retry with the fresh value.
         }
         // Key not present — no-op (action already removed by goal reset or cancel).
+    }
+
+    // A tool call only says the command was sent; this records what actually happened.
+    private void RecordActionResult(PendingAction action, Guid correlationId)
+    {
+        if (action.State == ActionLifecycle.Completed && ActivityKinds.IsRoutinePoll(action.ToolName)) return;
+        var elapsedMs = (long)(_timeProvider.UtcNow - action.DispatchedAt).TotalMilliseconds;
+        activityLog?.Record(ActivityKinds.Action, $"{action.ToolName} {action.State} after {elapsedMs} ms",
+            new { tool = action.ToolName, state = action.State.ToString(), elapsedMs, correlationId });
     }
 
     /// <summary>
@@ -2872,6 +2883,7 @@ public sealed class AgentBackgroundService(
                 // (Dispatched → Completed) wins over the sweep (Dispatched → TimedOut).
                 if (_correlatedActions.TryUpdate(kv.Key, timedOut, kv.Value))
                 {
+                    RecordActionResult(timedOut, kv.Key);
                     logger.LogWarning(
                         "[correlation] {Tool} {Id} TIMED OUT after {Elapsed}s — no result event received",
                         kv.Value.ToolName, kv.Key.ToString()[..8],

@@ -9,7 +9,7 @@
     -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Single source for the version shown by /api/about, the dashboard and startup logs. -->
-    <Version>0.63.0</Version>
+    <Version>0.64.0</Version>
     <!-- NU1903 (NuGet advisory) is NOT suppressed — the warning is fully visible in
          build output. It is listed here so it doesn't break the build under
          TreatWarningsAsErrors. This is NOT a suppression; it is a policy exemption

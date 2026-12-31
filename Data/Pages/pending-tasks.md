@@ -56,3 +56,12 @@ Set to InProgress; mark Done after one question has been answered in game.
 - DeepSeek (`deepseek-chat`) check: answered a common question directly, chose `lookup` for copper
   golem and potion of infestation, and left a gather command alone. Not yet tried in game.
 - Source is `minecraft.wiki`; the task's `minecraftwiki.net` link redirects to the old Fandom wiki.
+
+## New task: web UI command center and agent MCP server (v0.64.0)
+
+Create as High, labels `domain:webui`, `type:feature`, then mark Done.
+
+- Implemented: `WebUI.Blazor/Logging/ActivityLog.cs`, `Agent.Planning/Llm/RecordingLlmProvider.cs`,
+  `WebUI.Blazor/AgentViews.cs`, `AgentMcpTools.cs`, dashboard Activity and Help tabs (`activity.js`).
+- Evidence: `dotnet test` 900/900; live run with a stand-in adapter recorded chat, a DeepSeek call,
+  tool calls and results; REST, MCP and both tabs checked. Not yet tried in game.

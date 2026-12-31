@@ -20,9 +20,20 @@ public sealed class AgentJournal : IAgentJournal
 
     public IReadOnlyList<JournalEntry> All => [.. _entries.Reverse()];
 
+    private readonly IActivityLog? _activity;
+
+    public AgentJournal(IActivityLog? activity = null) => _activity = activity;
+
     public void Log(JournalEntry entry)
     {
         _entries.Enqueue(entry);
+
+        var routine = entry.Type != JournalEntryType.ActionFailed
+            && entry.Details?.GetValueOrDefault("toolName") is string tool
+            && ActivityKinds.IsRoutinePoll(tool);
+        if (!routine)
+            _activity?.Record(ActivityKinds.Journal, $"{entry.Type}: {entry.Summary}",
+                new { type = entry.Type.ToString(), details = entry.Details });
 
         // Best-effort trim: dequeue one oldest entry when over capacity.
         // The queue may transiently hold up to MaxEntries + (concurrent callers) entries,

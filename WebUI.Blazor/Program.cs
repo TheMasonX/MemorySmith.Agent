@@ -97,6 +97,16 @@ builder.Services.Configure<MinecraftAdapterConfig>(
 // config lambda above so the DashboardLogSink can resolve it.
 builder.Services.AddSingleton<LiveLogBuffer>();
 
+// Chat, model calls, tool calls and journal events, for the dashboard, REST API and MCP server.
+builder.Services.AddSingleton<ActivityLog>(sp => new ActivityLog(
+    Path.Combine(Directory.GetCurrentDirectory(), "logs", "activity"),
+    sp.GetRequiredService<ILogger<ActivityLog>>()));
+builder.Services.AddSingleton<IActivityLog>(sp => sp.GetRequiredService<ActivityLog>());
+builder.Services.AddMcpServer(options =>
+        options.ServerInfo = new() { Name = "MemorySmith.Agent runtime", Version = "0.64.0" })
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<AgentMcpTools>();
+
 var agentEnabled = builder.Configuration.GetValue<bool>("Agent:Enabled");
 
 if (agentEnabled)
@@ -250,10 +260,15 @@ if (agentEnabled)
     // Bind immediately so we can read the Enabled flag during DI setup.
     var chatLoggingOpts = new ChatLoggingOptions();
     chatLoggingSection.Bind(chatLoggingOpts);
-    if (chatLoggingOpts.Enabled)
-        builder.Services.AddSingleton<IChatLogger, FileChatLogger>();
-    else
-        builder.Services.AddSingleton<IChatLogger>(NullChatLogger.Instance);
+    builder.Services.AddSingleton<IChatLogger>(sp => new ActivityChatLogger(
+        chatLoggingOpts.Enabled
+            ? ActivatorUtilities.CreateInstance<FileChatLogger>(sp)
+            : NullChatLogger.Instance,
+        sp.GetRequiredService<IActivityLog>()));
+
+    ILlmProvider Recorded(IServiceProvider sp, string purpose) => new RecordingLlmProvider(
+        sp.GetRequiredService<ILlmProvider>(), sp.GetRequiredService<IActivityLog>(),
+        purpose, chatOpts.LlmModel);
 
     builder.Services.AddHttpClient("llm", http =>
     {
@@ -284,7 +299,7 @@ if (agentEnabled)
         // Sprint 37 P1-B: inject IntentManager so ParseDecision delegates
         // intent→goal mapping to it (PRINCIPLE-1: parsers never create goals).
         return new LlmChatInterpreter(
-            sp.GetRequiredService<ILlmProvider>(),
+            Recorded(sp, "chat"),
             sp.GetRequiredService<ChatInterpreter>(),
             sp.GetRequiredService<ChatRateLimiter>(),
             chatOpts,
@@ -305,7 +320,8 @@ if (agentEnabled)
         var worldMemory = sp.GetKeyedService<IMemoryGateway>("world") ?? memory;
         var journal = sp.GetRequiredService<IAgentJournal>();
         // TSK-0120: pass ILogger<ToolDispatcher> so duplicate-registration warnings emit correctly.
-        var d = new ToolDispatcher(journal, sp.GetRequiredService<ILogger<ToolDispatcher>>());
+        var d = new ToolDispatcher(journal, sp.GetRequiredService<ILogger<ToolDispatcher>>(),
+            sp.GetRequiredService<IActivityLog>());
         d.Register(new MoveToTool(world));
         // Sprint 25 P0-B: StatusTool deleted (duplicate of GetStatusTool).
         // GetStatusTool is registered under its canonical name "GetStatus" and aliased as "Status"
@@ -352,7 +368,7 @@ if (agentEnabled)
         new HtnPlanner(
             sp.GetRequiredService<HtnTaskLibrary>(),
             sp.GetRequiredService<ILogger<HtnPlanner>>(),
-            sp.GetRequiredService<ILlmProvider>(),
+            Recorded(sp, "planner"),
             sp.GetRequiredService<ToolDispatcher>())); // Sprint 55: LLM fallback + tool names
 
     builder.Services.AddSingleton<IWorldModel>(new WorldModel());
@@ -382,7 +398,7 @@ if (agentEnabled)
     builder.Services.AddSingleton<IPlanner>(sp =>
         sp.GetRequiredService<PlannerRouter>());  // Sprint 27 P0-D: route through decomposer registry first
 
-    builder.Services.AddSingleton<IAgentJournal>(new AgentJournal());
+    builder.Services.AddSingleton<IAgentJournal>(sp => new AgentJournal(sp.GetRequiredService<IActivityLog>()));
 
     // Sprint 41: increased threshold from 3 to 5 to prevent false stalls under
     // the 2-second replan interval — a 6-second stall window was too short when
@@ -397,7 +413,7 @@ if (agentEnabled)
 
     // Sprint 39 P1: LLM evaluator for observation-driven replanning.
     builder.Services.AddSingleton<ILlmEvaluator>(sp => new LlmEvaluatorImpl(
-        sp.GetRequiredService<ILlmProvider>(),
+        Recorded(sp, "evaluator"),
         sp.GetRequiredService<ILogger<LlmEvaluatorImpl>>()));
 
     // Sprint 39 P2: AgentRuntime component implementations.
@@ -449,6 +465,7 @@ if (agentEnabled)
             goalFactory:     sp.GetRequiredService<GoalFactory>(),
             chatInterpreter: sp.GetRequiredService<IChatInterpreter>(),
             chatLogger:      sp.GetRequiredService<IChatLogger>(),
+            activityLog:     sp.GetRequiredService<IActivityLog>(),
             botName:         cfg.BotUsername,
             journal:         sp.GetRequiredService<IAgentJournal>(),
             replanGovernor:  sp.GetRequiredService<IReplanGovernor>(),
@@ -503,6 +520,7 @@ app.UseSerilogRequestLogging(opts =>
         var path = ctx.Request.Path.Value ?? "";
         // Suppress dashboard polling noise
         if (path.StartsWith("/api/dashboard/", StringComparison.OrdinalIgnoreCase) ||
+            path.Equals("/api/activity", StringComparison.OrdinalIgnoreCase) ||
             path.Equals("/api/agent/queue", StringComparison.OrdinalIgnoreCase) ||
             path.Equals("/api/agent/status", StringComparison.OrdinalIgnoreCase))
             return LogEventLevel.Debug;
@@ -512,11 +530,26 @@ app.UseSerilogRequestLogging(opts =>
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// Sprint 30 P1-C (SEC-01): gate all /api/* routes behind ApiKeyMiddleware.
+// Sprint 30 P1-C (SEC-01): gate all /api/* and /mcp routes behind ApiKeyMiddleware.
 // Configure Agent:ApiKey in appsettings.json or Agent__ApiKey env var.
 app.UseWhen(
-    ctx => ctx.Request.Path.StartsWithSegments("/api"),
+    ctx => ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"),
     branch => branch.UseMiddleware<ApiKeyMiddleware>()
+);
+
+// MCP clients send no Origin header; a web page on another site does, and must not get in.
+app.UseWhen(
+    ctx => ctx.Request.Path.StartsWithSegments("/mcp"),
+    branch => branch.Use(async (context, next) =>
+    {
+        var origin = context.Request.Headers.Origin.ToString();
+        if (origin.Length > 0 && !(Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+        await next(context);
+    })
 );
 
 if (agentEnabled)
@@ -660,47 +693,23 @@ app.MapGet("/api/about", ([FromServices] IGoalFactory? factory) =>
     });
 });
 
-app.MapGet("/api/agent/status", ([FromServices] AgentBackgroundService? agent, IWorldModel? worldModel, ILogger<Program> logger) =>
-{
-    var currentAction = agent?.GetCurrentAction();
-    var facts = agent?.WorldState.Facts;
+app.MapGet("/api/agent/status", (IServiceProvider sp) => Results.Ok(AgentViews.Status(sp)));
 
-    // Sprint 55 Wave C: parse structured entity data for dashboard/API.
-    IReadOnlyList<ObservedEntityDto>? entities = null;
-    if (facts?.TryGetValue("nearbyEntitiesRaw", out var raw) == true && raw is string rawJson)
-    {
-        try
-        {
-            var parsed = System.Text.Json.JsonSerializer.Deserialize<ObservedEntityDto[]>(rawJson);
-            if (parsed is { Length: > 0 })
-                entities = parsed;
-        }
-        catch (Exception ex) { logger.LogWarning(ex, "Failed to parse nearbyEntitiesRaw in /api/agent/status."); }
-    }
+app.MapGet("/api/agent/capabilities", (IServiceProvider sp) => Results.Ok(AgentViews.Capabilities(sp)));
 
-    string? blockBelow = facts?.TryGetValue("blockBelow", out var bb) == true && bb is string bbs
-        ? bbs : null;
+app.MapGet("/api/activity", (
+    ActivityLog activity,
+    string? kind = null,
+    string? q = null,
+    long? after = null,
+    int limit = 100,
+    bool includeData = false) =>
+    Results.Ok(AgentViews.Activity(activity, kind, q, after, limit, includeData)));
 
-    return Results.Ok(new
-    {
-        Status              = agentEnabled ? (agent?.CurrentGoal != null ? "active" : "idle") : "disabled",
-        Goal                = agent?.CurrentGoal?.Name,
-        GoalDescription     = agent?.CurrentGoal?.Description,
-        GoalPhases          = agent?.CurrentGoal?.Phases,
-        Health              = agent?.WorldState.Health  ?? 0,
-        Food                = agent?.WorldState.Food    ?? 0,
-        Position            = agent?.WorldState.Position,
-        CurrentAction       = currentAction is not null
-            ? new { tool = currentAction.Tool, args = currentAction.Arguments }
-            : null,
-        Inventory           = agent?.WorldState.Inventory,
-        NearbyEntities      = entities,
-        BlockBelow          = blockBelow,
-        QueuedActions       = agent?.GetPendingActions().Count ?? 0,
-        ConsecutiveFailures = agent?.ConsecutiveFailures ?? 0,
-        Uncertainty         = worldModel?.Uncertainty ?? 0.0,
-    });
-});
+app.MapGet("/api/activity/{id:long}", (long id, ActivityLog activity) =>
+    activity.Get(id) is { } entry ? Results.Ok(entry) : Results.NotFound());
+
+app.MapMcp("/mcp").DisableAntiforgery(); // no cookies; cross-site browsers are refused by the Origin check
 
 app.MapGet("/api/goals", ([FromServices] IGoalFactory? factory) =>
     Results.Ok(factory?.RegisteredGoals ?? []));

@@ -142,6 +142,25 @@ select:focus, input:focus { border-color: var(--accent); }
 .tl-entry .tl-summary { color: var(--text); flex: 1; }
 .tl-empty { color: var(--dim); font-size: 11px; text-align: center; padding: 24px; }
 
+/* ── Activity & Help ── */
+.act-list { max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.act-row { font-size: 11px; background: var(--bg); border-left: 3px solid var(--border); border-radius: 3px; flex-shrink: 0; }
+.act-row summary { cursor: pointer; padding: 5px 10px; display: flex; gap: 10px; }
+.act-row .act-time { color: var(--dim); white-space: nowrap; }
+.act-row .act-kind { color: var(--purple); font-weight: 600; min-width: 70px; }
+.act-row .act-summary { flex: 1; min-width: 0; word-break: break-word; }
+.act-chat { border-left-color: var(--green); }
+.act-llm { border-left-color: var(--purple); }
+.act-tool { border-left-color: var(--accent); }
+.act-action { border-left-color: var(--orange); }
+.act-detail { padding: 0 10px 8px; }
+.act-label { color: var(--dim); font-size: 10px; text-transform: uppercase; margin-top: 6px; }
+.act-detail pre { white-space: pre-wrap; word-break: break-word; background: var(--surface2); border-radius: 4px; padding: 6px 8px; max-height: 320px; overflow-y: auto; }
+.help th { text-align: left; color: var(--dim); font-weight: 500; padding: 2px 16px 2px 0; vertical-align: top; }
+.help code { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; margin: 2px; }
+.help p, .help ul { line-height: 1.6; margin-bottom: 8px; }
+.help ul { padding-left: 18px; }
+
 /* ── Live Log Strip (Overview) ── */
 .live-log { max-height: 25vh; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; font-size: 10px; font-family: 'SF Mono', 'Fira Code', monospace; }
 .live-log .log-row { padding: 2px 6px; border-left-width: 2px; font-size: 10px; line-height: 1.5; min-height: fit-content; }
@@ -216,8 +235,10 @@ a:hover { text-decoration: underline; }
 
 <div class="tab-bar">
   <span class="tab active" data-view="overview" onclick="switchView('overview')">📊 Overview</span>
+  <span class="tab" data-view="activity" onclick="switchView('activity')">💬 Activity</span>
   <span class="tab" data-view="logs" onclick="switchView('logs')">📋 Logs</span>
   <span class="tab" data-view="timeline" onclick="switchView('timeline')">⏱ Timeline</span>
+  <span class="tab" data-view="help" onclick="switchView('help')">❓ Help</span>
 </div>
 
 <main>
@@ -285,6 +306,7 @@ a:hover { text-decoration: underline; }
 
       <!-- System Connection Status -->
       <div style="display:flex;gap:12px;margin-bottom:10px;flex-wrap:wrap">
+        <span style="font-size:11px;color:var(--dim)">⛏ Minecraft: <b id="minecraftStatus">Unknown</b></span>
         <span style="font-size:11px;color:var(--dim)">🟢 SignalR: <b id="signalRStatus" style="color:var(--green)">Connected</b></span>
         <span style="font-size:11px;color:var(--dim)">🔄 Polling: <b id="pollingStatus" style="color:var(--dim)">Fallback</b></span>
         <span style="font-size:11px;color:var(--dim)">⏱ Uptime: <b id="uptimeDisplay">—</b></span>
@@ -448,8 +470,82 @@ a:hover { text-decoration: underline; }
   </div>
 </div>
 
+<!-- ═══ Activity View ═══ -->
+<div id="view-activity" class="view">
+  <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:12px;">
+
+    <div class="panel">
+      <h2>💬 Chat, model calls, tools and results</h2>
+      <div class="log-controls">
+        <select id="activityKind" onchange="resetActivity()">
+          <option value="main">Chat, model, tools &amp; results</option>
+          <option value="">Everything</option>
+          <option value="chat">Chat</option>
+          <option value="llm">Model calls</option>
+          <option value="tool">Tool calls</option>
+          <option value="action">Action results</option>
+          <option value="journal">Journal</option>
+        </select>
+        <input id="activitySearch" type="text" placeholder="Search text, prompts, arguments…" onchange="resetActivity()">
+        <a class="btn btn-secondary btn-sm" id="activityExport" href="/api/activity?limit=500&amp;includeData=true" target="_blank">{ } JSON</a>
+        <span style="font-size:11px;color:var(--dim);margin-left:auto" id="activityCount">0 shown</span>
+      </div>
+      <div class="act-list" id="activityList">
+        <div class="tl-empty">No activity yet.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ Help View ═══ -->
+<div id="view-help" class="view">
+  <div class="help" style="grid-column:1/-1;display:flex;flex-direction:column;gap:12px;">
+
+    <div class="panel">
+      <h2>🧭 Working with your bot</h2>
+      <table id="helpSetup"></table>
+      <div class="section-sep"></div>
+      <p>Talk to the bot in Minecraft chat. Plain requests work; these are examples:</p>
+      <p id="helpExamples"></p>
+      <ul>
+        <li><b>Stop it:</b> say <code>stop</code> in chat, or use Cancel on the Overview tab.</li>
+        <li><b>Why did it do that?</b> Open Activity and expand the model call or tool call.</li>
+        <li><b>Nothing happens?</b> Check that Minecraft shows Connected on the Overview tab, then look for errors under Logs.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>🎯 Goals</h2>
+      <p id="helpGoals"></p>
+    </div>
+
+    <div class="panel">
+      <h2>🔧 Tools</h2>
+      <div class="act-list" id="helpTools"></div>
+    </div>
+
+    <div class="panel">
+      <h2>🤖 For agents and scripts</h2>
+      <p>MCP server (Streamable HTTP): <code id="mcpUrl">/mcp</code><br>
+        Tools: <code>get_status</code> <code>get_capabilities</code> <code>get_activity</code>
+        <code>get_activity_entry</code> <code>get_logs</code> <code>stop_agent</code></p>
+      <ul>
+        <li><a href="/api/agent/status">/api/agent/status</a> — goal, position, inventory, connection</li>
+        <li><a href="/api/agent/capabilities">/api/agent/capabilities</a> — setup, goals, tools and schemas</li>
+        <li><a href="/api/activity?includeData=true">/api/activity</a> — <code>kind</code>, <code>q</code>, <code>after</code>, <code>limit</code>, <code>includeData</code>; <code>/api/activity/{id}</code> for one entry</li>
+        <li><a href="/api/dashboard/logs">/api/dashboard/logs</a> — application and adapter logs</li>
+        <li><a href="/api/agent/queue">/api/agent/queue</a> — pending actions</li>
+        <li><a href="/api/agent/worldmodel">/api/agent/worldmodel</a> — world model</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
 </main>
 
+<script src="/activity.js"></script>
 <script>
 // ── State ────────────────────────────────────────────────────────────────────────
 
@@ -486,6 +582,8 @@ async function init() {
   loadVersion();
   await loadGoals();
   await refreshStatus();
+  await loadChatHistory();            // before SignalR, so live messages are not repeated
+  startConnectionPolling();
   // Sprint 4a: WebSocket push for real-time updates (polling as fallback)
   connectSignalR();
   setInterval(refreshStatus, 2000);   // fallback if WebSocket disconnects
@@ -979,7 +1077,13 @@ function switchView(name) {
   if (name === 'timeline') { fetchTimeline(); startTimelinePolling(); }
   else { stopTimelinePolling(); }
 
+  if (name === 'activity') startActivityPolling();
+  else stopActivityPolling();
+
+  if (name === 'help') loadHelp();
+
   // Live-log is always on — no action needed on view switch
+  history.replaceState(null, '', name === 'overview' ? location.pathname : '#' + name);
 }
 
 function startLogPolling() {
@@ -1195,6 +1299,8 @@ function renderPosHistory() {
 // ── Bootstrap ─────────────────────────────────────────────────────────────────
 
 init();
+const linkedView = location.hash.slice(1);
+if (document.getElementById('view-' + linkedView)) switchView(linkedView);
 </script>
 </body>
 </html>

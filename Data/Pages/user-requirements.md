@@ -10,6 +10,11 @@ These requirements are now treated as binding design guidance for future work:
 - Fresh world-state and inventory truth should be treated as prerequisites before plan generation.
 - AgentBackgroundService should evolve into an orchestration layer rather than remain the primary owner of runtime policy and side effects.
 
+## Web UI command center
+
+- The web UI is the command center for everything MSA: it must hold what a player needs to work with the bot and what is needed to debug it, including full chat logs, model context and tool use.
+- The same information must be available in machine-readable form (REST and the agent's own MCP server) so other agents can work with it. New runtime information should be added to both.
+
 ## Source context
 
 This guidance was synthesized from the 2026-06-30 external audit set and the human review notes for the current architecture direction.
