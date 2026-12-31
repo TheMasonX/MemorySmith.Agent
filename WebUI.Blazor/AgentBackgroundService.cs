@@ -1720,6 +1720,7 @@ public sealed class AgentBackgroundService(
                 // Enqueue all moves (they will execute sequentially)
                 foreach (var action in moveActions)
                 {
+                    action.Arguments["playerCommand"] = true;
                     _queue.Enqueue(action);
                 }
 

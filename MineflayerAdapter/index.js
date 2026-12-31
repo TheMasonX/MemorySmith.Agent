@@ -704,8 +704,14 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
   try {
   if (['move', 'mine', 'place', 'wander', 'craft', 'smelt', 'findFlatArea'].includes(action)) companion?.stop();
-  if (['move','mine','wander','findFlatArea'].includes(action) && !(action === 'mine' && args.forShelter))
-    await leaveShelter(bot, () => _stopRequested, HOSTILE_MOB_NAMES);
+  if (['move','mine','wander','findFlatArea'].includes(action) && !(action === 'mine' && args.forShelter)) {
+    try {
+      await leaveShelter(bot, () => _stopRequested, HOSTILE_MOB_NAMES, args.playerCommand === true);
+    } catch (err) {
+      if (args.playerCommand === true && !_stopRequested) bot.chat("I couldn't leave the shelter. " + err.message + ".");
+      throw err;
+    }
+  }
   switch (action) {
 
     case 'move': {
@@ -748,6 +754,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         sendEvent('moveComplete', { ...botPos(), correlationId });
       } catch (err) {
         if (_stopRequested && err.name === 'GoalChanged') break;
+        if (args.playerCommand === true && !_stopRequested) bot.chat("I couldn't reach you. " + err.message);
         const reasonCode = classifyError(err.message, 'move');
         logStructured('warn', 'move', 'goto failed', {
           x, y, z, reasonCode, message: err.message, correlationId,

@@ -42,8 +42,21 @@ async function fillStep(bot, feet, check) {
 }
 
 // Leaving is tied to a new travel request. Dawn alone does not mean it is safe.
-export async function leaveShelter(bot, stopped, hostiles) {
-  const record = shelters.get(bot);
+export async function leaveShelter(bot, stopped, hostiles, playerCommand = false) {
+  let record = shelters.get(bot);
+  // A repaired refuge or reconnect can leave no ownership record. For an
+  // explicit player travel request, recognize a narrow natural soil shaft.
+  if (!record && playerCommand && bot.game.gameMode === 'survival') {
+    const feet = bot.entity.position.floored();
+    const soil = new Set(['dirt','grass_block','stone','cobblestone','bedrock']);
+    const sides = [up.offset(1,-1,0),up.offset(-1,-1,0),up.offset(0,-1,1),up.offset(0,-1,-1)];
+    if (soil.has(bot.blockAt(feet.minus(up))?.name) &&
+        soil.has(bot.blockAt(feet.offset(0,2,0))?.name) &&
+        sides.every(d=>[0,1].every(y=>soil.has(bot.blockAt(feet.plus(d).offset(0,y,0))?.name)))) {
+      record = {feet,underground:true,cells:[{position:feet.offset(0,2,0),name:bot.blockAt(feet.offset(0,2,0)).name}]};
+      shelters.set(bot,record);
+    }
+  }
   if (!record) return;
   const { feet, underground, cells } = record;
   if (!bot.entity.position.floored().equals(feet)) return forgetExit(bot);
@@ -53,18 +66,27 @@ export async function leaveShelter(bot, stopped, hostiles) {
       throw new Error('Shelter exit interrupted');
   };
   check();
-  if (Object.values(bot.entities).some(e => e.type === 'mob' && hostiles.has(e.name) &&
+  if (!playerCommand && Object.values(bot.entities).some(e => e.type === 'mob' && hostiles.has(e.name) &&
       e.position.distanceTo(surface) < 9)) throw new Error('Hostile mob near shelter exit');
   if ([surface,surface.plus(up)].some(p => bot.blockAt(p)?.name !== 'air'))
     throw new Error('Shelter exit obstructed');
-  if (underground && bot.inventory.items().filter(i=>i.name==='dirt').reduce((n,i)=>n+i.count,0)<2)
+  if (underground && bot.inventory.items().filter(i=>i.name==='dirt').reduce((n,i)=>n+i.count,0)<(playerCommand ? 0 : 2))
     throw new Error('Need two spare dirt to climb out');
   for (const cell of cells) {
     check();
     const block = bot.blockAt(cell.position);
     if (block?.name === 'air') continue;
-    if (block?.name !== cell.name) throw new Error('Shelter exit changed');
+    if (block?.name !== cell.name &&
+        !(playerCommand && underground && ['dirt','grass_block','stone','cobblestone'].includes(block?.name)))
+      throw new Error('Shelter exit changed');
     await bot.dig(block);
+  }
+  if (underground && playerCommand) {
+    const dirtCount = bot.inventory.items().filter(i=>i.name==='dirt').reduce((n,i)=>n+i.count,0);
+    if (dirtCount < 3) {
+      forgetExit(bot);
+      throw new Error('I need three dirt blocks to climb out');
+    }
   }
   if (underground) {
     await bot.waitForTicks(16);

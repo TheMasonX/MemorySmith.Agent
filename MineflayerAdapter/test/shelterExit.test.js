@@ -27,3 +27,19 @@ test('only open owned wall cells, stop on danger or changed blocks', async()=>{
   await leave();
   assert.deepEqual(dug,[feet.offset(1,1,0),feet.offset(1,0,0)]);
 });
+
+test('explicit player travel can open a changed natural cap despite nearby mobs', async()=>{
+  const feet = new Vec3(0,1,0);
+  const dug = [];
+  const bot = {
+    entity:{position:feet}, game:{gameMode:'survival'}, health:4,
+    entities:{slime:{type:'mob',name:'slime',position:feet.offset(2,0,0)}},
+    inventory:{items:()=>[]},
+    blockAt:p=>({position:p,name:p.y===3?'grass_block':'dirt',boundingBox:'block'}),
+    dig:async b=>dug.push(b.position)
+  };
+  rememberExit(bot,feet,true);
+  bot.blockAt=p=>({position:p,name:p.y===3?'grass_block':'air',boundingBox:'empty'});
+  await assert.rejects(leaveShelter(bot,()=>false,new Set(['slime']),true),/three dirt/);
+  assert.deepEqual(dug,[feet.offset(0,2,0)]);
+});
