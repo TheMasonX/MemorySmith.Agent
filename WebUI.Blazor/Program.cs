@@ -103,7 +103,7 @@ builder.Services.AddSingleton<ActivityLog>(sp => new ActivityLog(
     sp.GetRequiredService<ILogger<ActivityLog>>()));
 builder.Services.AddSingleton<IActivityLog>(sp => sp.GetRequiredService<ActivityLog>());
 builder.Services.AddMcpServer(options =>
-        options.ServerInfo = new() { Name = "MemorySmith.Agent runtime", Version = "0.64.0" })
+        options.ServerInfo = new() { Name = "MemorySmith.Agent runtime", Version = "0.65.0" })
     .WithHttpTransport(options => options.Stateless = true)
     .WithTools<AgentMcpTools>();
 
@@ -537,9 +537,10 @@ app.UseWhen(
     branch => branch.UseMiddleware<ApiKeyMiddleware>()
 );
 
-// MCP clients send no Origin header; a web page on another site does, and must not get in.
+// MCP clients and scripts send no Origin header; a web page on another site does, and must not
+// get in to MCP or shut the agent down.
 app.UseWhen(
-    ctx => ctx.Request.Path.StartsWithSegments("/mcp"),
+    ctx => ctx.Request.Path.StartsWithSegments("/mcp") || ctx.Request.Path.StartsWithSegments("/api/agent/shutdown"),
     branch => branch.Use(async (context, next) =>
     {
         var origin = context.Request.Headers.Origin.ToString();
@@ -777,6 +778,8 @@ app.MapPost("/api/agent/stop", ([FromServices] AgentBackgroundService? agent) =>
     agent.CancelGoal();
     return Results.Ok(new { Status = "stop requested" });
 });
+app.MapPost("/api/agent/shutdown", (IServiceProvider sp) => AgentShutdown.RunAsync(sp))
+    .DisableAntiforgery(); // scripts must be able to call it; browsers on other sites fail the Origin check
 app.MapPost("/api/agent/command", (CommandRequest req, [FromServices] AgentBackgroundService? agent,
     [FromServices] IToolCaller? tools) =>
 {

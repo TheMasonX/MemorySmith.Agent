@@ -415,6 +415,29 @@ public sealed class AgentBackgroundService(
         _ = PushGoalToDashboardAsync();
     }
 
+    private volatile bool _shutdownRequested;
+
+    /// <summary>
+    /// Cancels the current goal and asks the adapter to leave the world and exit, without
+    /// reconnecting afterwards. Returns true when the adapter was told to exit.
+    /// The caller stops the host.
+    /// </summary>
+    public async Task<bool> PrepareShutdownAsync(CancellationToken cancellationToken = default)
+    {
+        _shutdownRequested = true;
+        logger.LogInformation("Shutdown requested: cancelling the goal and closing the adapter.");
+        CancelGoal();
+        try
+        {
+            return await worldAdapter.ShutdownAsync(cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Could not ask the adapter to exit: {Message}", ex.Message);
+            return false;
+        }
+    }
+
     public void SetBuildOrigin(string blueprintId, int x, int y, int z)
     {
         _worldState = _worldState.With(b =>
@@ -495,7 +518,7 @@ public sealed class AgentBackgroundService(
 
         for (int attempt = 0; attempt < MaxConnectionAttempts; attempt++)
         {
-            if (stoppingToken.IsCancellationRequested) return;
+            if (stoppingToken.IsCancellationRequested || _shutdownRequested) return;
 
             if (attempt > 0)
             {
@@ -507,6 +530,7 @@ public sealed class AgentBackgroundService(
                     attempt + 1, MaxConnectionAttempts, (int)delay.TotalMilliseconds);
                 try { await Task.Delay(delay, stoppingToken); }
                 catch (OperationCanceledException) { return; }
+                if (_shutdownRequested) return;
             }
 
             logger.LogInformation("AgentBackgroundService starting (attempt {N})...", attempt + 1);
@@ -548,6 +572,11 @@ public sealed class AgentBackgroundService(
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 return; // external stop — don't retry
+            }
+            catch (Exception ex) when (_shutdownRequested)
+            {
+                logger.LogInformation("Adapter connection closed during shutdown: {Message}", ex.Message);
+                return;
             }
             // Sprint 51 (TSK-0139): Unwrap AggregateException from Task.WhenAll
             // so individual inner exceptions are visible in logs instead of masked.

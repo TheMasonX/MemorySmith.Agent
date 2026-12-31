@@ -4,7 +4,7 @@
 
 A modular autonomous agent framework that treats Minecraft as a *world adapter* and uses the [MemorySmith](https://github.com/TheMasonX/MemorySmith) wiki as long-term memory.
 
-**v0.64.0** — Command center: activity stream and MCP server — 900 tests
+**v0.65.0** — Safe shutdown from the dashboard and a redeploy script — 902 tests
 
 ## Dashboard, API and MCP
 
@@ -13,13 +13,25 @@ The web app is the place to watch and drive the bot. With the default developmen
 
 - **Activity** tab: chat, full model prompts and replies, tool calls with arguments, and action results.
 - **Help** tab: what to say to the bot, its goals and tools, and the endpoints below.
-- **REST:** `/api/agent/status`, `/api/agent/capabilities`, `/api/activity`, `/api/activity/{id}`, `/api/dashboard/logs`.
-- **MCP** (Streamable HTTP) at `/mcp`: `get_status`, `get_capabilities`, `get_activity`, `get_activity_entry`, `get_logs`, `stop_agent`.
+- **Shut down** button: cancels the goal, has the bot leave the server, stops the adapter and then the web app.
+- **REST:** `/api/agent/status`, `/api/agent/capabilities`, `/api/activity`, `/api/activity/{id}`, `/api/dashboard/logs`,
+  `POST /api/agent/shutdown`.
+- **MCP** (Streamable HTTP) at `/mcp`: `get_status`, `get_capabilities`, `get_activity`, `get_activity_entry`, `get_logs`, `stop_agent`, `shutdown_agent`.
   Example `.vscode/mcp.json` server entry: `"msa-runtime": { "type": "http", "url": "http://localhost:54541/mcp" }`.
 
 Both use the same access rule as the rest of the API: loopback only unless `Agent:ApiKey` is set, in
 which case send `X-Api-Key`. Activity is stored in `logs/activity/` for 14 days and contains chat and
 prompts in plain text.
+
+### Deploy or restart
+
+```powershell
+./Scripts/Deploy-Agent.ps1 -MinecraftPort 4242   # add -NoBuild to restart the current build
+```
+
+It shuts down a running agent through the API, publishes a Release build to `artifacts/Agent`
+(logs are under `artifacts/Agent/logs`) and starts it in the background. The LLM key is read from
+the environment of the shell that runs it.
 
 See [`Data/Pages/architecture.md`](Data/Pages/architecture.md) for the **canonical pipeline diagram** (Mermaid), bounded contexts, interface registry, and compatibility bridge classification.
 

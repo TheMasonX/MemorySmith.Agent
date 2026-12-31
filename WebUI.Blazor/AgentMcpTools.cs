@@ -58,5 +58,10 @@ public sealed class AgentMcpTools(IServiceProvider services)
         return Serialize(new { status = "stop requested" });
     }
 
+    [McpServerTool(Name = "shutdown_agent", Destructive = true)]
+    [Description("Disconnect the bot, close the Minecraft adapter and exit the agent application. " +
+        "This MCP server goes away with it, and only someone on the host computer can start it again.")]
+    public async Task<string> ShutdownAgent() => Serialize(await AgentShutdown.RunAsync(services));
+
     private static string Serialize(object value) => JsonSerializer.Serialize(value, Json);
 }

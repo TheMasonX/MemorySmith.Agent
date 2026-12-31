@@ -70,6 +70,7 @@ const PLACEMENT_VERIFY_DELAY_MS = 100;
 
 // ── Sprint 56 (TSK-0263): Reconnect constants ──────────────────────────────────
 const RECONNECT_BASE_DELAY_MS = 2000;   // initial delay before first reconnect
+const SHUTDOWN_FLUSH_MS = 250;          // time for the quit packet to leave before exiting
 const RECONNECT_MAX_DELAY_MS   = 60000; // max backoff (1 minute)
 const RECONNECT_BACKOFF_FACTOR = 2;     // exponential multiplier
 
@@ -306,6 +307,12 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.action === 'shutdown') {
+      handleStop(true);
+      shutdown();
+      return;
+    }
+
     // Observations and ordinary replies can run during long actions.
     // Slash commands must remain serialized with other world changes.
     if (msg.action === 'status' || msg.action === 'queryBlocks' || msg.action === 'queryEntities' ||
@@ -333,6 +340,7 @@ const botOpts = {
   host: MC_HOST,
   port: MC_PORT,
   username: MC_USER,
+  hideErrors: true, // the 'error' handler logs them; the library would also dump each stack
   ...(MC_VER ? { version: MC_VER } : {}),
 };
 
@@ -345,9 +353,9 @@ console.log(`[mc] connecting to ${MC_HOST}:${MC_PORT} as ${MC_USER}`);
 let bot;
 let _reconnectAttempts = 0;
 let _reconnectTimer = null;
+let _shuttingDown = false;
 
 function connectBot() {
-  _reconnectAttempts = 0;
   bot = mineflayer.createBot(botOpts);
   bot.loadPlugin(pathfinder);
   registerBotEventHandlers();
@@ -358,6 +366,12 @@ function registerBotEventHandlers() {
   // ── Bot event forwarding ──────────────────────────────────────────────────
 
   watchSpawns(bot, () => {
+    if (_reconnectAttempts > 0) {
+      console.log('[mc] reconnected successfully');
+      logStructured('info', 'reconnect', 'reconnected', { attempt: _reconnectAttempts });
+      sendEvent('reconnected', { attempt: _reconnectAttempts, timestamp: new Date().toISOString() });
+      _reconnectAttempts = 0; // only a successful join restarts the backoff
+    }
     spawnPos = { x: bot.entity.position.x, y: bot.entity.position.y, z: bot.entity.position.z };
     const adapterVersion = process.env.npm_package_version ?? 'unknown';
     const mcVersion = bot.version ?? 'unknown';
@@ -379,7 +393,11 @@ function registerBotEventHandlers() {
   bot.on('move',   () => sendEvent('move',   botPos()));
   bot.on('death',  () => { console.warn('[mc] bot died'); sendEvent('death', botPos()); });
   bot.on('kicked', (reason) => { console.warn('[mc] kicked:', reason); sendEvent('kicked', { reason }); });
-  bot.on('error',  (e)      => { console.error('[mc] error:', e.message); sendEvent('error', { message: e.message }); });
+  bot.on('error',  (e)      => {
+    const message = e.message || e.code || String(e); // AggregateError (refused connection) has no message
+    console.error('[mc] error:', message);
+    sendEvent('error', { message });
+  });
   bot.on('game', () => emitGameModeEvent(bot, sendEvent, logStructured));
 
   // Sprint 35 P0-A: emit itemCollected when the bot picks up a dropped item entity.
@@ -449,6 +467,7 @@ function registerBotEventHandlers() {
     sendEvent('disconnected', { reason, timestamp: new Date().toISOString() });
 
     if (_reconnectTimer) clearTimeout(_reconnectTimer);
+    if (_shuttingDown) return;
 
     const delay = Math.min(
       RECONNECT_BASE_DELAY_MS * Math.pow(RECONNECT_BACKOFF_FACTOR, _reconnectAttempts),
@@ -465,9 +484,6 @@ function registerBotEventHandlers() {
     _reconnectTimer = setTimeout(() => {
       try {
         connectBot();
-        console.log('[mc] reconnected successfully');
-        logStructured('info', 'reconnect', 'reconnected', { attempt: _reconnectAttempts });
-        sendEvent('reconnected', { attempt: _reconnectAttempts, timestamp: new Date().toISOString() });
       } catch (err) {
         console.error(`[mc] reconnect failed: ${err.message}`);
         logStructured('error', 'reconnect', 'reconnect failed', {
@@ -1833,10 +1849,15 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 // ── Graceful shutdown ─────────────────────────────────────────────────────────
 
 function shutdown() {
+  if (_shuttingDown) return;
+  _shuttingDown = true;
   console.log('[adapter] shutting down');
-  bot.quit?.();
+  if (_reconnectTimer) clearTimeout(_reconnectTimer);
+  try { bot.quit?.(); }
+  catch (err) { console.warn('[adapter] quit failed (bot may not be connected):', err && err.message); }
   wss.close();
-  process.exit(0);
+  // Let the disconnect packet reach the server before the process ends.
+  setTimeout(() => process.exit(0), SHUTDOWN_FLUSH_MS);
 }
 process.on('SIGINT',  shutdown);
 process.on('SIGTERM', shutdown);

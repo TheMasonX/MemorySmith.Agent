@@ -11,6 +11,13 @@ public interface IWorldAdapter
 
     Task ConnectAsync(CancellationToken cancellationToken = default);
     Task DisconnectAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks the adapter process to leave the world and exit.
+    /// Returns false when there is no live connection to ask.
+    /// </summary>
+    Task<bool> ShutdownAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
+
     Task SendActionAsync(ActionData action, CancellationToken cancellationToken = default);
     IAsyncEnumerable<WorldEvent> ReceiveEventsAsync(CancellationToken cancellationToken = default);
 }

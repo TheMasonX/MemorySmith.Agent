@@ -27,7 +27,34 @@ public sealed class MinecraftAdapter(
     private WebSocketBridge? _bridge;
     private Process? _nodeProcess;
 
+    private const string ShutdownAction = "shutdown";
+    private static readonly TimeSpan NodeExitTimeout = TimeSpan.FromSeconds(3);
+
     public bool IsConnected => _bridge?.IsOpen ?? false;
+
+    public async Task<bool> ShutdownAsync(CancellationToken cancellationToken = default)
+    {
+        if (_bridge is not { IsOpen: true } bridge)
+            return false;
+
+        await bridge.SendAsync(new ActionData { Tool = ShutdownAction }, cancellationToken);
+
+        // Give a subprocess we own time to leave the server before DisconnectAsync kills it.
+        if (_nodeProcess is { HasExited: false } node)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(NodeExitTimeout);
+            try
+            {
+                await node.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning("Adapter process did not exit within {Timeout}; it will be killed.", NodeExitTimeout);
+            }
+        }
+        return true;
+    }
 
     public async Task ConnectAsync(CancellationToken cancellationToken = default)
     {

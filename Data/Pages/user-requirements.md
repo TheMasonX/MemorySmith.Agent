@@ -14,6 +14,7 @@ These requirements are now treated as binding design guidance for future work:
 
 - The web UI is the command center for everything MSA: it must hold what a player needs to work with the bot and what is needed to debug it, including full chat logs, model context and tool use.
 - The same information must be available in machine-readable form (REST and the agent's own MCP server) so other agents can work with it. New runtime information should be added to both.
+- The dashboard must be able to shut everything down safely (bot, adapter and web app).
 
 ## Source context
 

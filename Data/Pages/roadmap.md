@@ -2,7 +2,12 @@
 
 MemorySmith.Agent uses a sprint-based delivery model. Each sprint is council-reviewed by a 6-seat panel before merge.
 
-**Current version: v0.64.0** | **Latest: command center, activity stream and MCP server**
+**Current version: v0.65.0** | **Latest: safe shutdown and redeploy script**
+
+### v0.65.0 — Safe shutdown and deployment
+- **Shutdown:** dashboard button, `POST /api/agent/shutdown` and the `shutdown_agent` MCP tool cancel the goal, have the bot leave the server, then stop the adapter and web app. No reconnect is attempted meanwhile.
+- **Deploy:** `Scripts/Deploy-Agent.ps1` shuts down a running agent, publishes to `artifacts/Agent` and starts it.
+- **Fix:** with no world to join, the adapter now backs off (2 s up to its cap) instead of retrying every 2 s, logs one line per failure, and reports `reconnected` only after actually joining.
 
 ### v0.64.0 — Command center
 - **Activity stream:** chat, model calls (chat, planner, evaluator) with full prompts and replies, tool calls, action results and journal entries, kept in `logs/activity/` for 14 days.

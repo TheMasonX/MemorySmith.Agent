@@ -230,6 +230,8 @@ a:hover { text-decoration: underline; }
     </span>
     <span class="warn-badge zero" id="warnBadge" title="Warnings" onclick="switchView('logs');document.getElementById('logLevelFilter').value='Warning';fetchLogs()">⚠ 0</span>
     <span class="err-badge zero" id="errBadge" title="Errors" onclick="switchView('logs');document.getElementById('logLevelFilter').value='Error';fetchLogs()">✗ 0</span>
+    <button class="btn btn-danger btn-sm" id="btnShutdown" onclick="shutdownAgent()"
+            title="Disconnect the bot, close the Minecraft adapter and exit the agent">⏻ Shut down</button>
   </div>
 </header>
 
@@ -616,6 +618,36 @@ function antiforgeryHeaders(headers) {
     h[antiforgeryHeader] = antiforgeryToken;
   }
   return h;
+}
+
+// ── Shut down ──────────────────────────────────────────────────────────────
+
+async function shutdownAgent() {
+  if (!confirm('Shut down the agent?\n\nThe bot leaves the server, the Minecraft adapter closes and ' +
+               'this dashboard stops. It has to be started again from this computer.')) return;
+  const button = document.getElementById('btnShutdown');
+  button.disabled = true;
+  let result;
+  try {
+    const res = await fetch('/api/agent/shutdown', { method: 'POST', headers: antiforgeryHeaders() });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    result = await res.json();
+  } catch (e) {
+    button.disabled = false;
+    alert('Shut down failed: ' + e.message);
+    return;
+  }
+  const adapterNote = result.adapterStopped
+    ? 'The bot has left the server and the adapter was told to close.'
+    : 'The adapter was not connected; if you started it separately, close it yourself.';
+  document.body.innerHTML =
+    '<div style="margin:15vh auto;max-width:480px;text-align:center">' +
+    '<h2>Agent shut down</h2><p>' + adapterNote + '</p>' +
+    '<p>To start it again run <code>Scripts\\Deploy-Agent.ps1</code>, then reload this page.</p></div>';
+  // Stop every poll and the SignalR retry loop; nothing is left to talk to.
+  const lastTimer = setTimeout(() => {}, 0);
+  for (let id = 1; id <= lastTimer; id++) clearInterval(id);
+  if (signalRConn) signalRConn.stop();
 }
 
 // ── Uptime Counter ──────────────────────────────────────────────────────────

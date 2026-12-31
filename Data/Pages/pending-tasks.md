@@ -65,3 +65,12 @@ Create as High, labels `domain:webui`, `type:feature`, then mark Done.
   `WebUI.Blazor/AgentViews.cs`, `AgentMcpTools.cs`, dashboard Activity and Help tabs (`activity.js`).
 - Evidence: `dotnet test` 900/900; live run with a stand-in adapter recorded chat, a DeepSeek call,
   tool calls and results; REST, MCP and both tabs checked. Not yet tried in game.
+
+## New task: safe shutdown and redeploy script (v0.65.0)
+
+Create as High, labels `domain:webui`, `type:feature`, then mark Done.
+
+- Implemented: `WebUI.Blazor/AgentShutdown.cs`, `POST /api/agent/shutdown`, `shutdown_agent` MCP tool,
+  dashboard Shut down button, adapter `shutdown` action and reconnect backoff fix,
+  `Scripts/Deploy-Agent.ps1`.
+- Evidence: see the v0.65.0 commit. Not yet tried with the bot in a world.
