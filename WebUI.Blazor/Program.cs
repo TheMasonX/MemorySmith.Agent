@@ -147,6 +147,29 @@ if (agentEnabled)
         return new RestMemoryGateway(factory.CreateClient("memorysmith-world"), worldOpts);
     });
 
+    // Minecraft wiki lookups (opt out with Agent:Wiki:Enabled = false).
+    var wikiOpts = builder.Configuration.GetSection("Agent:Wiki").Get<WikiOptions>() ?? new WikiOptions();
+    if (wikiOpts.Enabled)
+    {
+        wikiOpts = wikiOpts with
+        {
+            CacheDirectory = Path.GetFullPath(wikiOpts.CacheDirectory, builder.Environment.ContentRootPath),
+        };
+        builder.Services.AddHttpClient("minecraft-wiki", http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(wikiOpts.TimeoutSeconds);
+            http.MaxResponseContentBufferSize = 4 * 1024 * 1024;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "MemorySmith.Agent (https://github.com/TheMasonX/MemorySmith.Agent)");
+        })
+        // A redirect must not be able to move lookups to another site.
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        builder.Services.AddSingleton<IWikiSource>(sp => new MinecraftWikiClient(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("minecraft-wiki"),
+            wikiOpts,
+            sp.GetRequiredService<ILogger<MinecraftWikiClient>>()));
+    }
+
     builder.Services.AddSingleton<IItemRegistry>(sp =>
         new MemorySmithItemRegistry(
             sp.GetRequiredService<IMemoryGateway>(),
@@ -269,7 +292,8 @@ if (agentEnabled)
             sp.GetRequiredService<ILogger<LlmChatInterpreter>>(),
             registeredTools: tools,
             intentManager: sp.GetRequiredService<IntentManager>(),
-            contextLogger: sp.GetRequiredService<LlmContextLogger>());
+            contextLogger: sp.GetRequiredService<LlmContextLogger>(),
+            wiki: sp.GetService<IWikiSource>());
     });
 
     // ── Tools ──────────────────────────────────────────────────────────────────────────────────
@@ -302,6 +326,8 @@ if (agentEnabled)
         // Sprint 55 Wave B: environment query tools.
         d.Register(new QueryBlocksTool(world));
         d.Register(new QueryEntitiesTool(world));
+        if (sp.GetService<IWikiSource>() is { } wiki)
+            d.Register(new SearchWikiTool(wiki, sp.GetRequiredService<ILogger<SearchWikiTool>>()));
         return d;
     });
     builder.Services.AddSingleton<ToolDispatcher>(sp =>

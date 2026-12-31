@@ -1,0 +1,31 @@
+﻿{
+  "id": "tsk-0469-minecraft-wiki-query-tool",
+  "key": "TSK-0469",
+  "title": "Minecraft Wiki Query Tool",
+  "description": "Minecraft sometimes needs deeper knowledge than what the models have internally. The Minecraft wiki has all of this information, and would be a single safe source to query (no comments, just the wiki content to minimize prompt injection). Harness tools to query and get the information needed.\nminecraftwiki.net/wiki/Minecraft_Wiki\n(opt-out in config)",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Directory",
+  "assigneeDirectoryId": "f84ef6348fea4a94bc75bb5b66a80af9",
+  "assigneeCustomText": null,
+  "reporter": "TheMasonX",
+  "labels": [
+    "future"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T17:31:11.6032924Z",
+  "updatedAtUtc": "2026-12-31T17:31:11.6032924Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

@@ -28,3 +28,15 @@ Evidence for all: `dotnet test` 868/868, `node --test` 13/13, eslint clean,
 ## Comment
 
 - TSK-0170: partially addressed by the v0.61.0 logging and dashboard changes.
+
+## TSK-0469 (v0.62.0, Minecraft Wiki lookup)
+
+Set to InProgress; mark Done after one question has been answered in game.
+
+- Implemented: `Agent.Memory/MinecraftWikiClient.cs`, `WikiText.cs`, `WikiOptions.cs`,
+  `Agent.Tools/Tools/SearchWikiTool.cs`, `lookup` intent in `Agent.Planning/LlmChatInterpreter.cs`,
+  `Agent:Wiki` config.
+- Evidence: `dotnet test` 874/874, `Test-TaskRecords.ps1` passed, article fetch and conversion
+  checked against minecraft.wiki.
+- Not verified: whether a real chat model chooses `intent=lookup`.
+- Source is `minecraft.wiki`; the task's `minecraftwiki.net` link redirects to the old Fandom wiki.

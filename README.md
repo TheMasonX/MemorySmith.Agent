@@ -4,7 +4,7 @@
 
 A modular autonomous agent framework that treats Minecraft as a *world adapter* and uses the [MemorySmith](https://github.com/TheMasonX/MemorySmith) wiki as long-term memory.
 
-**v0.61.0** — Debugging and dashboard visibility — 868 tests
+**v0.62.0** — Minecraft Wiki lookup — 874 tests
 
 See [`Data/Pages/architecture.md`](Data/Pages/architecture.md) for the **canonical pipeline diagram** (Mermaid), bounded contexts, interface registry, and compatibility bridge classification.
 
@@ -15,6 +15,7 @@ See [`Data/Pages/architecture.md`](Data/Pages/architecture.md) for the **canonic
 - **HTN Planner** — hierarchical task decomposition with pluggable `IGoalDecomposer` registry (Build, Gather, Craft, SurviveNight decomposers + PlannerRouter as IPlanner)
 - **Dual Memory Gateway** — Agent KB (codebase) + World KB (world observations) as separate MemorySmith instances; tool routing is automatic
 - **In-game Chat Interpretation** — CraftRegex fast-path + LLM fallback (Ollama) with 10s timeout, rate limiting, and truncation recovery
+- **Minecraft Wiki Lookup** — answers game-knowledge questions from [minecraft.wiki](https://minecraft.wiki) (CC BY-NC-SA 3.0), cached on disk; opt out with `Agent:Wiki:Enabled=false`
 - **Replan Governor** — stall detection via plan-fingerprint + inventory-delta; ACTIVE/STALLED states; 60s auto-recovery
 - **Damage Interrupt** — real-time damage response; atomic queue clear + GetStatus; per-goal threshold overrides; 3s cooldown
 - **Agent Journal** — bounded 1000-entry ring buffer, 11 event types, queryable via REST
