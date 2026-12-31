@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0470-entity-log-noise",
+  "key": "TSK-0470",
+  "title": "Stop entity-observation spam from flooding Information logs and the dashboard buffer",
+  "description": "\u0022[entity] N entities observed\u0022 was about 72% of AgentBackgroundService Information\u002B entries on 2026-12-31 (about 7,800 lines), evicting useful history from the 1000-entry live log buffer. Log at Information only when the set of observed entities changes, Debug otherwise; demote successful GetStatus polls to Debug.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:logging",
+    "type:bug",
+    "round-4"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T17:34:44.7206853Z",
+  "updatedAtUtc": "2026-12-31T17:34:44.7206853Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

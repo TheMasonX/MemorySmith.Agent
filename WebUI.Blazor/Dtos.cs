@@ -17,6 +17,8 @@ namespace WebUI.Blazor;
 /// <param name="Inventory">Item→count snapshot of the agent's inventory.</param>
 /// <param name="NearbyEntities">Observed entities near the bot (null if none).</param>
 /// <param name="BlockBelow">Name of the block below the bot's feet (null if unknown).</param>
+/// <param name="CurrentAction">Action at the head of the queue (null if the queue is empty).</param>
+/// <param name="Uncertainty">World model uncertainty score (0–1).</param>
 public record AgentStatusUpdate(
     string Status,
     string? Goal,
@@ -30,7 +32,11 @@ public record AgentStatusUpdate(
     int ConsecutiveFailures,
     IReadOnlyDictionary<string, int> Inventory,
     IReadOnlyList<ObservedEntityDto>? NearbyEntities = null,
-    string? BlockBelow = null);
+    string? BlockBelow = null,
+    CurrentActionDto? CurrentAction = null,
+    double Uncertainty = 0.0);
+
+public record CurrentActionDto(string Tool, IReadOnlyDictionary<string, object?> Args);
 
 /// <summary>
 /// Lightweight DTO for observed entities sent to the dashboard.

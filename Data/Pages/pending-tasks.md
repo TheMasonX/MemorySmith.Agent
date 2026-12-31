@@ -1,0 +1,30 @@
+# Pending task updates
+
+The MCP task server was unreachable when v0.61.0 was finished. Apply these with the
+`memorysmith_task_*` tools once it is back, then delete this file.
+
+## Mark Done
+
+Evidence for all: `dotnet test` 868/868, `node --test` 13/13, eslint clean,
+`Test-TaskRecords.ps1` passed, dashboard checked in headless Edge.
+
+| Task | Delivered in |
+|------|--------------|
+| TSK-0470 | `WebUI.Blazor/AgentBackgroundService.cs` (entity/status log levels) |
+| TSK-0471 | `WebUI.Blazor/wwwroot/index.html`, `Dtos.cs` (live panels, current action, escaping). Also fixed two dashboard-only-mode crashes in `Program.cs` (antiforgery registration, `[FromServices]`) |
+| TSK-0472 | `LiveLogBuffer.cs`, `Program.cs`, `index.html` (search, exceptions, scroll, counts) |
+| TSK-0418 | `Agent.World.Minecraft/MinecraftAdapter.cs` (`ILogger` instead of `Debug.WriteLine`) |
+| TSK-0436 | `MinecraftAdapter.cs` (disconnect logging, no SIGTERM wait on Windows) |
+| TSK-0396 | `WebSocketBridge.cs`, `Agent.Core/Events/WorldEvents.cs` |
+| TSK-0035 | `MineflayerAdapter/craftDiagnostics.js`, `index.js` |
+| TSK-0373 | `Program.cs` `/api/about`, `Directory.Build.props`. Verified with a live request; no automated endpoint test added |
+
+## Check, then close as already implemented
+
+- TSK-0019: plan run-length grouping.
+- TSK-0048: `LiveLogBuffer` and its sink.
+- TSK-0385: duplicate hostile context.
+
+## Comment
+
+- TSK-0170: partially addressed by the v0.61.0 logging and dashboard changes.

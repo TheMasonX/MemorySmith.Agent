@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0471-dashboard-live-panel-fixes",
+  "key": "TSK-0471",
+  "title": "Fix dashboard panels going stale over SignalR, chat sender labels and unescaped innerHTML",
+  "description": "SignalR path (applyStatusUpdate) never updates current action, uncertainty, queue/inventory badges or position history, and HTTP polling is skipped while SignalR is live. ChatMessage handler has an operator-precedence bug that labels every named sender AgentBot. Queue args, inventory and entity names are injected unescaped. Also group repeated queue actions.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:dashboard",
+    "type:bug",
+    "round-4"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T17:34:45.6911024Z",
+  "updatedAtUtc": "2026-12-31T17:34:45.6911024Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

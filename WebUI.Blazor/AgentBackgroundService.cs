@@ -290,6 +290,7 @@ public sealed class AgentBackgroundService(
     // After 2 consecutive timeouts, IsInventoryStale is cleared so the agent
     // proceeds instead of blocking indefinitely on an unresponsive adapter.
     private int _consecutiveGetStatusTimeouts;
+    private string? _lastEntitySignature;
 
     // Sprint 54 (TSK-0226): per-block consecutive place timeout counts.
     // Key: blockIndex. After MaxConsecutivePlaceTimeouts, the block is auto-skipped.
@@ -960,7 +961,15 @@ public sealed class AgentBackgroundService(
                             hostiles.Select(e => $"{e.Name}@{e.Distance:F0}blk"));
                         var allStr = string.Join(", ",
                             eoe.Entities.Select(e => $"{e.Name}@{e.Distance:F0}blk"));
-                        logger.LogInformation(
+                        // Repeat observations of the same entities are Debug so they don't
+                        // evict useful history from the Information-level log buffer.
+                        var entitySignature = string.Join(",",
+                            eoe.Entities.Select(e => e.Name).Order(StringComparer.Ordinal));
+                        var entityLogLevel = entitySignature == _lastEntitySignature
+                            ? LogLevel.Debug
+                            : LogLevel.Information;
+                        _lastEntitySignature = entitySignature;
+                        logger.Log(entityLogLevel,
                             "[entity] {Count} entities observed near ({BotX},{BotY},{BotZ}): {Entities}",
                             eoe.Entities.Count, eoe.BotPosition.X, eoe.BotPosition.Y,
                             eoe.BotPosition.Z, allStr);
@@ -1003,6 +1012,12 @@ public sealed class AgentBackgroundService(
                         ["blockBelowUpdatedAt"] = _timeProvider.UtcNow.ToString("O"),
                     };
                     _worldState = _worldState with { Facts = blockFacts };
+                    break;
+
+                case BlockMineSkippedEvent bms:
+                    logger.LogInformation(
+                        "[mine] skipped {Block} at ({X},{Y},{Z}): {Reason}",
+                        bms.Block, bms.Pos.X, bms.Pos.Y, bms.Pos.Z, bms.Reason);
                     break;
 
                 // Sprint 40 P0-B: reachable block query result.
@@ -2361,7 +2376,8 @@ public sealed class AgentBackgroundService(
                         }
                         else
                         {
-                            logger.LogInformation(
+                            logger.Log(
+                                action.Tool == "GetStatus" ? LogLevel.Debug : LogLevel.Information,
                                 "[action] {Tool} OK ({ElapsedMs}ms) pos=({PosX},{PosY},{PosZ})",
                                 action.Tool, sw.ElapsedMilliseconds,
                                 _worldState.Position.X, _worldState.Position.Y, _worldState.Position.Z);
@@ -3580,6 +3596,8 @@ public sealed class AgentBackgroundService(
             string? blockBelow = _worldState.Facts.TryGetValue("blockBelow", out var bb) && bb is string bbs
                 ? bbs : null;
 
+            var next = _queue.Peek();
+
             var update = new AgentStatusUpdate(
                 Status: _connectionStatus == "reconnecting" ? "reconnecting"
                     : _currentGoal is not null ? "active" : "idle",
@@ -3594,7 +3612,11 @@ public sealed class AgentBackgroundService(
                 ConsecutiveFailures: _consecutiveFailures,
                 Inventory: inv,
                 NearbyEntities: entities,
-                BlockBelow: blockBelow
+                BlockBelow: blockBelow,
+                CurrentAction: next is null
+                    ? null
+                    : new CurrentActionDto(next.Tool, new Dictionary<string, object?>(next.Arguments)),
+                Uncertainty: _worldModel?.Uncertainty ?? 0.0
             );
             await hubContext.Clients.Group("dashboard").SendAsync(DashboardHubEvents.SnapshotUpdated, update, ct);
         }

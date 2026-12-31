@@ -1,10 +1,10 @@
-{
+﻿{
   "id": "tsk-0418-replace-debug-writeline-with-ilogger",
   "key": "TSK-0418",
   "title": "Replace Debug.WriteLine with ILogger for adapter subprocess output and ban Debug.WriteLine",
-  "description": "Update Node adapter stdout/stderr handlers to use injected `ILogger` and add a Roslyn banned-API rule or pre-commit hook to prevent `System.Diagnostics.Debug.WriteLine` in production code.",
+  "description": "Update Node adapter stdout/stderr handlers to use injected \u0060ILogger\u0060 and add a Roslyn banned-API rule or pre-commit hook to prevent \u0060System.Diagnostics.Debug.WriteLine\u0060 in production code.",
   "type": "Task",
-  "status": "Ready",
+  "status": "InProgress",
   "priority": "High",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -32,11 +32,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-26T16:06:00Z",
-  "updatedAtUtc": "2026-07-26T16:06:00Z",
+  "updatedAtUtc": "2026-12-31T17:34:47.003842Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0418-replace-debug-writeline-with-ilogger.json"
 }

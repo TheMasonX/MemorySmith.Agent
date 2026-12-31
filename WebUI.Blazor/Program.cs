@@ -11,10 +11,12 @@ using Agent.Planning.Llm;
 using Agent.Tools;
 using Agent.World.Minecraft;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using Serilog;
 using Serilog.Events;
+using System.Reflection;
 using WebUI.Blazor;
 using WebUI.Blazor.Dashboard.Logging;
 using WebUI.Blazor.Logging;
@@ -100,7 +102,9 @@ var agentEnabled = builder.Configuration.GetValue<bool>("Agent:Enabled");
 if (agentEnabled)
 {
     builder.Services.AddSingleton<IWorldAdapter>(sp =>
-        new MinecraftAdapter(sp.GetRequiredService<IOptions<MinecraftAdapterConfig>>().Value));
+        new MinecraftAdapter(
+            sp.GetRequiredService<IOptions<MinecraftAdapterConfig>>().Value,
+            sp.GetRequiredService<ILoggerFactory>()));
 
     builder.Services.AddHttpClient("memorysmith", (sp, http) =>
     {
@@ -365,11 +369,6 @@ if (agentEnabled)
 
     builder.Services.AddSignalR();
 
-    // Sprint 60 (TSK-0350): Register antiforgery services for CSRF protection.
-    // Validated by UseAntiforgery() middleware on POST/PUT/DELETE/PATCH requests.
-    // The SignalR hub at /agent-hub is exempted via .DisableAntiforgery().
-    builder.Services.AddAntiforgery();
-
     // Sprint 39 P1: LLM evaluator for observation-driven replanning.
     builder.Services.AddSingleton<ILlmEvaluator>(sp => new LlmEvaluatorImpl(
         sp.GetRequiredService<ILlmProvider>(),
@@ -459,6 +458,12 @@ if (!agentEnabled)
     builder.Services.AddSingleton<IAgentJournal>(NullAgentJournal.Instance);
     builder.Services.AddSingleton<IWorldModel>(new WorldModel());
 }
+
+// Sprint 60 (TSK-0350): Register antiforgery services for CSRF protection.
+// Validated by UseAntiforgery() middleware on POST/PUT/DELETE/PATCH requests.
+// The SignalR hub at /agent-hub is exempted via .DisableAntiforgery().
+// Registered even when the agent is disabled because the middleware always runs.
+builder.Services.AddAntiforgery();
 
 var app = builder.Build();
 // Sprint 51: Suppress HTTP request logging for dashboard polling endpoints.
@@ -610,18 +615,26 @@ app.MapGet("/antiforgery/token", (IAntiforgery antiforgery, HttpContext context)
     });
 });
 
-app.MapGet("/api/about", (IGoalFactory? factory) => Results.Ok(new
+app.MapGet("/api/about", ([FromServices] IGoalFactory? factory) =>
 {
-    Name    = "MemorySmith.Agent",
-    Version = "0.55.0",
-    Phase   = "Sprint 55 — Wave B: Environment Queries + Entity Observation + Observe→Evaluate Loop",
-    License = "MIT",
-    Repository  = "https://github.com/TheMasonX/MemorySmith.Agent",
-    Dashboard   = "/index.html",
-    RegisteredGoals = factory?.RegisteredGoals ?? [],
-}));
+    var assembly = typeof(Program).Assembly;
+    var build = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? "unknown";
+    return Results.Ok(new
+    {
+        Name    = "MemorySmith.Agent",
+        Version = build.Split('+')[0],
+        Build   = build,
+        Phase   = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "Phase")?.Value ?? "unknown",
+        License = "MIT",
+        Repository  = "https://github.com/TheMasonX/MemorySmith.Agent",
+        Dashboard   = "/index.html",
+        RegisteredGoals = factory?.RegisteredGoals ?? [],
+    });
+});
 
-app.MapGet("/api/agent/status", (AgentBackgroundService? agent, IWorldModel? worldModel, ILogger<Program> logger) =>
+app.MapGet("/api/agent/status", ([FromServices] AgentBackgroundService? agent, IWorldModel? worldModel, ILogger<Program> logger) =>
 {
     var currentAction = agent?.GetCurrentAction();
     var facts = agent?.WorldState.Facts;
@@ -663,11 +676,11 @@ app.MapGet("/api/agent/status", (AgentBackgroundService? agent, IWorldModel? wor
     });
 });
 
-app.MapGet("/api/goals", (IGoalFactory? factory) =>
+app.MapGet("/api/goals", ([FromServices] IGoalFactory? factory) =>
     Results.Ok(factory?.RegisteredGoals ?? []));
 
-app.MapPost("/api/agent/plan", async (PlanRequest req, AgentBackgroundService? agent,
-    IGoalFactory? factory, IPlanner? planner) =>
+app.MapPost("/api/agent/plan", async (PlanRequest req, [FromServices] AgentBackgroundService? agent,
+    [FromServices] IGoalFactory? factory, [FromServices] IPlanner? planner) =>
 {
     if (agent is null || planner is null || factory is null)
         return Results.Problem("Agent not enabled. Set Agent:Enabled=true.");
@@ -692,27 +705,27 @@ app.MapPost("/api/agent/plan", async (PlanRequest req, AgentBackgroundService? a
     });
 });
 
-app.MapDelete("/api/agent/goal", (AgentBackgroundService? agent) =>
+app.MapDelete("/api/agent/goal", ([FromServices] AgentBackgroundService? agent) =>
 {
     if (agent is null) return Results.BadRequest("Agent not enabled.");
     agent.CancelGoal();
     return Results.Ok(new { Status = "cancelled" });
 });
 
-app.MapGet("/api/agent/queue", (AgentBackgroundService? agent) =>
+app.MapGet("/api/agent/queue", ([FromServices] AgentBackgroundService? agent) =>
 {
     var actions = agent?.GetPendingActions() ?? [];
     return Results.Ok(new { Count = actions.Count, Actions = actions.Select(a => new { a.Tool, Args = a.Arguments }) });
 });
 
-app.MapPost("/api/agent/origin", (OriginRequest req, AgentBackgroundService? agent) =>
+app.MapPost("/api/agent/origin", (OriginRequest req, [FromServices] AgentBackgroundService? agent) =>
 {
     if (agent is null) return Results.BadRequest("Agent not enabled.");
     agent.SetBuildOrigin(req.BlueprintId, req.X, req.Y, req.Z);
     return Results.Ok(new { Status = "origin set", req.BlueprintId, req.X, req.Y, req.Z });
 });
 
-app.MapPost("/api/agent/chat", (ChatRequest req, AgentBackgroundService? agent) =>
+app.MapPost("/api/agent/chat", (ChatRequest req, [FromServices] AgentBackgroundService? agent) =>
 {
     if (agent is null) return Results.BadRequest("Agent not enabled.");
     agent.Enqueue(new ActionData { Tool = "Chat", Arguments = { ["message"] = req.Message ?? string.Empty } });
@@ -723,14 +736,14 @@ app.MapGet("/api/blueprints", () => Results.Ok(new[]
     { new { Id = "small-house", Name = "Small Survival House", Tags = new[] { "house", "starter" } } }));
 
 app.MapPost("/api/agent/connect", () => Results.Ok(new { Status = "connected" }));
-app.MapPost("/api/agent/stop", (AgentBackgroundService? agent) =>
+app.MapPost("/api/agent/stop", ([FromServices] AgentBackgroundService? agent) =>
 {
     if (agent is null) return Results.BadRequest("Agent not enabled.");
     agent.CancelGoal();
     return Results.Ok(new { Status = "stop requested" });
 });
-app.MapPost("/api/agent/command", (CommandRequest req, AgentBackgroundService? agent,
-    IToolCaller? tools) =>
+app.MapPost("/api/agent/command", (CommandRequest req, [FromServices] AgentBackgroundService? agent,
+    [FromServices] IToolCaller? tools) =>
 {
     if (agent is null) return Results.BadRequest("Agent not enabled.");
     if (tools is not ToolDispatcher dispatcher)
@@ -769,22 +782,16 @@ app.MapGet("/api/dashboard/logs", (
     LiveLogBuffer? buffer,
     int limit = 100,
     string? level = null,
-    string? source = null) =>
+    string? source = null,
+    string? q = null) =>
 {
     if (buffer is null)
-        return Results.Ok(new { count = 0, returned = 0, entries = Array.Empty<object>() });
+        return Results.Ok(new { count = 0, returned = 0, errorCount = 0, warningCount = 0, entries = Array.Empty<object>() });
 
-    var entries = buffer.GetLatest(limit);
+    var entries = buffer.Query(limit, level, source, q);
+    var (errorCount, warningCount) = buffer.CountProblems();
 
-    if (!string.IsNullOrWhiteSpace(level))
-        entries = entries.Where(e =>
-            e.Level.Equals(level, StringComparison.OrdinalIgnoreCase)).ToList();
-
-    if (!string.IsNullOrWhiteSpace(source))
-        entries = entries.Where(e =>
-            e.Source.Contains(source, StringComparison.OrdinalIgnoreCase)).ToList();
-
-    return Results.Ok(new { count = buffer.Count, returned = entries.Count, entries });
+    return Results.Ok(new { count = buffer.Count, returned = entries.Count, errorCount, warningCount, entries });
 });
 
 app.MapGet("/api/dashboard/timeline", (
@@ -822,6 +829,7 @@ app.MapGet("/api/dashboard/timeline", (
             {
                 timestamp = le.TimestampUtc.ToString("O"),
                 type = "log",
+                level = le.Level,
                 source = le.Source,
                 summary = le.Message,
                 details = le.Exception is not null
@@ -872,7 +880,7 @@ app.MapGet("/api/agent/worldmodel", (IWorldModel? model, bool detail = true) =>
 });
 
 app.MapGet("/api/agent/resolve", async (
-    IKnowledgeResolver? resolver,
+    [FromServices] IKnowledgeResolver? resolver,
     string? q,
     string? types = null,
     float confidenceThreshold = 0.0f,

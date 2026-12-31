@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using Agent.World.Minecraft;
+using Microsoft.Extensions.Logging;
 
 namespace MemorySmith.Agent.Tests;
 
@@ -33,12 +34,50 @@ public sealed class WebSocketBridgeTests
         await serverTask;
     }
 
-    private static async Task SendSpawnEventAsync(HttpListener listener)
+    [Test]
+    public async Task ReceiveAsync_ParsesMineSkips_AndWarnsOnlyForUnrecognisedEvents()
+    {
+        var port = GetAvailablePort();
+        using var listener = new HttpListener();
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        listener.Start();
+
+        var serverTask = SendEventsAsync(listener,
+            "{\"event\":\"somethingNew\"}",
+            "{\"event\":\"blockMineSkipped\",\"block\":\"oak_log\",\"x\":1,\"y\":65,\"z\":-2,\"reason\":\"protected\"}");
+        var logger = new TestLogger<WebSocketBridge>();
+        using var bridge = new WebSocketBridge($"ws://127.0.0.1:{port}/", logger);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        await bridge.ConnectAsync(cancellation.Token);
+        await using var events = bridge.ReceiveAsync(cancellation.Token).GetAsyncEnumerator();
+
+        Assert.That(await events.MoveNextAsync(), Is.True);
+        var skipped = events.Current as BlockMineSkippedEvent;
+        Assert.That(skipped, Is.Not.Null);
+        Assert.That((skipped!.Block, skipped.Pos, skipped.Reason),
+            Is.EqualTo(("oak_log", new Position(1, 65, -2), "protected")));
+
+        var warnings = logger.Entries.Where(e => e.Level == LogLevel.Warning).ToList();
+        Assert.That(warnings, Has.Count.EqualTo(1));
+        Assert.That(warnings[0].Message, Does.Contain("somethingNew"));
+
+        await bridge.CloseAsync(cancellation.Token);
+        await serverTask;
+    }
+
+    private static Task SendSpawnEventAsync(HttpListener listener) =>
+        SendEventsAsync(listener, "{\"event\":\"spawn\",\"x\":10,\"y\":64,\"z\":20}");
+
+    private static async Task SendEventsAsync(HttpListener listener, params string[] messages)
     {
         var context = await listener.GetContextAsync();
         var socket = (await context.AcceptWebSocketAsync(null)).WebSocket;
-        var payload = Encoding.UTF8.GetBytes("{\"event\":\"spawn\",\"x\":10,\"y\":64,\"z\":20}");
-        await socket.SendAsync(payload, WebSocketMessageType.Text, true, CancellationToken.None);
+        foreach (var message in messages)
+        {
+            await socket.SendAsync(Encoding.UTF8.GetBytes(message),
+                WebSocketMessageType.Text, true, CancellationToken.None);
+        }
 
         var buffer = new byte[256];
         try

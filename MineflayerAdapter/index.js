@@ -28,6 +28,7 @@
  */
 
 import { createCompanion } from './companion.js';
+import { describeMissingRecipe } from './craftDiagnostics.js';
 import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
@@ -1527,8 +1528,11 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       if (!itemEntry) throw new Error(`Unknown item: ${itemName}`);
 
       const recipes = bot.recipesFor(itemEntry.id, null, count, true);
-      if (!recipes || recipes.length === 0)
-        throw new Error(`No recipe found for: ${itemName}`);
+      if (!recipes || recipes.length === 0) {
+        const { message, missing } = describeMissingRecipe(bot, itemEntry.id, itemName, count);
+        logStructured('warn', 'craft', message, { item: itemName, count, missing, correlationId });
+        throw new Error(message);
+      }
 
       const recipe = recipes[0];
       let craftingTable = null;

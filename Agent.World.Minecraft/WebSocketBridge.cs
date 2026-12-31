@@ -511,7 +511,16 @@ public sealed class WebSocketBridge(string uri,
                     Z: GetInt(root, "z"),
                     Timestamp: now),
 
-                _ => null, // unknown event type — ignored
+                "blockMineSkipped" => new BlockMineSkippedEvent(
+                    Block: GetString(root, "block") ?? "?",
+                    Pos: new Position(GetInt(root, "x"), GetInt(root, "y"), GetInt(root, "z")),
+                    Reason: GetString(root, "reason") ?? "unknown",
+                    Timestamp: now),
+
+                "disconnected" => LogLifecycle(instanceLogger, LogLevel.Warning, eventType, GetString(root, "reason")),
+                "reconnected"  => LogLifecycle(instanceLogger, LogLevel.Information, eventType, null),
+
+                _ => LogLifecycle(instanceLogger, LogLevel.Warning, "unrecognised", eventType),
             };
         }
         catch (Exception ex)
@@ -519,6 +528,13 @@ public sealed class WebSocketBridge(string uri,
             instanceLogger.LogWarning(ex, "WebSocketBridge.ParseEvent: {Message}", ex.Message);
             return null;
         }
+    }
+
+    private static WorldEvent? LogLifecycle(
+        ILogger<WebSocketBridge> instanceLogger, LogLevel level, string kind, string? detail)
+    {
+        instanceLogger.Log(level, "WebSocketBridge: adapter event {Kind} {Detail}", kind, detail);
+        return null;
     }
 
     private static StatusEvent ParseStatus(JsonElement root, DateTimeOffset now, ILogger<WebSocketBridge> instanceLogger)

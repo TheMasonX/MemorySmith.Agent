@@ -2,7 +2,13 @@
 
 MemorySmith.Agent uses a sprint-based delivery model. Each sprint is council-reviewed by a 6-seat panel before merge.
 
-**Current version: v0.60.0** | **Latest: Sprint 59 — Entity awareness, inventory reliability, task governance**
+**Current version: v0.61.0** | **Latest: Debugging and dashboard visibility**
+
+### v0.61.0 — Debugging and dashboard visibility
+- **Dashboard:** current action ("Next") box, grouped action queue, log text search (`/api/dashboard/logs?q=`), expandable exceptions, scroll preservation, server-side error/warning counts, live panels updated over SignalR.
+- **Logging:** adapter stdout/stderr and bridge lifecycle events reach the log buffer; skipped blocks are reported; repeated entity/status lines are demoted to Debug.
+- **Adapter:** craft failures say which ingredients or crafting table are missing.
+- **Fixes:** startup crash and HTTP 500s when running with `Agent:Enabled=false`; `/api/about` version now comes from the assembly.
 
 ---
 

@@ -1,6 +1,8 @@
 namespace Agent.World.Minecraft;
 
 using Agent.Core;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Diagnostics;
 using System.Net.Sockets;
 
@@ -16,8 +18,12 @@ using System.Net.Sockets;
 /// C# → Node command:  {"action":"move","x":10,"y":64,"z":20}
 /// Node → C# event:    {"event":"blockMined","block":"stone","count":3}
 /// </summary>
-public sealed class MinecraftAdapter(MinecraftAdapterConfig config) : IWorldAdapter, IDisposable
+public sealed class MinecraftAdapter(
+    MinecraftAdapterConfig config,
+    ILoggerFactory? loggerFactory = null) : IWorldAdapter, IDisposable
 {
+    private readonly ILogger<MinecraftAdapter> _logger =
+        loggerFactory?.CreateLogger<MinecraftAdapter>() ?? NullLogger<MinecraftAdapter>.Instance;
     private WebSocketBridge? _bridge;
     private Process? _nodeProcess;
 
@@ -28,7 +34,7 @@ public sealed class MinecraftAdapter(MinecraftAdapterConfig config) : IWorldAdap
         if (config.AutoStartNode && !string.IsNullOrWhiteSpace(config.NodeScriptPath))
             await StartNodeProcessAsync(cancellationToken);
 
-        _bridge = new WebSocketBridge(config.WebSocketUrl);
+        _bridge = new WebSocketBridge(config.WebSocketUrl, loggerFactory?.CreateLogger<WebSocketBridge>());
         // Sprint 32 SEC-02: pass AdapterSecret so the bridge sends the handshake.
         // Secret is not logged by WebSocketBridge.ConnectAsync.
         await _bridge.ConnectAsync(cancellationToken, config.AdapterSecret);
@@ -42,40 +48,44 @@ public sealed class MinecraftAdapter(MinecraftAdapterConfig config) : IWorldAdap
         if (_nodeProcess is not { HasExited: false })
             return;
 
-        // 1. Send SIGTERM for graceful shutdown.
-        //    .NET's Process.Kill() sends SIGKILL on Linux, so we use kill -TERM
-        //    to give the Node process a chance to flush state and exit cleanly.
-        try
+        // Windows has no SIGTERM equivalent for a console child, so go straight to the kill.
+        if (!OperatingSystem.IsWindows())
         {
-            var pid = _nodeProcess.Id;
-            using var killProc = new Process
+            // 1. Send SIGTERM for graceful shutdown.
+            //    .NET's Process.Kill() sends SIGKILL on Linux, so we use kill -TERM
+            //    to give the Node process a chance to flush state and exit cleanly.
+            try
             {
-                StartInfo = new ProcessStartInfo("kill", $"-TERM {pid}")
+                var pid = _nodeProcess.Id;
+                using var killProc = new Process
                 {
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                }
-            };
-            killProc.Start();
-            killProc.WaitForExit(1000);
-        }
-        catch
-        {
-            // Swallow — process may have already exited or kill may not be available.
+                    StartInfo = new ProcessStartInfo("kill", $"-TERM {pid}")
+                    {
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                    }
+                };
+                killProc.Start();
+                killProc.WaitForExit(1000);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not send SIGTERM to the adapter process: {Message}", ex.Message);
+            }
+
+            // 2. Wait up to 5 seconds for the process to exit gracefully.
+            try
+            {
+                _nodeProcess.WaitForExit(5000);
+            }
+            catch (SystemException ex)
+            {
+                _logger.LogWarning(ex, "Waiting for the adapter process to exit failed: {Message}", ex.Message);
+            }
         }
 
-        // 2. Wait up to 5 seconds for the process to exit gracefully.
-        try
-        {
-            _nodeProcess.WaitForExit(5000);
-        }
-        catch (SystemException)
-        {
-            // Guard against WaitForExit throwing on an invalid handle.
-        }
-
-        // 3. If still alive after the grace period, force-kill the entire tree.
+        // 3. If still alive, force-kill the entire tree.
         if (!_nodeProcess.HasExited)
         {
             try
@@ -83,9 +93,9 @@ public sealed class MinecraftAdapter(MinecraftAdapterConfig config) : IWorldAdap
                 _nodeProcess.Kill(entireProcessTree: true);
                 await _nodeProcess.WaitForExitAsync(cancellationToken);
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
-                // Process already exited between the check and the kill.
+                _logger.LogWarning(ex, "Adapter process exited before it could be killed: {Message}", ex.Message);
             }
         }
     }
@@ -134,18 +144,17 @@ public sealed class MinecraftAdapter(MinecraftAdapterConfig config) : IWorldAdap
         // verbose adapter logging causes the subprocess to hang.
         _nodeProcess.BeginOutputReadLine();
         _nodeProcess.BeginErrorReadLine();
-        // Attach event handlers so pipe data is visible in the C# log at Debug level.
-        // The adapter's structured logger (logger.cjs) writes to a file, so this is
-        // a secondary diagnostics channel — not the primary log path.
+        // stdout goes to Debug (file/console); stderr is Warning so it reaches the dashboard.
+        // The adapter's structured logger (logger.cjs) remains the primary log.
         _nodeProcess.OutputDataReceived += (_, args) =>
         {
             if (!string.IsNullOrEmpty(args.Data))
-                System.Diagnostics.Debug.WriteLine($"[adapter:stdout] {args.Data}");
+                _logger.LogDebug("[adapter:stdout] {Line}", args.Data);
         };
         _nodeProcess.ErrorDataReceived += (_, args) =>
         {
             if (!string.IsNullOrEmpty(args.Data))
-                System.Diagnostics.Debug.WriteLine($"[adapter:stderr] {args.Data}");
+                _logger.LogWarning("[adapter:stderr] {Line}", args.Data);
         };
 
         await WaitForPortAsync(config.WebSocketPort, config.NodeStartTimeoutMs, cancellationToken);

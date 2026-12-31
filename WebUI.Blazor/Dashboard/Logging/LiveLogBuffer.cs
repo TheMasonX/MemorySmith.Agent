@@ -39,6 +39,36 @@ public sealed class LiveLogBuffer
         return result;
     }
 
+    /// <summary>
+    /// Returns the latest <paramref name="count"/> entries matching the filters, oldest first.
+    /// Filtering runs over the whole buffer so older matches aren't hidden by newer noise.
+    /// </summary>
+    public IReadOnlyList<DashboardLogEntry> Query(
+        int count, string? level = null, string? source = null, string? text = null)
+    {
+        IEnumerable<DashboardLogEntry> matches = _entries.ToArray();
+
+        if (!string.IsNullOrWhiteSpace(level))
+            matches = matches.Where(e => e.Level.Equals(level, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(source))
+            matches = matches.Where(e => e.Source.Contains(source, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(text))
+            matches = matches.Where(e =>
+                e.Message.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                (e.Exception?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false));
+
+        return matches.TakeLast(count).ToList();
+    }
+
+    /// <summary>Error/Fatal and Warning totals across the whole buffer.</summary>
+    public (int Errors, int Warnings) CountProblems()
+    {
+        var all = _entries.ToArray();
+        return (all.Count(e => e.Level is "Error" or "Fatal"), all.Count(e => e.Level == "Warning"));
+    }
+
     /// <summary>Current number of entries in the buffer.</summary>
     public int Count => _entries.Count;
 

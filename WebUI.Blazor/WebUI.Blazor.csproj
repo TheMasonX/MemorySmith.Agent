@@ -44,6 +44,10 @@
       <_Parameter1>GitHash</_Parameter1>
       <_Parameter2>$(SourceRevisionId)</_Parameter2>
     </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Phase</_Parameter1>
+      <_Parameter2>Debugging and dashboard visibility</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <!-- Sprint 4a/4b: SignalR push for StatusUpdated, ChatMessage, GoalUpdate events -->

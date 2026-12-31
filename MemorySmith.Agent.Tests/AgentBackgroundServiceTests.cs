@@ -2,6 +2,7 @@ using Agent.Construction;
 using Agent.Core;
 using Agent.Planning;
 using Agent.Tools;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MemorySmith.Agent.Tests;
@@ -148,6 +149,29 @@ public class AgentBackgroundServiceTests
         // The "Ping" tool is a NoOpTool so it doesn't send a world action;
         // but the planner MUST have been called to produce the plan.
         Assert.That(_planner.PlanCalls, Has.Count.GreaterThan(0));
+    }
+
+    [Test]
+    public async Task EntityObservations_LogAtInformationOnlyWhenTheEntitiesChange()
+    {
+        var logger = new TestLogger<WebUI.Blazor.AgentBackgroundService>();
+        using var service = new WebUI.Blazor.AgentBackgroundService(_adapter, _dispatcher, logger, _planner);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await service.StartAsync(cts.Token);
+
+        var zombie = new ObservedEntity("zombie", "mob", true, 1, 64, 1, 3);
+        var cow = new ObservedEntity("cow", "mob", false, 2, 64, 2, 4);
+        _adapter.PushEvent(new EntityObservedEvent([zombie], new Position(0, 64, 0), DateTimeOffset.UtcNow));
+        _adapter.PushEvent(new EntityObservedEvent([zombie], new Position(0, 64, 0), DateTimeOffset.UtcNow));
+        _adapter.PushEvent(new EntityObservedEvent([zombie, cow], new Position(0, 64, 0), DateTimeOffset.UtcNow));
+
+        List<LogLevel> Levels() => logger.Entries
+            .Where(e => e.Message.StartsWith("[entity]")).Select(e => e.Level).ToList();
+        while (Levels().Count < 3 && !cts.IsCancellationRequested)
+            await Task.Delay(10);
+        await service.StopAsync(CancellationToken.None);
+
+        Assert.That(Levels(), Is.EqualTo(new[] { LogLevel.Information, LogLevel.Debug, LogLevel.Information }));
     }
 
     [Test]

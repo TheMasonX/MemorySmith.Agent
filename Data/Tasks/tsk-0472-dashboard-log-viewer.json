@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0472-dashboard-log-viewer",
+  "key": "TSK-0472",
+  "title": "Make dashboard log viewer filter the whole buffer, add text search, exception detail and timeline severity",
+  "description": "/api/dashboard/logs applies level/source filters after taking the latest N, so older errors are invisible. Header error/warning badges are computed from the filtered list. Exceptions are not shown; timeline log rows have no level.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:dashboard",
+    "type:bug",
+    "round-4"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T17:34:46.2145052Z",
+  "updatedAtUtc": "2026-12-31T17:34:46.2145052Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

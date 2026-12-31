@@ -217,6 +217,15 @@ public sealed record MineAbortedEvent(
     DateTimeOffset Timestamp) : WorldEvent(Timestamp);
 
 /// <summary>
+/// The mine loop deliberately skipped a block, e.g. it was protected or had a hazard overhead.
+/// </summary>
+public sealed record BlockMineSkippedEvent(
+    string Block,
+    Position Pos,
+    string Reason,
+    DateTimeOffset Timestamp) : WorldEvent(Timestamp);
+
+/// <summary>
 /// Sprint 40 P0-C: Emitted by the adapter when handleStop() completes.
 /// Acknowledges that the emergency stop has been fully processed (pathfinder
 /// cleared, command queue drained, in-progress loops exited).

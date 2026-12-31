@@ -20,10 +20,13 @@ internal sealed class TestLogger<T> : ILogger<T>
 {
     private readonly List<(LogLevel Level, string Message)> _entries = new();
 
-    public IReadOnlyList<(LogLevel Level, string Message)> Entries => _entries;
+    public IReadOnlyList<(LogLevel Level, string Message)> Entries
+    {
+        get { lock (_entries) return _entries.ToList(); }
+    }
 
     public bool HasWarning(string fragment) =>
-        _entries.Exists(e => e.Level == LogLevel.Warning && e.Message.Contains(fragment));
+        Entries.Any(e => e.Level == LogLevel.Warning && e.Message.Contains(fragment));
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -32,7 +35,7 @@ internal sealed class TestLogger<T> : ILogger<T>
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
         Exception? exception, Func<TState, Exception?, string> formatter)
     {
-        _entries.Add((logLevel, formatter(state, exception)));
+        lock (_entries) _entries.Add((logLevel, formatter(state, exception)));
     }
 }
 

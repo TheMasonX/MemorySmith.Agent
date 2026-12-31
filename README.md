@@ -4,7 +4,7 @@
 
 A modular autonomous agent framework that treats Minecraft as a *world adapter* and uses the [MemorySmith](https://github.com/TheMasonX/MemorySmith) wiki as long-term memory.
 
-**v0.55.0** — Sprint 55 Wave B complete — 746+ tests
+**v0.61.0** — Debugging and dashboard visibility — 868 tests
 
 See [`Data/Pages/architecture.md`](Data/Pages/architecture.md) for the **canonical pipeline diagram** (Mermaid), bounded contexts, interface registry, and compatibility bridge classification.
 
