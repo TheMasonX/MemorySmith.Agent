@@ -53,3 +53,9 @@ jobs:
       - name: Verify About page dependency inventory (P-2)
         run: pwsh ./Scripts/Verify-AboutDeps.ps1
         shell: pwsh
+
+      - name: Lint Mineflayer adapter
+        run: |
+          npm ci
+          npm run lint
+        working-directory: MineflayerAdapter

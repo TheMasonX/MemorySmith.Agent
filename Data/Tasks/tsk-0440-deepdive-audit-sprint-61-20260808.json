@@ -1,0 +1,40 @@
+﻿{
+  "id": "tsk-0440-deepdive-audit-sprint-61-20260808",
+  "key": "TSK-0440",
+  "title": "Deep-dive codebase audit and council review \u2014 Sprint 61",
+  "description": "Research-only deep-dive audit of MemorySmith.Agent for bugs, correctness gaps, weak guards, error handling, observability, overcoupling, architecture drift, and test gaps. Produce Data/Pages/Audits/internal-audit-61-20260808.md, complete four-seat peer review, enrich or create MCP task coverage for verified findings, and link outcomes in Data/Pages/roadmap.md. Do not implement source-code fixes in this work item. Preserve and account for the existing dirty worktree.",
+  "type": "Audit",
+  "status": "Done",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "SteveBot",
+  "labels": [
+    "sprint-61",
+    "domain:architecture",
+    "type:audit"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-a88e410473e34ae59f535b821a81056f",
+      "author": "anonymous",
+      "body": "Completed Sprint 61 research-only deep-dive audit and four-seat council review.\n\nEvidence:\n- Report: Data/Pages/Audits/internal-audit-61-20260808.md\n- Roadmap: Data/Pages/roadmap.md\n- New focused tasks: TSK-0442 adapter WebSocket authentication/binding, TSK-0443 truthful stop control, TSK-0444 adapter tests in CI.\n- Enriched owners include TSK-0181, TSK-0413, TSK-0366, TSK-0096, TSK-0339, TSK-0396, TSK-0415, TSK-0401, TSK-0373, TSK-0417, TSK-0404, TSK-0369, TSK-0416, TSK-0379, TSK-0408, and TSK-0386.\n- Reconciled stale Done/partial records with comments: TSK-0096 and TSK-0401 reopened to Ready; TSK-0263/TSK-0264/TSK-0350/TSK-0101 clarified as partial or separate scope.\n\nValidation:\n- pwsh ./Scripts/Test-TaskRecords.ps1: PASS, 438 records; unique keys and ids.\n- git diff --check: PASS.\n- Report structural check: PASS, peer-reviewed status, AUD-61-001 through AUD-61-016, council consensus/dissent present.\n\nNo source implementation changes were made for this audit. Existing dirty worktree changes were preserved.",
+      "createdAtUtc": "2026-08-09T03:09:34.0010246Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-09T02:18:28.401135Z",
+  "updatedAtUtc": "2026-08-09T03:09:36.9037888Z",
+  "completedAtUtc": "2026-08-09T03:09:36.9037888Z",
+  "revision": 3,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0440-deepdive-audit-sprint-61-20260808.json"
+}

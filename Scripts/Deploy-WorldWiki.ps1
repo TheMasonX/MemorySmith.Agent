@@ -75,6 +75,8 @@ param(
   [string]$Configuration = "Release",
   [string]$ServiceName = "MemorySmith -TestWorld",
   [string]$ServiceDisplayName = "MemorySmith - TestWorld",
+  [string]$InstanceName = "Minecraft TestWorld",
+  [string]$ShortLabel = "TestWorld Wiki",
   [switch]$NoBuild,
   [switch]$Force
 )
@@ -250,6 +252,8 @@ Write-Host "Installing Windows service '$ServiceName' on port $chosenPort..."
   --memory-directory $memoryDir `
   --port $chosenPort `
   -- `
+  --MemorySmith:InstanceName $InstanceName `
+  --MemorySmith:Branding:ShortLabel $ShortLabel `
   --MemorySmith:DataProtectionKeysPath $keysPath `
   --MemorySmith:Database:ConnectionString "Data Source=$dbPath" `
   --MemorySmith:Audit:JsonlPath (Join-Path (Split-Path $eventLogPath -Parent) "audit-{yyyy}-W{week}.jsonl") `

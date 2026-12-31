@@ -18,14 +18,21 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-c35c925cf4d0440f881147b7fe81f481",
+      "author": "anonymous",
+      "body": "Sprint 61 scope clarification: ApiKeyMiddleware covers /api/* only. It is not completion evidence for SignalR authorization or the separate Mineflayer adapter command WebSocket boundary. See TSK-0181, TSK-0442, and Data/Pages/Audits/internal-audit-61-20260808.md.",
+      "createdAtUtc": "2026-08-09T03:08:25.0451835Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-06-25T01:45:19.6328297Z",
-  "updatedAtUtc": "2026-06-25T13:37:30.2097325Z",
+  "updatedAtUtc": "2026-08-09T03:08:25.0451835Z",
   "completedAtUtc": "2026-06-25T13:37:30.2097325Z",
-  "revision": 3,
+  "revision": 4,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

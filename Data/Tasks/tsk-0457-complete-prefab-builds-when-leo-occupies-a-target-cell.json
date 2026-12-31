@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0457-complete-prefab-builds-when-leo-occupies-a-target-cell",
+  "key": "TSK-0457",
+  "title": "Complete prefab builds when Leo occupies a target cell",
+  "description": "LAN bridge stalled at 9/10 with Leo at 107 4 131. Unify placement paths, verify every block, test multiple prefabs across game modes.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "build",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T10:40:35.1490289Z",
+  "updatedAtUtc": "2026-12-31T10:44:10.3094184Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0457-complete-prefab-builds-when-leo-occupies-a-target-cell.json"
+}

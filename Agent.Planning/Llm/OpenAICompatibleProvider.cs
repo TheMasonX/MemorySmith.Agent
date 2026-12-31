@@ -56,7 +56,9 @@ public sealed class OpenAICompatibleProvider(HttpClient http, ChatOptions option
                     new OpenAIMessage { Role = "system", Content = systemPrompt },
                     new OpenAIMessage { Role = "user",   Content = userMessage  },
                 ],
-                MaxTokens  = 512,
+                MaxTokens  = options.LlmMaxResponseTokens > 0
+                    ? options.LlmMaxResponseTokens
+                    : 512,
                 Stream     = false,
             };
 

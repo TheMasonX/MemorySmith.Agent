@@ -191,7 +191,8 @@ public sealed record BlockPlacedEvent(int X, int Y, int Z, string Block, DateTim
 /// the structure. The planner retries the position on the next cycle.
 /// </summary>
 public sealed record BlockPlaceSkippedEvent(
-    int X, int Y, int Z, string Block, string ExistingBlock, DateTimeOffset Timestamp)
+    int X, int Y, int Z, string Block, string ExistingBlock, DateTimeOffset Timestamp,
+    Guid? CorrelationId = null, string? Reason = null)
     : WorldEvent(Timestamp);
 
 public sealed record WanderCompleteEvent(Position Pos, int TargetX, int TargetZ, DateTimeOffset Timestamp)

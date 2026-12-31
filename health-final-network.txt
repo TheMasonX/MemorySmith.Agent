@@ -1,0 +1,4 @@
+15. [GET] http://localhost:7916/_blazor/initializers => [200] OK
+16. [POST] http://localhost:7916/_blazor/negotiate?negotiateVersion=1 => [200] OK
+
+Note: 14 static requests not shown, run with "static" option to see them.

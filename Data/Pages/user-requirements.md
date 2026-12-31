@@ -13,3 +13,12 @@ These requirements are now treated as binding design guidance for future work:
 ## Source context
 
 This guidance was synthesized from the 2026-06-30 external audit set and the human review notes for the current architecture direction.
+
+## Live companion acceptance criteria
+
+Use the 1.16.5 LAN instance with the current Open to LAN port. Try DeepSeek first and use a local model if unavailable. Keep the base MemorySmith repository read-only.
+
+1. Finish multiple prefab blueprints in creative and survival. Verify actual block state, diagnose stalls, and resume partial structures.
+2. Gather and craft real materials in survival. Exercise entity interaction, commands, custom blueprints and free-form construction.
+3. Ground conversation in the player and relevant nearby entities. Handle varied phrasing, independent activity and cooperative play. Evaluate vision support and durable MemorySmith recall.
+4. Keep wiki tasks current with decisions and reproducible live results. Reduce duplicate logic and split large methods while preserving working behavior.

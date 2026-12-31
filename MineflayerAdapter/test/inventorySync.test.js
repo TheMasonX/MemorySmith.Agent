@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { watchInventory } from '../inventorySync.js';
+
+test('inventory changes publish once per burst and stop on disconnect', async () => {
+  const player = new EventEmitter();
+  player.inventory = new EventEmitter();
+  const snapshots = [];
+  watchInventory(player, current => snapshots.push(current), 1);
+  player.inventory.emit('updateSlot');
+  player.inventory.emit('updateSlot');
+  await delay(15);
+  assert.deepEqual(snapshots, [player]);
+  player.inventory.emit('updateSlot');
+  player.emit('end');
+  await delay(15);
+  assert.equal(snapshots.length, 1);
+  assert.equal(player.inventory.listenerCount('updateSlot'), 0);
+});

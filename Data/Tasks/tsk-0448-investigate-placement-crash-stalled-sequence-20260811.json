@@ -1,0 +1,42 @@
+﻿{
+  "id": "tsk-0448-investigate-placement-crash-stalled-sequence-20260811",
+  "key": "TSK-0448",
+  "title": "Investigate Minecraft placement crash and stalled sequence from 2026-08-11 run",
+  "description": "Review the 2026-08-11 MemorySmith.Agent logs and [BUG]-tagged chat transcript. Capture the adapter restart crash, repeated incorrect cobblestone placement, stale inventory completion loop, missing block-scan reporting, game-mode drift, and movement-side block break. Produce an evidence-backed report with file paths, timestamps, root causes, prioritized solutions, and focused regression-test recommendations. Do not modify Data/Tasks directly.",
+  "type": "Bug",
+  "status": "Done",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "SteveBot",
+  "labels": [
+    "domain:mineflayer",
+    "domain:chat",
+    "type:bug",
+    "type:investigation",
+    "sprint-incident"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-40cae96ecb3d454fb7d8ea1d936f3830",
+      "author": "anonymous",
+      "body": "Investigation complete. Evidence-backed report written to Data/Pages/Audits/incident-placement-crash-stall-20260811.md. Findings cover: adapter restart EADDRINUSE at 2026-08-11T03:24:25Z; coordinate-unverified placement and false blockPlaced contract; stale inventory/replan amplification; unexecuted QueryBlocks claims; omitted player position and game mode in the LLM prompt; movement-side digging; and the Get-MSA-Logs.ps1 PowerShell parse error at line 183. Validation: get_errors reported no errors for the report; git diff --check passed. Runtime fixes remain proposed, not implemented.",
+      "createdAtUtc": "2026-08-11T03:34:13.7356223Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-11T03:31:55.1966565Z",
+  "updatedAtUtc": "2026-08-11T03:34:13.8560359Z",
+  "completedAtUtc": "2026-08-11T03:34:13.8560359Z",
+  "revision": 3,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0448-investigate-placement-crash-stalled-sequence-20260811.json"
+}

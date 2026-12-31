@@ -1,10 +1,10 @@
-{
+﻿{
   "id": "tsk-0422-respect-llmmaxresponsetokens-across-providers",
   "key": "TSK-0422",
   "title": "Respect LlmMaxResponseTokens across all LLM providers",
-  "description": "Update Anthropic and OpenAI-compatible providers to honor `options.LlmMaxResponseTokens`, factor shared LLM provider boilerplate into a base class, and add unit tests for token-limit behavior.",
+  "description": "Update Anthropic and OpenAI-compatible providers to honor \u0060options.LlmMaxResponseTokens\u0060, factor shared LLM provider boilerplate into a base class, and add unit tests for token-limit behavior.",
   "type": "Task",
-  "status": "Ready",
+  "status": "Done",
   "priority": "High",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -33,11 +33,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-26T16:10:00Z",
-  "updatedAtUtc": "2026-07-26T16:10:00Z",
-  "completedAtUtc": null,
-  "revision": 1,
+  "updatedAtUtc": "2026-07-26T22:32:02.2221468Z",
+  "completedAtUtc": "2026-07-26T22:32:02.2221468Z",
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0422-respect-llmmaxresponsetokens-across-providers.json"
 }

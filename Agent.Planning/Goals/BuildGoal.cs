@@ -88,7 +88,10 @@ public sealed class BuildGoal : IBuildGoal
 
     /// <inheritdoc/>
     public bool IsComplete(WorldState state) =>
-        state.Facts.TryGetValue($"goal:Build:{Blueprint.Id}:complete", out var v) && IsTruthy(v);
+        (state.Facts.TryGetValue($"goal:Build:{Blueprint.Id}:complete", out var v) && IsTruthy(v))
+        || (Blocks.Count > 0 && Enumerable.Range(0, Blocks.Count).All(index =>
+            state.Facts.TryGetValue(BuildFactKeys.BlockStatus(Blueprint.Name, index), out var status)
+            && status?.ToString() == BuildFactKeys.BlockStatusPlaced));
 
     /// <inheritdoc/>
     public bool HasFailed(WorldState state) =>

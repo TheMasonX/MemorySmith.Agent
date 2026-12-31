@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0442-secure-adapter-websocket-command-boundary",
+  "key": "TSK-0442",
+  "title": "Make adapter command WebSocket authentication and binding fail closed",
+  "description": "P1 security finding from Sprint 61 audit. MineflayerAdapter/index.js starts a WebSocketServer on the configured port, treats every connection as authenticated when WS_TOKEN is absent, and accepts high-impact movement, mining, placement, crafting, smelting, chat, creative, and query commands. MinecraftAdapterConfig.AdapterSecret defaults to null and the bind/exposure contract is not explicit.\n\nAcceptance criteria:\n- Production startup fails closed when the adapter secret is absent unless an explicit local-development mode is enabled.\n- Local-development mode binds only to loopback; production binding is explicit and constrained.\n- Missing, invalid, and replayed handshakes are rejected before commands/events are accepted; reconnects authenticate again.\n- Tests cover valid/invalid/missing tokens, pre-auth commands, second connections, and event suppression before authentication.\n- Deployment documentation states adapter port reachability assumptions.\n- Classify as conditional P0 only if deployment evidence shows untrusted network exposure without compensating controls.\n\nTSK-0264 is partial handshake hardening, not mandatory authentication. TSK-0408/TSK-0386 own queue bounds and rate limiting separately. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-011.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "SteveBot",
+  "labels": [
+    "sprint-61",
+    "domain:mineflayer",
+    "type:security"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-09T03:07:55.7402647Z",
+  "updatedAtUtc": "2026-08-09T03:07:55.7402647Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

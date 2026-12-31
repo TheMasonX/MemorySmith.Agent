@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0441-require-in-chat-progress-footer-in-stevebot-responses",
+  "key": "TSK-0441",
+  "title": "Require in-chat progress footer in SteveBot responses",
+  "description": "Update .github/agents/stevebot.agent.md so every substantive response ends with the exact three-field progress footer format requested by the user, explicitly keeping it in chat and never persisting it to repository files. Acceptance criteria: footer contract is present, examples are preserved or represented, and the agent file remains valid customization markdown/frontmatter.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "Low",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "SteveBot",
+  "labels": [
+    "domain:agent-customization",
+    "type:refactor"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-09T03:07:55.1823581Z",
+  "updatedAtUtc": "2026-08-09T03:08:17.8586475Z",
+  "completedAtUtc": "2026-08-09T03:08:17.8586475Z",
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0441-require-in-chat-progress-footer-in-stevebot-responses.json"
+}

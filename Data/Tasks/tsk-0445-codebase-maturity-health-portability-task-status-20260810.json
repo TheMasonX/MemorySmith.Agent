@@ -1,0 +1,40 @@
+﻿{
+  "id": "tsk-0445-codebase-maturity-health-portability-task-status-20260810",
+  "key": "TSK-0445",
+  "title": "Codebase maturity, health, portability, and task completion status update",
+  "description": "Produce an evidence-based MemorySmith.Agent audit report covering codebase maturity, runtime health, portability, test/CI readiness, architecture, documentation, and task completion status with percentage ranges and prioritized follow-up actions. Publish the report under Data/Pages/Audits and link it to the current roadmap/task evidence.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "SteveBot",
+  "labels": [
+    "sprint-61",
+    "domain:quality",
+    "type:audit"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-1c4f378a825a4db0afc6adab5cf5c74b",
+      "author": "anonymous",
+      "body": "Published audit report: Data/Pages/Audits/codebase-maturity-health-portability-task-status-20260810.md. Evidence: dotnet build MemorySmith.Agent.slnx Debug/no-restore passed; Agent NUnit test run 828/828 passed, 0 failed, 0 skipped; npm run lint passed with 0 errors and 5 warnings; Scripts/Test-TaskRecords.ps1 passed for 439 records; final report structure/stale-claim validation passed. Four peer-review seats reviewed architecture, runtime, security, and completeness/QA; corrections were applied to worker count, reconnect wording, source-only inventory, control routes, and CI gate limitations.",
+      "createdAtUtc": "2026-08-11T02:42:23.6289862Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-11T02:30:01.8191993Z",
+  "updatedAtUtc": "2026-08-11T02:42:23.6289862Z",
+  "completedAtUtc": "2026-08-11T02:42:23.2666603Z",
+  "revision": 3,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0445-codebase-maturity-health-portability-task-status-20260810.json"
+}

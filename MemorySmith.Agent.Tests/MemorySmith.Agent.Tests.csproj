@@ -36,6 +36,7 @@
     <ProjectReference Include="../Agent.Construction/Agent.Construction.csproj" />
     <ProjectReference Include="../Agent.Planning/Agent.Planning.csproj" />
     <ProjectReference Include="../Agent.Tools/Agent.Tools.csproj" />
+    <ProjectReference Include="../Agent.World.Minecraft/Agent.World.Minecraft.csproj" />
     <ProjectReference Include="../WebUI.Blazor/WebUI.Blazor.csproj" />
   </ItemGroup>
 

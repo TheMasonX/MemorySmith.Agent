@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0454-validate-leo-on-dynamic-minecraft-lan-ports-and-repair-startup",
+  "key": "TSK-0454",
+  "title": "Validate Leo on dynamic Minecraft LAN ports and repair startup",
+  "description": "Exercise 1.16.5, DeepSeek chat, wiki and adapter. Replace stale launcher defaults with configurable LAN startup.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "minecraft",
+    "integration"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T10:28:01.1045049Z",
+  "updatedAtUtc": "2026-12-31T10:33:27.9767514Z",
+  "completedAtUtc": "2026-12-31T10:33:27.9767514Z",
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0454-validate-leo-on-dynamic-minecraft-lan-ports-and-repair-startup.json"
+}

@@ -1,8 +1,8 @@
-{
+﻿{
   "id": "tsk-0417-cache-tool-inputschema-parse",
   "key": "TSK-0417",
   "title": "Cache tool InputSchema parsing to eliminate repeated JsonDocument.Parse",
-  "description": "Convert per-tool `InputSchema` properties to cached parsed JsonElement instances or introduce a ToolBase that parses and caches the schema once, then validate via lightweight profiling to confirm reduced allocations.",
+  "description": "Convert per-tool \u0060InputSchema\u0060 properties to cached parsed JsonElement instances or a ToolBase that parses once. Establish a baseline of uncached versus cached schema calls, allocations, and dispatch call counts; verify ownership/lifetime behavior and add focused tests. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-009.",
   "type": "Task",
   "status": "Ready",
   "priority": "Medium",
@@ -33,11 +33,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-26T16:05:00Z",
-  "updatedAtUtc": "2026-07-26T16:05:00Z",
+  "updatedAtUtc": "2026-08-09T03:07:11.4935703Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0417-cache-tool-inputschema-parse.json"
 }

@@ -8,8 +8,7 @@
  * Previously each handler created bare `new Movements(bot)` with default settings.
  * The factory ensures all pathfinding uses the same tuned defaults:
  *   - canOpenDoors = true  — navigate through open doors and fence gates
- *   - All other defaults from mineflayer-pathfinder's Movements class remain
- *     as-is unless explicitly overridden.
+ *   - canDig = false  — ordinary movement never modifies terrain
  *
  * Uses a lazy singleton — the first call constructs and caches one Movements
  * instance. Subsequent calls return the cached instance. The pathfinder calls
@@ -43,6 +42,7 @@ export function createMovements(bot) {
     // can be unreliable on non-Paper servers). We enable it because the bot
     // frequently needs to navigate through door openings in built structures.
     m.canOpenDoors = true;
+    m.canDig = false;
 
     _instance = m;
   }

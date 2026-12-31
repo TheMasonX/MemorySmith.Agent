@@ -2,7 +2,7 @@
   "id": "tsk-0366-fix-playercollect-fallback-chain-always-returns-unknown",
   "key": "TSK-0366",
   "title": "Fix playerCollect fallback chain (always returns \u0027unknown\u0027)",
-  "description": "P1 finding from 2026-07-11 audit (MSA-MF-006, council-verified as worse than reported): playerCollect handler uses entity?.metadata?.name but Mineflayer metadata is an array of MetadataPropertyValue objects, so .name on an array always returns undefined. Item names ALWAYS resolve to \u0027unknown\u0027. Replace with version-safe fallback documented in AGENTS.md. Source: Data/Pages/Audits/codebase-audit-20260711-10agent-swarm-5chair-council.md (P1-005)",
+  "description": "P1 finding: \u0060MineflayerAdapter/index.js\u0060 playerCollect reads \u0060entity?.metadata?.name\u0060, but supported Mineflayer metadata can be array-shaped, so item names resolve to \u0060unknown\u0060. Replace it with the version-safe metadata-array/entity-name fallback documented in AGENTS.md.\n\nSprint 61 acceptance criteria: add fixtures for array-shaped metadata, direct entity-name fallback, unknown entities, and namespaced Minecraft IDs; verify another player\u0027s collection is ignored and the bot\u0027s collection produces a concrete item identity. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-004.",
   "type": "Task",
   "status": "Backlog",
   "priority": "High",
@@ -23,11 +23,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-11T05:19:38.7546572Z",
-  "updatedAtUtc": "2026-07-11T05:19:38.7546572Z",
+  "updatedAtUtc": "2026-08-09T03:07:09.3305488Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0366-fix-playercollect-fallback-chain-always-returns-unknown.json"
 }

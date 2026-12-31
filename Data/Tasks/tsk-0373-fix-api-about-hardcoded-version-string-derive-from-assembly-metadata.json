@@ -2,7 +2,7 @@
   "id": "tsk-0373-fix-api-about-hardcoded-version-string-derive-from-assembly-metadata",
   "key": "TSK-0373",
   "title": "Fix /api/about hardcoded version string \u2014 derive from assembly metadata",
-  "description": "The /api/about REST endpoint (Program.cs ~578) hardcodes Version = \u00220.55.0\u0022 and Phase = \u0022Sprint 55\u0022. The startup log correctly derives version from FileVersionInfo (Wave A fix), but the API endpoint was missed. Source: codebase-audit-20260711-10agent-swarm-5chair-council-post-wave-c.md (P3-004). Replace hardcoded string with AssemblyInformationalVersion-based derivation, update index.html badge to read from API.",
+  "description": "Fix \u0060/api/about\u0060 metadata drift. Derive version from the same assembly/product metadata used at startup, derive or centrally source the current phase instead of hardcoding Sprint 55, and add production-host integration coverage for the response. Update dashboard consumers if they currently display a separate hardcoded badge.\n\nSprint 61 evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-008.",
   "type": "Task",
   "status": "Backlog",
   "priority": "High",
@@ -23,11 +23,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-11T06:23:43.7896364Z",
-  "updatedAtUtc": "2026-07-11T06:23:43.7896364Z",
+  "updatedAtUtc": "2026-08-09T03:07:11.3367Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0373-fix-api-about-hardcoded-version-string-derive-from-assembly-metadata.json"
 }

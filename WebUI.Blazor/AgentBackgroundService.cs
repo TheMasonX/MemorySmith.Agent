@@ -960,7 +960,10 @@ public sealed class AgentBackgroundService(
                     // TSK-0125: write per-block "skipped" status via the first matching context.
                     // Sprint 54 (TSK-0218): also store skip reason as world fact.
                     MarkSkippedBlock(skipReason);
-                    CompleteCorrelatedActionByTool("place");
+                    if (bps.CorrelationId is { } skipCorrelation)
+                        CompleteCorrelatedActionById(skipCorrelation);
+                    else
+                        CompleteCorrelatedActionByTool("place");
                     break;
 
                 case WanderCompleteEvent:
@@ -1043,6 +1046,19 @@ public sealed class AgentBackgroundService(
                         bqe.Blocks.Count, bqe.From.X, bqe.From.Y, bqe.From.Z,
                         bqe.To.X, bqe.To.Y, bqe.To.Z);
                     CompleteCorrelatedActionByTool(ActionProtocol.QueryBlocks);
+                    if (_pendingBlockReply is { } reply && bqe.From == reply.Target && bqe.To == reply.Target)
+                    {
+                        _pendingBlockReply = null;
+                        if (_timeProvider.UtcNow <= reply.Deadline)
+                        {
+                            var pos = reply.Target;
+                            var location = $"({pos.X}, {pos.Y}, {pos.Z})";
+                            var message = bqe.Blocks.FirstOrDefault() is { } block
+                                ? $"The block at {location} is {block.Name}."
+                                : $"I couldn't observe the block at {location}.";
+                            _queue.Enqueue(ActionFactory.Create("Chat", ("message", message)));
+                        }
+                    }
                     break;
 
                 case EntitiesQueriedEvent eqe:
@@ -1304,6 +1320,8 @@ public sealed class AgentBackgroundService(
 
     // Sprint 39 P1-C: HandleChatEventAsync now consumes IntentDraft? (was ChatInterpretation).
     // null = not addressed. Intent is a string field; goal creation routes through IntentManager.
+    private (Position Target, DateTimeOffset Deadline)? _pendingBlockReply;
+
     private async Task HandleChatEventAsync(WorldEvent worldEvent, CancellationToken ct)
     {
         if (chatInterpreter is null) return;
@@ -1355,6 +1373,64 @@ public sealed class AgentBackgroundService(
         var pendingResponse = !string.IsNullOrEmpty(intent.Response)
             ? intent.Response : null;
 
+        if (Agent.Memory.SessionFacts.TryParse(chat.Message, botName, out var key, out var value))
+        {
+            intent = intent with { Intent = "remember", NextSteps = null };
+            pendingResponse = "I couldn't save that to the wiki.";
+            if (_memoryGateway is not null)
+            {
+                try
+                {
+                    await Agent.Memory.SessionFacts.SaveAsync(_memoryGateway, key, value, ct);
+                    pendingResponse = $"Saved to the wiki: {key} is {value}.";
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "[memory] failed to store fact");
+                }
+            }
+        }
+        else if (intent.Intent.Equals("remember", StringComparison.OrdinalIgnoreCase))
+            pendingResponse = $"Try: {botName}, remember that camp is near the river.";
+
+        // A query mentioned in nextSteps is a request for an observation, not an
+        // observation result. Dispatch it before replying and avoid repeating an
+        // unverified environmental claim from the LLM response.
+        var directQuery = System.Text.RegularExpressions.Regex.Match(chat.Message,
+            @"(?i)\bwhat(?:'s| is| block is| block) (?:at|located at) +(-?\d{1,8})[, ]+(-?\d{1,5})[, ]+(-?\d{1,8})\b");
+        var queryStep = intent.NextSteps?.FirstOrDefault(step =>
+            step.Contains("queryblocks", StringComparison.OrdinalIgnoreCase) ||
+            step.Contains("query blocks", StringComparison.OrdinalIgnoreCase));
+        if (directQuery.Success && intent.Intent != "remember")
+            queryStep = directQuery.Value;
+        if (queryStep is not null)
+        {
+            var queryCoordinates = System.Text.RegularExpressions.Regex.Match(
+                queryStep, @"(?<x>-?\d+)\s*[,) ]\s*(?<y>-?\d+)\s*[,) ]\s*(?<z>-?\d+)");
+            var queryPosition = queryCoordinates.Success
+                ? new Position(
+                    int.Parse(queryCoordinates.Groups["x"].Value),
+                    int.Parse(queryCoordinates.Groups["y"].Value),
+                    int.Parse(queryCoordinates.Groups["z"].Value))
+                : _worldState.Position;
+            _pendingBlockReply = (queryPosition, _timeProvider.UtcNow.AddSeconds(15));
+            _queue.Enqueue(new ActionData
+            {
+                Tool = ActionProtocol.QueryBlocks,
+                Arguments =
+                {
+                    ["x"] = queryPosition.X,
+                    ["y"] = queryPosition.Y,
+                    ["z"] = queryPosition.Z,
+                }
+            });
+            pendingResponse = "I will check that location and report what I find.";
+            logger.LogInformation(
+                "[query] dispatched QueryBlocks from chat nextSteps at ({X},{Y},{Z})",
+                queryPosition.X, queryPosition.Y, queryPosition.Z);
+        }
+
         chatInterpreter.RecordBotSpoke();
 
         // Sprint 52: record the bot's response in chat history so the LLM
@@ -1369,21 +1445,6 @@ public sealed class AgentBackgroundService(
                 break;
 
             case "remember":
-                // Sprint 54 (TSK-0203): persist a fact to MemorySmith wiki.
-                // Item = key, Response already contains the confirmation message.
-                // The LLM sets item=key and response="I'll remember X is Y."
-                if (intent.Item is not null && pendingResponse is not null)
-                {
-                    // Extract the value from the chat message (after "is")
-                    var rememberMsg = chat.Message;
-                    var isIdx = rememberMsg.LastIndexOf(" is ", StringComparison.OrdinalIgnoreCase);
-                    var factValue = isIdx >= 0
-                        ? rememberMsg[(isIdx + 4)..].Trim().TrimEnd('.', '!', '?')
-                        : "(stored)";
-                    _ = RememberFactAsync(intent.Item, factValue, chat.PlayerPos);
-                }
-                if (pendingResponse is not null)
-                    logger.LogInformation("[chat] bot: {Response}", pendingResponse);
                 break;
 
             case "command":
@@ -2072,7 +2133,8 @@ public sealed class AgentBackgroundService(
 
                 try
                 {
-                    var plan = await planner.PlanAsync(_currentGoal, _worldState, ct);
+                    var planningGoal = CreatePlanningGoal(_currentGoal, _worldState);
+                    var plan = await planner.PlanAsync(planningGoal, _worldState, ct);
 
                     // Sprint 52 diagnostic: raw action dump to trace MoveTo source (TSK-0121).
                     // DecomposeBuild creative path claims no MoveTo, but plan summary shows one.
@@ -2571,6 +2633,29 @@ public sealed class AgentBackgroundService(
         }
     }
 
+    private static IGoal CreatePlanningGoal(IGoal goal, WorldState state)
+    {
+        if (goal is IItemSpecGoal itemGoal)
+        {
+            var currentCount = itemGoal.Spec.RequiresSmelting
+                ? state.Inventory.GetValueOrDefault(itemGoal.Spec.ItemId)
+                : itemGoal.Spec.SourceBlocks.Sum(block =>
+                    state.Inventory.GetValueOrDefault(block.Contains(':')
+                        ? block[(block.IndexOf(':') + 1)..]
+                        : block));
+            var remainingCount = Math.Max(0, itemGoal.TargetCount - currentCount);
+            return new GenericGatherGoal(itemGoal.Spec, remainingCount);
+        }
+
+        if (goal is CraftItemGoal craftGoal)
+        {
+            var currentCount = state.Inventory.GetValueOrDefault(craftGoal.ItemId);
+            return new CraftItemGoal(craftGoal.ItemId, Math.Max(0, craftGoal.Count - currentCount));
+        }
+
+        return goal;
+    }
+
 
     // ── Sprint 25 P0-D: Action correlation helpers ────────────────────────────
 
@@ -2780,7 +2865,10 @@ public sealed class AgentBackgroundService(
     /// </summary>
     private int MaxConcurrentForTool(string toolName) => toolName switch
     {
-        "place" => _maxConcurrentPlaceBlock,
+        // Placement is a physical action whose result must be verified before
+        // another placement is dispatched; batching creates duplicate geometry
+        // when the adapter or world update is delayed.
+        "place" => 1,
         _ => 1,
     };
 
@@ -3183,102 +3271,22 @@ public sealed class AgentBackgroundService(
             || name.StartsWith("Wander", StringComparison.OrdinalIgnoreCase);
     }
 
-    // ── Emergency stop ────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Dispatches an emergency stop signal to the world adapter, aborting any in-progress
-    /// Node.js action (mine loop, pathfinding, findFlatArea scan).
-    ///
-    /// Fire-and-forget: does not await a response. The C# queue is already cleared by the
-    /// caller (SetGoal / CancelGoal / TryCompleteCurrentGoalFromWorldUpdate). This signal
-    /// ensures the Node.js side also stops promptly rather than completing the in-flight action.
-    ///
-    /// The "stop" action is handled in index.js before entering cmdQueue (bypasses the command
-    /// queue), so it takes effect immediately regardless of pending commands.
-    ///
-    /// Sprint 18: resolves "leo stop" not stopping Node.js and goal completion not aborting
-    /// in-progress mine loops.
-    ///
-    /// Sprint 54 (TSK-0203): memory methods for cross-session fact persistence follow.
-    /// </summary>
-
-    // ── Cross-session memory (TSK-0203) ───────────────────────────────────────
-
-    /// <summary>Page slug prefix for agent fact pages in the MemorySmith wiki.</summary>
-    private const string AgentFactsPrefix = "agent-facts/";
-
-    /// <summary>Maximum number of recent facts to load on startup.</summary>
-    private const int MaxSessionFacts = 20;
-
-    /// <summary>
-    /// Loads previously stored agent facts from the MemorySmith wiki and injects
-    /// them into the chat history so the LLM has context across sessions.
-    /// </summary>
     private async Task LoadSessionFactsAsync(CancellationToken ct)
     {
         try
         {
-            var results = await _memoryGateway!.SearchAsync(
-                $"slug:{AgentFactsPrefix}", ct);
-            if (results.Count == 0)
-            {
-                logger.LogDebug("[memory] no session facts found on startup");
-                return;
-            }
-
-            var facts = new List<string>();
-            foreach (var r in results.Take(MaxSessionFacts))
-            {
-                var content = await _memoryGateway.GetPageAsync(r.PageId, ct);
-                if (content is not null)
-                    facts.Add(content);
-            }
-
-            if (facts.Count > 0)
-            {
-                var summary = string.Join("\n", facts);
-                _chatHistory?.Record("System",
-                    $"[Recall from previous sessions]\n{summary}");
-                logger.LogInformation(
-                    "[memory] loaded {Count} session facts into chat context", facts.Count);
-            }
+            var facts = await Agent.Memory.SessionFacts.LoadAsync(_memoryGateway!, ct);
+            foreach (var fact in facts)
+                _chatHistory?.Record("Player memory", fact);
+            logger.LogInformation("[memory] loaded {Count} session facts into chat context", facts.Count);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            // shutdown — don't log as error
-        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            logger.LogWarning(ex,
-                "[memory] failed to load session facts: {Message}", ex.Message);
+            logger.LogWarning(ex, "[memory] failed to load session facts");
         }
     }
 
-    /// <summary>
-    /// Persists a fact to the MemorySmith wiki for cross-session recall.
-    /// Format: page slug = agent-facts/{key}, content = markdown with key/value/timestamp.
-    /// </summary>
-    private async Task RememberFactAsync(string key, string value, Position? pos = null)
-    {
-        if (_memoryGateway is null) return;
-
-        try
-        {
-            var slug = $"{AgentFactsPrefix}{key.ToLowerInvariant().Replace(' ', '-')}";
-            var content = $"# {key}\n\n**Value:** {value}\n\n" +
-                (pos is not null ? $"- **Position:** ({pos.X}, {pos.Y}, {pos.Z})\n" : "") +
-                $"- **Timestamp:** {_timeProvider.UtcNow:O}";
-            await _memoryGateway.CreatePageAsync(slug, content, "markdown");
-            logger.LogInformation("[memory] stored fact '{Key}' = '{Value}'", key, value);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex,
-                "[memory] failed to store fact '{Key}': {Message}", key, ex.Message);
-        }
-    }
-
-    /// <summary>
     /// <summary>
     /// Sprint 18: resolves "leo stop" not stopping Node.js and goal completion not aborting
     /// in-progress mine loops.

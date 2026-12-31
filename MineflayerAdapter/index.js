@@ -27,6 +27,7 @@
  *     events. Enables C#-side end-to-end action lifecycle tracking.
  */
 
+import { watchInventory } from './inventorySync.js';
 import mineflayer from 'mineflayer';
 import mflPathfinder from 'mineflayer-pathfinder';
 const { pathfinder, Movements, goals: pfGoals } = mflPathfinder;
@@ -35,15 +36,14 @@ import { emitGameModeEvent, normalizeGameMode } from './gameModeState.js';
 import { toVec3 } from './vec3.js';
 // Sprint 52 modularization (TSK-0166): extracted to separate modules.
 import * as C from './config.js';
-// logger.js was renamed to logger.cjs (TSK-0391) to fix the cross-format
-// import error when creativeProvider.cjs requires it. Use createRequire
-// (already available below) for the CommonJS import.
-const { logStructured } = require('./logger.cjs');
-import { createMovements } from './movements.js';
-
-// ESM shim: re-enable require() for reading package.json versions at runtime.
+// ESM shim: re-enable require() for CommonJS modules and package metadata.
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
+// logger.js was renamed to logger.cjs (TSK-0391) to fix the cross-format
+// import error when creativeProvider.cjs requires it. Use createRequire
+// for the CommonJS import.
+const { logStructured } = require('./logger.cjs');
+import { createMovements } from './movements.js';
 
 // ── Environment / connection ──────────────────────────────────────────────────
 
@@ -53,6 +53,8 @@ const MC_PORT  = parseInt(process.env.MC_PORT   ?? '25565', 10);
 const MC_USER  = process.env.MC_USERNAME ?? 'Leo';
 const MC_VER   = process.env.MC_VERSION;
 const WS_TOKEN = process.env.WS_TOKEN ?? null;
+const PLACEMENT_VERIFY_ATTEMPTS = 3;
+const PLACEMENT_VERIFY_DELAY_MS = 100;
 
 // ── Tunable constants ─────────────────────────────────────────────────────────
 // Sprint 52 modularization: all constants live in ./config.js.
@@ -143,6 +145,17 @@ function sendEvent(event, data = {}) {
       readyState: agentSocket?.readyState,
     });
   }
+}
+
+async function verifyPlacement(targetPos, material) {
+  for (let attempt = 0; attempt < PLACEMENT_VERIFY_ATTEMPTS; attempt++) {
+    const observed = bot.blockAt(targetPos);
+    if (observed?.name === material) return observed;
+    if (attempt < PLACEMENT_VERIFY_ATTEMPTS - 1) {
+      await new Promise(resolve => setTimeout(resolve, PLACEMENT_VERIFY_DELAY_MS));
+    }
+  }
+  return bot.blockAt(targetPos);
 }
 
 // ── Sequential command queue ─────────────────────────────────────────────────
@@ -350,6 +363,9 @@ function registerBotEventHandlers() {
     // requests, causing the agent to report "Inventory is empty" on startup
     // even when the bot has items from creative mode or prior sessions.
     sendBotStatus();
+    watchInventory(bot, player => {
+      if (player === bot && player.entity) sendBotStatus();
+    });
   });
 
   bot.on('health', () => sendEvent('health', { hp: bot.health, food: bot.food }));
@@ -1447,6 +1463,18 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           x, y, z, material: shortMat, lastRefError,
         });
         sendEvent('blockPlaceSkipped', { x, y, z, block: shortMat, correlationId, reason: 'noReference' });
+        break;
+      }
+      const verifiedBlock = await verifyPlacement(targetPos, shortMat);
+      if (verifiedBlock?.name !== shortMat) {
+        const observedBlock = verifiedBlock?.name ?? 'air';
+        logStructured('error', 'place', 'verification mismatch', {
+          target: { x, y, z }, material: shortMat, observedBlock, correlationId,
+        });
+        sendEvent('blockPlaceSkipped', {
+          x, y, z, block: shortMat, existingBlock: observedBlock,
+          correlationId, reason: 'placementMismatch',
+        });
         break;
       }
       sendEvent('blockPlaced', { x, y, z, block: shortMat, correlationId });

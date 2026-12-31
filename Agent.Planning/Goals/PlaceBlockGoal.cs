@@ -4,7 +4,7 @@ using Agent.Core;
 using System.Threading;
 
 /// <summary>
-/// Places one or more blocks at the bot's current facing position.
+/// Places one or more blocks at authoritative world coordinates.
 /// Created when the LLM returns intent="place" — distinct from "build" which
 /// requires a blueprint and handles full structure construction.
 ///
@@ -50,13 +50,13 @@ public sealed class PlaceBlockGoal : IGoal
     /// <summary>Number of blocks to place.</summary>
     public int Count => _count;
 
-    /// <summary>Target X coordinate, or null to place at bot position.</summary>
+    /// <summary>Target X coordinate, or null when the caller did not specify one.</summary>
     public int? X => _x;
 
-    /// <summary>Target Y coordinate, or null to place at bot position.</summary>
+    /// <summary>Target Y coordinate, or null when the caller did not specify one.</summary>
     public int? Y => _y;
 
-    /// <summary>Target Z coordinate, or null to place at bot position.</summary>
+    /// <summary>Target Z coordinate, or null when the caller did not specify one.</summary>
     public int? Z => _z;
 
     /// <summary>

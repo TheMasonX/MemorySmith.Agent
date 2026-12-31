@@ -1,4 +1,7 @@
 using Agent.Core;
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agent.Memory;
 
@@ -25,8 +28,11 @@ namespace Agent.Memory;
 public sealed class LocalKnowledgeResolver(
     IItemRegistry registry,
     IMemoryGateway memory,
-    Func<WorldState?>? worldStateAccessor = null) : IKnowledgeResolver
+    Func<WorldState?>? worldStateAccessor = null,
+    ILogger<LocalKnowledgeResolver>? logger = null) : IKnowledgeResolver
 {
+    private readonly ILogger<LocalKnowledgeResolver> _logger =
+        logger ?? NullLogger<LocalKnowledgeResolver>.Instance;
     // Confidence scores assigned per source (conservatively tuned for Phase 7-B stub).
     private const float RegistryExactMatchConfidence = 0.95f;
     private const float GatewaySearchBaseConfidence  = 0.60f;
@@ -65,7 +71,21 @@ public sealed class LocalKnowledgeResolver(
         //    (e.g., "iron ore" performs better than "iron_ore" in embedding-based search).
         if (candidates.Count < query.TopN)
         {
-            var searchResults = await memory.SearchAsync(query.Query, ct);
+            IReadOnlyList<SearchResult> searchResults;
+            try
+            {
+                searchResults = await memory.SearchAsync(query.Query, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException)
+            {
+                _logger.LogWarning(ex, "Knowledge search failed for '{Query}'; using local sources.", query.Query);
+                searchResults = [];
+            }
+
             foreach (var result in searchResults)
             {
                 if (candidates.Count >= query.TopN) break;

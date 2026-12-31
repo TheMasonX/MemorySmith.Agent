@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0443-make-agent-stop-control-truthful",
+  "key": "TSK-0443",
+  "title": "Make agent stop control truthful and observe adapter delivery",
+  "description": "P1 control-plane finding from Sprint 61 audit. POST /api/agent/stop is a static success-only placeholder, while the real DELETE /api/agent/goal path mutates local cancellation state but fire-and-forgets SendEmergencyStop. The endpoint must distinguish local cancellation from adapter delivery and acknowledgement.\n\nAcceptance criteria:\n- Remove or implement placeholder /api/agent/connect and /api/agent/stop routes, documenting the supported operator route.\n- Observe asynchronous adapter-send failures and log them at warning/error level.\n- Stop responses distinguish local cancellation, adapter delivery, adapter acknowledgement, and failure.\n- Fake-adapter tests prove successful delivery and failed delivery are never reported as unconditional success.\n- No unobserved task rejection remains in the stop path.\n\nTSK-0119 covers ActionQueue.ClearAndEnqueueAsync queue mutation only and is not completion evidence for this task. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-003 and AUD-61-012.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "SteveBot",
+  "labels": [
+    "sprint-61",
+    "domain:runtime",
+    "type:security"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-09T03:07:55.8517073Z",
+  "updatedAtUtc": "2026-08-09T03:07:55.8517073Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

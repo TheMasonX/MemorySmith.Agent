@@ -47,10 +47,24 @@ public sealed class HtnPlannerBuildTests
     [Test]
     public async Task PlanAsync_BuildGoal_ProducesSixPlaceBlockActions()
     {
-        // Block (0,0,0) overlaps with default bot position (0,0,0) in an empty
-        // WorldState — the TSK-0123 self-skip filters it. Expected: 5.
         var plan = await MakePlan(SmallFloor, new WorldState());
-        Assert.That(CountTool(plan, "place"), Is.EqualTo(5));
+        Assert.That(CountTool(plan, "place"), Is.EqualTo(6));
+    }
+
+    [Test]
+    public void BuildRequiresEveryConfirmedCell()
+    {
+        var bp = MakeBlueprintWithMaterials();
+        var goal = new BuildGoal(bp, SmallFloor);
+        var state = new WorldState();
+        for (var i = 0; i < SmallFloor.Count; i++)
+        {
+            Assert.That(goal.IsComplete(state), Is.False);
+            state.Facts[BuildFactKeys.BlockStatus(bp.Name, i)] = BuildFactKeys.BlockStatusPlaced;
+        }
+        Assert.That(goal.IsComplete(state), Is.True);
+        state.Facts[BuildFactKeys.BlockStatus(bp.Name, 0)] = BuildFactKeys.BlockStatusSkipped;
+        Assert.That(goal.IsComplete(state), Is.False);
     }
 
     [Test]

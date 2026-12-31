@@ -408,7 +408,9 @@ public sealed class WebSocketBridge(string uri,
                     X: GetInt(root, "x"), Y: GetInt(root, "y"), Z: GetInt(root, "z"),
                     Block: GetString(root, "block") ?? "?",
                     ExistingBlock: GetString(root, "existingBlock") ?? "?",
-                    Timestamp: now),
+                    Timestamp: now,
+                    CorrelationId: TryGetGuid(root, "correlationId"),
+                    Reason: GetString(root, "reason")),
 
                 "wanderComplete" => new WanderCompleteEvent(
                     Pos: new Position(GetInt(root, "x"), GetInt(root, "y"), GetInt(root, "z")),

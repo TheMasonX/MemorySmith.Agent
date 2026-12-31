@@ -1,0 +1,14 @@
+// Coalesce bursts of slot changes from pickups, crafting and server commands.
+export function watchInventory(player, publish, delayMs = 100) {
+  const inventory = player.inventory;
+  let refresh;
+  const changed = () => {
+    clearTimeout(refresh);
+    refresh = setTimeout(() => publish(player), delayMs);
+  };
+  inventory.on('updateSlot', changed);
+  player.once('end', () => {
+    clearTimeout(refresh);
+    inventory.removeListener('updateSlot', changed);
+  });
+}

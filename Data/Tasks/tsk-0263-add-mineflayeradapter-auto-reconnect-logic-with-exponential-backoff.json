@@ -18,14 +18,21 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-c1ffdc27c89c44f7915bdcd6a33c9c41",
+      "author": "anonymous",
+      "body": "Sprint 61 reconciliation: reconnect support exists in current source, but connectBot still resets _reconnectAttempts before every attempt. TSK-0339 owns the remaining P1 backoff defect; this Done task is not proof that the documented delay curve is functioning. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-005.",
+      "createdAtUtc": "2026-08-09T03:08:25.1796844Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-06-30T02:34:26.442085Z",
-  "updatedAtUtc": "2026-06-30T02:59:47.2902083Z",
+  "updatedAtUtc": "2026-08-09T03:08:25.1796844Z",
   "completedAtUtc": "2026-06-30T02:59:47.2902083Z",
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

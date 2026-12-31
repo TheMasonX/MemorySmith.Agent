@@ -18,14 +18,21 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-689550b1733b4c9bb2e5b234990d3311",
+      "author": "anonymous",
+      "body": "Sprint 61 reconciliation: current source confirms the event-broadcast/authentication ordering fix and second-connection guard are present. This remains partial credit only; it does not make WS_TOKEN mandatory or establish explicit loopback/production binding. See TSK-0442 and Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-011.",
+      "createdAtUtc": "2026-08-09T03:08:24.5791978Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-06-30T02:34:26.4784201Z",
-  "updatedAtUtc": "2026-06-30T03:01:28.5729184Z",
+  "updatedAtUtc": "2026-08-09T03:08:24.5791978Z",
   "completedAtUtc": "2026-06-30T03:01:28.5729184Z",
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

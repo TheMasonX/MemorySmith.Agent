@@ -43,7 +43,9 @@ public sealed class AnthropicProvider(HttpClient http, ChatOptions options,
             var request = new AnthropicRequest
             {
                 Model     = options.LlmModel,
-                MaxTokens = 512,
+                MaxTokens = options.LlmMaxResponseTokens > 0
+                    ? options.LlmMaxResponseTokens
+                    : 512,
                 System    = systemPrompt,
                 Messages  = [new AnthropicMessage { Role = "user", Content = userMessage }],
             };

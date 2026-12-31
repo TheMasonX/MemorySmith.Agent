@@ -65,6 +65,8 @@ param(
   [string]$Configuration = "Release",
   [string]$ServiceName = "MemorySmith - Agent Wiki",
   [string]$ServiceDisplayName = "MemorySmith - Agent Wiki",
+  [string]$InstanceName = "MemorySmith.Agent Wiki",
+  [string]$ShortLabel = "Agent Wiki",
   [switch]$NoBuild,
   [switch]$Force
 )
@@ -230,6 +232,8 @@ Write-Host "Installing Windows service '$ServiceName' on port $chosenPort..."
   --memory-directory $memoryDir `
   --port $chosenPort `
   -- `
+  --MemorySmith:InstanceName $InstanceName `
+  --MemorySmith:Branding:ShortLabel $ShortLabel `
   --MemorySmith:DataProtectionKeysPath $keysPath `
   --MemorySmith:AllowedFileRoots:0 $repoRoot `
   --MemorySmith:AllowedFileRoots:1 $pagesPath `

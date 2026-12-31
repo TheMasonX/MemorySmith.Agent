@@ -177,6 +177,14 @@ This sprint focuses on architectural stability — removing deprecated/legacy fa
 | F | **Durable Memory Writer** | TSK-0152/0153 (policy-based world KB writer for goals/landmarks/failures) |
 | G | **Audit Synthesis Remediation** | TSK-0412 (workflow ownership), TSK-0413 (lifecycle health contracts), TSK-0414 (planner preconditions/failure propagation), TSK-0415 (boundary-failure contracts) |
 
+#### Sprint 61 Internal Audit Closure (2026-08-08)
+
+Research-only audit and four-seat council review completed in [internal-audit-61-20260808.md](Audits/internal-audit-61-20260808.md). No source implementation changes were made.
+
+- Blocking P1 ownership: TSK-0181 (SignalR authorization), TSK-0442 (adapter command WebSocket authentication/binding), TSK-0443 (truthful stop control), TSK-0413 (worker supervision and terminal lifecycle), TSK-0366 (item identity), and TSK-0339 (reconnect backoff).
+- P2 follow-up: TSK-0096 (inventory event idempotency), TSK-0396 (blockMineSkipped telemetry), TSK-0415/TSK-0401 (typed boundary failures), TSK-0404/TSK-0369 (dashboard/runtime migration), TSK-0373 (about metadata), TSK-0417 (schema caching), TSK-0416/TSK-0379 (scenario coverage), and TSK-0444 (adapter tests in CI).
+- Adapter queue/rate-limit scope remains with TSK-0408/TSK-0386 and is explicitly separate from TSK-0442 authentication/binding work.
+
 ---
 
 ### Sprint 62 — Pathfinder, ScenePack & Autonomy

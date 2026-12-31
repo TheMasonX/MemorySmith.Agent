@@ -14,16 +14,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 /// API contract (TheMasonX/MemorySmith):
 ///   GET  /api/search?query={q}&amp;limit={n}  — unified search (memories + pages)
 ///   GET  /api/pages/{slug}                — get a page by slug
-///   POST /api/pages                       — create page { slug, title, body, minimumRole }
-///   PUT  /api/pages/{slug}                — update page { slug, title, body, minimumRole }
+///   POST /api/pages                       — create page { slug, title, markdown, minimumRole }
+///   PUT  /api/pages/{slug}                — update page { slug, title, markdown, minimumRole }
 ///
 /// Auth: optional X-Api-Key header when MemorySmith is configured with ApiKey.
 /// </summary>
-public sealed class RestMemoryGateway(HttpClient http, RestMemoryGatewayOptions options, ILogger<RestMemoryGateway>? logger = null) : IMemoryGateway
+public sealed class RestMemoryGateway(HttpClient http, RestMemoryGatewayOptions options, ILogger<RestMemoryGateway>? logger = null) : IMemoryGateway, IFactPageIndex
 {
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
@@ -79,33 +80,71 @@ public sealed class RestMemoryGateway(HttpClient http, RestMemoryGatewayOptions 
 
     // ── Pages ─────────────────────────────────────────────────────────────────
 
+    public async Task<IEnumerable<string>> RecentFactIdsAsync(CancellationToken ct)
+    {
+        var pages = await http.GetFromJsonAsync<PageSummary[]>(
+            "api/pages?query=agent-facts&limit=100", JsonOpts, ct);
+        return (pages ?? []).OrderByDescending(p => p.LastUpdatedUtc).Select(p => p.Slug);
+    }
+
+    private sealed record PageSummary(string Slug, DateTimeOffset LastUpdatedUtc);
+
     public async Task<string?> GetPageAsync(
         string pageId, CancellationToken cancellationToken = default)
     {
-        var url = $"api/pages/{Uri.EscapeDataString(pageId)}";
-        var resp = await http.GetAsync(url, cancellationToken);
-        if (!resp.IsSuccessStatusCode) return null;
+        try
+        {
+            var url = PagePath(pageId);
+            var resp = await http.GetAsync(url, cancellationToken);
+            if (!resp.IsSuccessStatusCode) return null;
 
-        var page = await resp.Content.ReadFromJsonAsync<PageResponse>(JsonOpts, cancellationToken);
-        return page?.Body;
+            var page = await resp.Content.ReadFromJsonAsync<PageResponse>(JsonOpts, cancellationToken);
+            return page?.Markdown;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "[page] HTTP error reading '{PageId}': {Message}", pageId, ex.Message);
+            return null;
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "[page] JSON error reading '{PageId}': {Message}", pageId, ex.Message);
+            return null;
+        }
     }
 
     public async Task<string> CreatePageAsync(
         string title, string content, string type, CancellationToken cancellationToken = default)
     {
         var slug = ToSlug(title);
-        var req = new PageSaveRequest(slug, title, content, options.DefaultPageRole);
-        var resp = await http.PostAsJsonAsync("api/pages", req, JsonOpts, cancellationToken);
-        resp.EnsureSuccessStatusCode();
+        try
+        {
+            var req = new PageSaveRequest(slug, title, content, options.DefaultPageRole);
+            var resp = await http.PostAsJsonAsync("api/pages", req, JsonOpts, cancellationToken);
+            resp.EnsureSuccessStatusCode();
 
-        var created = await resp.Content.ReadFromJsonAsync<PageResponse>(JsonOpts, cancellationToken);
-        return created?.Slug ?? slug;
+            var created = await resp.Content.ReadFromJsonAsync<PageResponse>(JsonOpts, cancellationToken);
+            return created?.Slug ?? slug;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+            _logger.LogError(ex, "[page] failed to create '{Title}': {Message}", title, ex.Message);
+            throw;
+        }
     }
 
     public async Task UpdatePageAsync(
         string pageId, string content, string? title = null, CancellationToken cancellationToken = default)
     {
-        var url = $"api/pages/{Uri.EscapeDataString(pageId)}";
+        var url = PagePath(pageId);
 
         // Sprint 51 (TSK-0138): when an explicit title is provided, skip the fetch
         // and use it directly. This eliminates the race condition where a page is
@@ -142,6 +181,14 @@ public sealed class RestMemoryGateway(HttpClient http, RestMemoryGatewayOptions 
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    private static string PagePath(string pageId)
+    {
+        var parts = pageId.Split('/');
+        if (parts.Any(part => part is "" or "." or ".."))
+            throw new ArgumentException("Invalid wiki page path.", nameof(pageId));
+        return "api/pages/" + string.Join("/", parts.Select(Uri.EscapeDataString));
+    }
+
     private static string ToSlug(string title) =>
         title.ToLowerInvariant()
              .Replace(' ', '-')
@@ -156,8 +203,8 @@ public sealed class RestMemoryGateway(HttpClient http, RestMemoryGatewayOptions 
         double? Score);
 
     private sealed record PageResponse(
-        string Slug, string Title, string Body);
+        string Slug, string Title, string Markdown);
 
     private sealed record PageSaveRequest(
-        string Slug, string Title, string Body, string MinimumRole);
+        string Slug, string Title, string Markdown, string MinimumRole);
 }

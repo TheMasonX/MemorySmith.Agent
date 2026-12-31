@@ -180,7 +180,7 @@ function Read-FileLines($path) {
         finally { $reader.Dispose() }
     }
     catch {
-        Write-Warning "Read-FileLines failed for path $path: $($_.Exception.Message)"
+        Write-Warning "Read-FileLines failed for path ${path}: $($_.Exception.Message)"
         throw
     }
 }

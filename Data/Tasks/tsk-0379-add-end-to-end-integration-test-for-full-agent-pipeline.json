@@ -2,7 +2,7 @@
   "id": "tsk-0379-add-end-to-end-integration-test-for-full-agent-pipeline",
   "key": "TSK-0379",
   "title": "Add end-to-end integration test for full agent pipeline",
-  "description": "No test covers the full pipeline: chat -\u003E interpretation -\u003E goal -\u003E plan -\u003E dispatch -\u003E adapter -\u003E event -\u003E projector -\u003E dashboard. WebSocketBridge has zero tests. The full pipeline gap has been flagged across 3 audit rounds. Design and implement a test harness that excercises the complete flow with mocked adapter. Source: codebase-audit-20260711-10agent-swarm-5chair-council-post-wave-c.md.",
+  "description": "Add an end-to-end harness for chat -\u003E interpretation -\u003E goal -\u003E plan -\u003E dispatch -\u003E adapter -\u003E event -\u003E projector -\u003E dashboard using a mocked adapter. Existing WebSocketBridge tests mean the historical \u0027zero tests\u0027 claim is stale; retain the real gap as missing full-pipeline coverage.\n\nSprint 61 scenarios: authenticated/unauthenticated SignalR flow, truthful stop control, count-three MineComplete lifecycle, reconnect/retry, item identity and duplicate inventory events, typed memory/provider failures, and \u0060/api/about\u0060 metadata. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-010.",
   "type": "Task",
   "status": "Backlog",
   "priority": "High",
@@ -23,11 +23,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-11T06:23:44.09263Z",
-  "updatedAtUtc": "2026-07-11T06:23:44.09263Z",
+  "updatedAtUtc": "2026-08-09T03:07:12.4139543Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0379-add-end-to-end-integration-test-for-full-agent-pipeline.json"
 }

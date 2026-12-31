@@ -2,7 +2,7 @@
   "id": "tsk-0339-fix-node-adapter-reconnect-exponential-backoff-f8-f18",
   "key": "TSK-0339",
   "title": "Fix Node adapter reconnect exponential backoff (F8/F18)",
-  "description": "## Finding F8/F18 (Council: P1, 95% confidence)\n\nMineflayerAdapter/index.js implements exponential backoff for reconnecting to the Minecraft server: \u0060delay = min(2000 * 2^_reconnectAttempts, 60000)\u0060. However, \u0060_reconnectAttempts = 0\u0060 is reset at the START of \u0060connectBot()\u0060 (line 315), before the connection attempt. The \u0060bot.on(\u0027end\u0027)\u0060 handler reads \u0060_reconnectAttempts\u0060 to compute delay, then calls \u0060connectBot()\u0060 which resets to 0. Every reconnect starts at \u00602000 \u00D7 2^0 = 2s\u0060. The documented curve (2\u21924\u21928\u219216\u219232\u219260s) never manifests.\n\n## Effect\nDuring any sustained outage, the adapter hammers the Minecraft server with a reconnection attempt every 2 seconds indefinitely. For servers with connection-rate limiting, this risks being throttled or flagged.\n\n## Recommendation\n1. Move \u0060_reconnectAttempts = 0\u0060 out of \u0060connectBot()\u0060 and into the \u0060\u0027spawn\u0027\u0060 handler (reset only on confirmed successful connection)\n2. Don\u0027t log/emit \u0022reconnected successfully\u0022 until \u0060\u0027spawn\u0027\u0060 actually fires\n3. Add a test (or manual verification note) simulating two consecutive failed reconnects and asserting the second delay is longer than the first\n\n## Sources\n- msa_sprint58_deep_audit_delta4_dev_round3_20260701_2330_CT.md (F18)\n- Data/Pages/Audits/council-review-consolidated-audits-7-5-26.md",
+  "description": "## Finding F8/F18\n\u0060MineflayerAdapter/index.js\u0060 resets \u0060_reconnectAttempts\u0060 at the start of \u0060connectBot()\u0060, so the documented exponential curve never manifests during sustained outages.\n\n## Acceptance criteria\n1. Reset the attempt counter only after confirmed \u0060spawn\u0060/successful connection.\n2. Do not report reconnected until spawn succeeds.\n3. Add deterministic coverage for two consecutive failed reconnects and assert the second delay exceeds the first.\n4. Preserve a bounded maximum delay and observable warning logs.\n\nSprint 61 evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-005. \u0060TSK-0263\u0060 is historical completion evidence for adding reconnect support, not proof that this reset defect is resolved.",
   "type": "Task",
   "status": "Backlog",
   "priority": "High",
@@ -24,11 +24,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-05T18:49:01.523424Z",
-  "updatedAtUtc": "2026-07-05T18:49:01.523424Z",
+  "updatedAtUtc": "2026-08-09T03:07:09.4213309Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0339-fix-node-adapter-reconnect-exponential-backoff-f8-f18.json"
 }

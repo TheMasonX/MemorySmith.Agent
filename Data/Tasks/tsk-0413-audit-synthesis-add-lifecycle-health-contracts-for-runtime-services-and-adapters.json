@@ -2,7 +2,7 @@
   "id": "tsk-0413-audit-synthesis-add-lifecycle-health-contracts-for-runtime-services-and-adapters",
   "key": "TSK-0413",
   "title": "Audit synthesis: add lifecycle health contracts for runtime services and adapters",
-  "description": "Define readiness/liveness and health ownership for runtime services, adapters, and long-lived resources so startup, reconnect, and shutdown ordering is explicit and testable. Derived from runtime coupling, adapter resilience, and dead-scaffolding audits.",
+  "description": "Define readiness/liveness and health ownership for runtime services, adapters, and long-lived resources so startup, reconnect, and shutdown ordering is explicit and testable. Derived from runtime coupling, adapter resilience, and dead-scaffolding audits.\n\nSprint 61 audit acceptance criteria: supervise every long-running worker under one fault/cancellation policy; cancel sibling workers when any worker faults; make connection CTS ownership, cleanup, reconnect, and shutdown ordering explicit; expose truthful health state for partially alive connections; keep MineComplete/MineAborted terminal lifecycle semantics in the active runtime owner rather than completing multi-block mining on the first progress event. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-001 and AUD-61-005.",
   "type": "Task",
   "status": "Ready",
   "priority": "High",
@@ -33,11 +33,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-26T15:55:01.4524986Z",
-  "updatedAtUtc": "2026-07-26T16:00:00Z",
+  "updatedAtUtc": "2026-08-09T03:07:08.6497192Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0413-audit-synthesis-add-lifecycle-health-contracts-for-runtime-services-and-adapters.json"
 }

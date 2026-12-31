@@ -18,14 +18,21 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-c429a1b5a78a478d9993b9e53275d013",
+      "author": "anonymous",
+      "body": "Sprint 61 scope clarification: completed HTTP antiforgery coverage does not authenticate or authorize the SignalR /agent-hub connection. SignalR identity remains owned by TSK-0181. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-002.",
+      "createdAtUtc": "2026-08-09T03:08:24.8193915Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-11T00:25:03.2611808Z",
-  "updatedAtUtc": "2026-07-11T05:23:10.7899108Z",
+  "updatedAtUtc": "2026-08-09T03:08:24.8193915Z",
   "completedAtUtc": "2026-07-11T05:23:10.7899108Z",
-  "revision": 3,
+  "revision": 4,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

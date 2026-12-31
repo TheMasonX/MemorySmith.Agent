@@ -4,7 +4,7 @@
   "title": "Player coordinates missing from LLM chat context",
   "description": "When a player talks to the bot, the LLM prompt should include the player\u0027s coordinates. From chat: \u0022[DEBUG] the agent should have my coordinates when I talk to it\u0022\n\nThe agent response: \u0022You\u0027re right, I can see your coordinates through the entity list.\u0022\n\nEntity observation data (TSK-0242) provides nearby entity positions, but player position might not be reliably included in the chat context. The ChatReceivedEvent includes PlayerPos but this might not flow into the LLM system prompt correctly.",
   "type": "Task",
-  "status": "Backlog",
+  "status": "Done",
   "priority": "Medium",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -24,11 +24,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-01T00:06:40.902499Z",
-  "updatedAtUtc": "2026-07-01T00:06:40.902499Z",
-  "completedAtUtc": null,
-  "revision": 1,
+  "updatedAtUtc": "2026-07-26T22:32:53.330028Z",
+  "completedAtUtc": "2026-07-26T22:32:53.330028Z",
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0299-player-coordinates-missing-from-llm-chat-context.json"
 }

@@ -1,16 +1,33 @@
-{
+﻿{
   "id": "tsk-0181-signalr-auth",
+  "key": "TSK-0181",
   "title": "Add API key authentication to SignalR /agent-hub",
+  "description": "## Problem\n\u0060WebUI.Blazor/AgentHub.cs\u0060 is mapped at \u0060/agent-hub\u0060 with no authentication. Any client on the LAN can connect and receive real-time status, inventory, position, goals, and chat events.\n\n## Desired Outcome\nSignalR hub requires deliberate authentication and authorization for dashboard clients.\n\n## Scope\n- Protect negotiate and upgraded WebSocket connections, not only REST \u0060/api/*\u0060 requests.\n- Use a deliberate browser-compatible mechanism such as an authenticated session or short-lived dashboard token; do not place the API key in a URL.\n- Distinguish antiforgery/CSRF configuration from authentication.\n\n## Acceptance Criteria\n- [ ] Missing and invalid credentials are rejected for negotiate and the upgraded WebSocket connection\n- [ ] Valid dashboard credentials connect and receive status updates\n- [ ] Integration tests cover missing, invalid, and valid credentials\n- [ ] Dashboard continues to work with the selected auth flow\n- [ ] Program.cs comments accurately describe the security boundary\n\nSprint 61 evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-002. TSK-0350 covers HTTP antiforgery only and is not completion evidence for this task.",
+  "type": "Task",
   "status": "Backlog",
   "priority": "Critical",
-  "type": "Task",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": null,
   "labels": [
     "security",
     "sprint-53",
     "signalr"
   ],
-  "description": "## Problem\n`WebUI.Blazor/AgentHub.cs` is mapped at `/agent-hub` with no authentication:\n```csharp\napp.MapHub<AgentHub>(\"/agent-hub\");  // No auth gate!\n```\nAny client on the LAN can connect and receive real-time `StatusUpdated`, `ChatMessage`, and `GoalUpdate` events including bot position, health, inventory, and chat messages.\n\n## Desired Outcome\nSignalR hub requires the same API key as REST endpoints.\n\n## Scope\n- Add authentication check to `AgentHub.OnConnectedAsync` or middleware\n- Reuse `ApiKeyMiddleware` pattern (validate `X-Api-Key` header on WebSocket upgrade)\n- Return 401 for unauthenticated connections\n\n## Non-Goals\n- Adding OAuth/OIDC flow (overkill for local dashboard)\n- Changing REST API authentication (already handled by ApiKeyMiddleware)\n\n## Acceptance Criteria\n- [ ] Unauthenticated WebSocket connection to `/agent-hub` returns 401\n- [ ] Authenticated connection (valid `X-Api-Key` header) succeeds\n- [ ] Unit/integration test verifies auth gate\n- [ ] Dashboard continues to work with API key",
-  "assigneeMode": "Custom",
-  "assigneeCustomText": "Agent",
-  "key": "TSK-0181"
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "0001-01-01T00:00:00",
+  "updatedAtUtc": "2026-08-09T03:07:08.4893124Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0181-signalr-auth.json"
 }

@@ -206,7 +206,7 @@ public sealed class HtnTaskLibrary
         // Skip the entire pre-gather + craft pipeline; just give the item.
         if (state.IsCreativeMode)
         {
-            return [ActionFactory.Create("Chat", ("message", $"/give @p {itemId} {count}"))];
+            return [ActionFactory.Create("Chat", ("message", $"/give @s {itemId} {count}"))];
         }
 
         var actions = new List<ActionData>();
@@ -302,7 +302,7 @@ public sealed class HtnTaskLibrary
         // Skip the pre-gather + smelt pipeline; just give the item.
         if (state.IsCreativeMode)
         {
-            return [ActionFactory.Create("Chat", ("message", $"/give @p {inputItem} {count}"))];
+            return [ActionFactory.Create("Chat", ("message", $"/give @s {SmeltableMapping.GetOutput(inputItem)} {count}"))];
         }
 
         var actions = new List<ActionData>();
@@ -472,60 +472,7 @@ public sealed class HtnTaskLibrary
 
         var actions = new List<ActionData>();
 
-        if (state.IsCreativeMode)
-        {
-            // Creative mode grants the agent the requested materials up front, so skip
-            // mining, smelting, and crafting pre-gather actions entirely.
-            // TSK-0121: NO MoveTo(origin) in creative mode — adapter navigates per-block via pathfinder.goto()
-            // TSK-0125: per-block status filtering replaces linear checkpoint.
-
-            var creativeExecutor     = new BlueprintExecutor();
-            var creativeBlockActions = creativeExecutor.Execute(blocks, originX, originY, originZ);
-            var creativeBotPos = state.Position;
-
-            // TSK-0125 diagnostic: count placed blocks in state.Facts
-            int placedCount = 0;
-            for (int i = 0; i < creativeBlockActions.Count; i++)
-            {
-                var sk = BuildFactKeys.BlockStatus(blueprint.Name, i);
-                if (state.Facts.TryGetValue(sk, out var sv) && sv?.ToString() == BuildFactKeys.BlockStatusPlaced)
-                    placedCount++;
-            }
-            _logger?.LogDebug(
-                "[HtnTaskLibrary] TSK-0125 creative diag: blueprint.Name='{Name}', " +
-                "totalBlocks={Total}, placedInFacts={Placed}, sampleBuildKeys=[{Keys}]",
-                blueprint.Name, creativeBlockActions.Count, placedCount,
-                string.Join(", ", state.Facts.Keys.Where(k => k.StartsWith("build:", StringComparison.OrdinalIgnoreCase)).Take(5)));
-
-            for (int i = 0; i < creativeBlockActions.Count; i++)
-            {
-                // TSK-0125: skip blocks already marked as placed
-                var statusKey = BuildFactKeys.BlockStatus(blueprint.Name, i);
-                if (state.Facts.TryGetValue(statusKey, out var statusVal) &&
-                    statusVal?.ToString() == BuildFactKeys.BlockStatusPlaced)
-                    continue;
-
-                var placeAction = creativeBlockActions[i];
-
-                // TSK-0123: skip PlaceBlock at bot's current position —
-                // the bot is standing where the block goes, no reference surface.
-                if (placeAction.Arguments.TryGetValue("x", out var px) && px is int placeX &&
-                    placeAction.Arguments.TryGetValue("y", out var py) && py is int placeY &&
-                    placeAction.Arguments.TryGetValue("z", out var pz) && pz is int placeZ)
-                {
-                    if (placeX == creativeBotPos.X && placeZ == creativeBotPos.Z && placeY == creativeBotPos.Y)
-                        continue;
-                }
-
-                placeAction.Context[BuildFactKeys.PlaceBlockProgressBlueprintId] = blueprint.Name;
-                placeAction.Context[BuildFactKeys.PlaceBlockProgressBlockIndex]  = i;
-                actions.Add(placeAction);
-            }
-
-            actions.Add(ActionFactory.Create("GetStatus"));
-            return actions;
-        }
-        else
+        if (!state.IsCreativeMode)
         {
             var materials = blueprint.Materials
                 .GroupBy(m => m.Block, StringComparer.OrdinalIgnoreCase)
@@ -576,8 +523,6 @@ public sealed class HtnTaskLibrary
 
         var executor     = new BlueprintExecutor();
         var blockActions = executor.Execute(blocks, originX, originY, originZ);
-        var botPos = state.Position;
-
         for (int i = 0; i < blockActions.Count; i++)
         {
             // TSK-0125: skip blocks already marked as placed
@@ -588,16 +533,8 @@ public sealed class HtnTaskLibrary
 
             var placeAction = blockActions[i];
 
-            // TSK-0123: skip PlaceBlock at bot's current position —
-            // the bot is standing where the block goes, no reference surface.
-            if (placeAction.Arguments.TryGetValue("x", out var px) && px is int placeX &&
-                placeAction.Arguments.TryGetValue("y", out var py) && py is int placeY &&
-                placeAction.Arguments.TryGetValue("z", out var pz) && pz is int placeZ)
-            {
-                if (placeX == botPos.X && placeZ == botPos.Z && placeY == botPos.Y)
-                    continue;
-            }
-
+            // The adapter can step aside. Dropping the occupied cell here
+            // leaves the final block permanently unreachable by the planner.
             placeAction.Context[BuildFactKeys.PlaceBlockProgressBlueprintId] = blueprint.Name;
             placeAction.Context[BuildFactKeys.PlaceBlockProgressBlockIndex]  = i;
             actions.Add(placeAction);
@@ -726,7 +663,7 @@ public sealed class HtnTaskLibrary
         if (state.IsCreativeMode)
         {
             var itemId = spec.ItemId ?? spec.SourceBlocks.FirstOrDefault() ?? "stone";
-            return [ActionFactory.Create("Chat", ("message", $"/give @p {itemId} {count}"))];
+            return [ActionFactory.Create("Chat", ("message", $"/give @s {itemId} {count}"))];
         }
 
         var actions = new List<ActionData>

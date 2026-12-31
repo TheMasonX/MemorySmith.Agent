@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0444-wire-mineflayer-adapter-tests-into-ci",
+  "key": "TSK-0444",
+  "title": "Wire Mineflayer adapter tests into package scripts and CI",
+  "description": "P2 QA/CI finding from Sprint 61 audit. MineflayerAdapter contains focused Node tests, but package.json exposes no test script and CI runs npm ci plus npm run lint without executing node tests. Adapter contract regressions can therefore pass CI.\n\nAcceptance criteria:\n- Add a package-level test command using the repository\u0027s Node test files.\n- Run the command in the adapter CI job.\n- Preserve deterministic, dependency-light tests for playerCollect identity, authentication, command rejection, reconnect backoff, and event parsing.\n- Prove CI fails when a representative adapter contract assertion is intentionally broken, without committing the break.\n\nEvidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-016.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "SteveBot",
+  "labels": [
+    "sprint-61",
+    "domain:mineflayer",
+    "type:testing"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-09T03:07:55.9321294Z",
+  "updatedAtUtc": "2026-08-09T03:07:55.9321294Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

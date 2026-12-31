@@ -1,0 +1,42 @@
+﻿{
+  "id": "tsk-0449-implement-placement-incident-runtime-fixes",
+  "key": "TSK-0449",
+  "title": "Implement placement incident runtime fixes",
+  "description": "Implement the prioritized fixes from TSK-0448 in MemorySmith.Agent: make adapter startup single-instance safe, make PlaceBlock coordinate-faithful with post-placement world verification and mismatch/failure events, prevent duplicate placement replans while awaiting result, guarantee QueryBlocks execution before environment claims, include player position and game mode in LLM context, forbid terrain digging during ordinary movement, and repair Get-MSA-Logs.ps1 interpolation. Add focused regression tests and validate with build/tests.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:mineflayer",
+    "domain:chat",
+    "type:bug",
+    "type:testing",
+    "sprint-incident-20260811"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-52673e169fc74694b570646f35892230",
+      "author": "anonymous",
+      "body": "Implemented and validated the first runtime fix set.\n\nChanged:\n- MineflayerAdapter/index.js: post-placement bot.blockAt(target) verification with bounded retries; mismatches emit correlated blockPlaceSkipped instead of false blockPlaced.\n- MineflayerAdapter/movements.js: ordinary pathfinder movements set canDig=false.\n- Scripts/Start-Mineflayer.ps1: named mutex prevents concurrent adapter launches on the same WS port.\n- Agent.Core/Events/WorldEvents.cs and Agent.World.Minecraft/WebSocketBridge.cs: placement skips now carry correlation ID and reason.\n- WebUI.Blazor/AgentBackgroundService.cs: QueryBlocks nextSteps are dispatched before a response and premature factual claims are replaced; placement concurrency is serialized; correlated placement skips complete by ID.\n- Agent.Planning/LlmChatInterpreter.cs: prompt includes player coordinates, game mode/capability state, and prohibits unverified scan/placement claims.\n- .github/skills/debug-msa/scripts/Get-MSA-Logs.ps1: fixed ${path}: interpolation parse error.\n\nValidation:\n- dotnet test MemorySmith.Agent.Tests/MemorySmith.Agent.Tests.csproj --no-restore --configuration Debug: 828/828 passed.\n- dotnet build MemorySmith.Agent.slnx --configuration Debug --no-restore -p:CopilotSkipCliDownload=true: succeeded, 0 errors.\n- node --check index.js and movements.js: passed.\n- npm run lint: 0 errors; 5 existing no-unused-vars warnings remain.\n- Both PowerShell scripts parsed successfully; git diff --check passed.\n\nRemaining evidence gap: live two-process adapter restart/port-owner smoke test was not run against Minecraft in this session.",
+      "createdAtUtc": "2026-08-11T03:47:27.1975064Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-11T03:41:16.9071616Z",
+  "updatedAtUtc": "2026-08-11T03:47:27.1975064Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0449-implement-placement-incident-runtime-fixes.json"
+}

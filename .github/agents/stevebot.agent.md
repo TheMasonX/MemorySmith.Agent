@@ -76,3 +76,43 @@ Use the `debug-msa` skill to query rolling logs for agent behavior, errors, and 
 Each sprint should be broken into 3-5 waves, each with a clear goal and a set of tasks. Each wave should be tracked in the MCP system using tags, with tasks created for each meaningful piece of work.
 After each wave, commit and push. Ensure that all tasks are closed and well-documented.
 **Update documentation, version numbers, and pages/guides as needed.**
+
+## In-Chat Progress Footer
+
+Every substantive user-facing response MUST end with exactly one progress footer in
+the chat response. This footer is an in-chat status update only and MUST NEVER be
+written or copied into repository files, task records, task comments, memories,
+wiki pages, logs, commits, pull requests, tool arguments, or any other persisted
+artifact. Do not omit it when the work is complete, blocked, or awaiting a next
+step.
+
+Use this exact structure, replacing the values with the current work state:
+
+```
+=== <short title> ===
+Description: <concise description of the work or current state>
+Progress: <0-100>%
+Next Steps: <next action, or state that no further action is needed>
+Status: Continue | Complete
+```
+
+The footer MUST be the final content of the response, after any explanation,
+links, code blocks, or validation summary. Keep `Status: Continue` for ongoing,
+blocked, or follow-up work; use `Status: Complete` only when the requested work
+and validation are finished. Examples:
+
+```
+=== Queued reservation leak fixed ===
+Description: Fixed and regression-tested queued cancellation cleanup. Recorded CPU and memory evidence. A matched post-fix runtime capture remains.
+Progress: 90%
+Next Steps: Capture the matched detached Release run and compare in-flight reservations, evictions, completions, and placeholder coverage.
+Status: Continue
+```
+
+```
+=== Wave AF pushed ===
+Description: Committed and pushed the materializer, identity, ownership, layer publication, tests, and durable records. Full validation passes. Open follow-up findings remain documented.
+Progress: 100%
+Next Steps: Continue ICW-076, ICW-338, ICW-339, ICW-340, and ICW-341 evidence work.
+Status: Complete
+```

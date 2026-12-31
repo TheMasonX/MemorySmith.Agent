@@ -2,7 +2,7 @@
   "id": "tsk-0386-add-chat-command-rate-limiting-and-cmdqueue-size-cap",
   "key": "TSK-0386",
   "title": "Add chat command rate limiting and cmdQueue size cap",
-  "description": "P1 council-identified finding. The cmdQueue array in MineflayerAdapter/index.js has no max length \u2014 unbounded memory growth under command flood. No rate limiting on chat/command pipeline. Add cmdQueue size cap (e.g., 100) and rate limiting to the chat pipeline. Source: codebase-audit-20260711-10agent-swarm-5chair-council-post-wave-c.md (P1-010).",
+  "description": "Duplicate/overlapping queue-bound and command-rate-limit task. Preserve as a coordination record until TSK-0408 is selected as the canonical owner; do not treat it as coverage for adapter authentication or network binding. Required behaviors are a bounded \u0060cmdQueue\u0060, independent ingress rate limit, structured rejection logging, and tests under command flood.\n\nSprint 61 evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-011.",
   "type": "Task",
   "status": "Backlog",
   "priority": "High",
@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-4fea3271ffad4f5da5b5eceb5b5a2eec",
+      "author": "anonymous",
+      "body": "Sprint 61 reconciliation: overlap with TSK-0408 confirmed. Do not use this queue/rate-limit task as evidence that adapter WebSocket authentication or network binding is solved; see TSK-0442. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-011.",
+      "createdAtUtc": "2026-08-09T03:08:24.9124605Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-11T06:23:57.5298656Z",
-  "updatedAtUtc": "2026-07-11T06:23:57.5298656Z",
+  "updatedAtUtc": "2026-08-09T03:08:24.9124605Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0386-add-chat-command-rate-limiting-and-cmdqueue-size-cap.json"
 }

@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0446-run-minecraft-agent-on-port-4242",
+  "key": "TSK-0446",
+  "title": "Run Minecraft agent on port 4242",
+  "description": "Change the active Mineflayer launcher Minecraft port from 56749 to 4242, launch the Mineflayer adapter and agent programs, and verify their runtime connectivity/listening state without modifying unrelated work.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "SteveBot",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:mineflayer",
+    "type:testing"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-08-11T02:42:41.9644962Z",
+  "updatedAtUtc": "2026-08-11T02:51:27.0536167Z",
+  "completedAtUtc": "2026-08-11T02:51:27.0536167Z",
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0446-run-minecraft-agent-on-port-4242.json"
+}

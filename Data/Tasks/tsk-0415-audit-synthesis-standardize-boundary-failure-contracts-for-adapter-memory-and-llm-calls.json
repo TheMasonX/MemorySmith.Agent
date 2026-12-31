@@ -2,7 +2,7 @@
   "id": "tsk-0415-audit-synthesis-standardize-boundary-failure-contracts-for-adapter-memory-and-llm-calls",
   "key": "TSK-0415",
   "title": "Audit synthesis: standardize boundary-failure contracts for adapter, memory, and LLM calls",
-  "description": "Introduce a consistent error contract for adapter, memory gateway, and LLM boundary failures with explicit timeout, cancellation, and recovery semantics. Derived from the runtime hardening and SignalR/auth review set.",
+  "description": "Introduce a consistent error contract for adapter, memory gateway, and LLM boundary failures with explicit timeout, cancellation, and recovery semantics. Derived from runtime hardening and SignalR/auth review.\n\nSprint 61 acceptance criteria: CreatePage schema must require body/content as well as title; memory results distinguish not-found, unauthorized, forbidden, throttled, and server failure; provider failures retain status and safe diagnostic metadata without secrets; callers do not treat every null as not-found; tests cover 401, 403, 404, 429, and 500 plus cancellation. The ToolDispatcher\u0027s failed ToolResult conversion must be documented as the current behavior, not treated as an uncaught-exception claim. Evidence: Data/Pages/Audits/internal-audit-61-20260808.md, AUD-61-006 and AUD-61-015.",
   "type": "Task",
   "status": "Ready",
   "priority": "High",
@@ -33,11 +33,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-26T15:55:01.6115321Z",
-  "updatedAtUtc": "2026-07-26T16:00:00Z",
+  "updatedAtUtc": "2026-08-09T03:07:10.3907463Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0415-audit-synthesis-standardize-boundary-failure-contracts-for-adapter-memory-and-llm-calls.json"
 }

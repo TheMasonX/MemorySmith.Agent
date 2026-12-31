@@ -1,0 +1,305 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - toolbar [ref=e4]:
+      - button "Toggle primary navigation" [ref=e5] [cursor=pointer]
+      - heading "CreatureCreator Wiki" [level=6] [ref=e10]
+      - paragraph [ref=e11]: Not signed in
+  - complementary [ref=e12]:
+    - generic [ref=e13]:
+      - heading "Creature Wiki" [level=6] [ref=e15]
+      - navigation "Primary navigation" [ref=e16]:
+        - link "Home" [ref=e18] [cursor=pointer]:
+          - /url: /
+        - navigation "Workspace" [ref=e23]:
+          - button "Toggle Workspace" [expanded] [ref=e24] [cursor=pointer]:
+            - generic [ref=e31]: Workspace
+          - navigation [ref=e38]:
+            - link "Pages" [ref=e40] [cursor=pointer]:
+              - /url: /pages
+            - link "Memories" [ref=e46] [cursor=pointer]:
+              - /url: /memories
+            - link "Chat" [ref=e52] [cursor=pointer]:
+              - /url: /chat
+            - link "Code Search" [ref=e58] [cursor=pointer]:
+              - /url: /code-search
+        - navigation "Operations" [ref=e63]:
+          - button "Toggle Operations" [expanded] [ref=e64] [cursor=pointer]:
+            - generic [ref=e71]: Operations
+          - navigation [ref=e78]:
+            - link "Tasks" [ref=e80] [cursor=pointer]:
+              - /url: /tasks
+            - link "Health" [ref=e86] [cursor=pointer]:
+              - /url: /health
+        - link "About" [ref=e96] [cursor=pointer]:
+          - /url: /about
+        - link "Sign in" [ref=e102] [cursor=pointer]:
+          - /url: /login
+  - generic [ref=e111]:
+    - generic [ref=e112]:
+      - heading "Health & Activity" [level=4] [ref=e113]
+      - button "Refresh" [ref=e115] [cursor=pointer]
+    - generic [ref=e120]:
+      - generic [ref=e121]:
+        - generic [ref=e122]: Total
+        - generic [ref=e123]: "17"
+      - generic [ref=e124]:
+        - generic [ref=e125]: Core
+        - generic [ref=e126]: "0"
+      - generic [ref=e127]:
+        - generic [ref=e128]: Working
+        - generic [ref=e129]: "17"
+      - generic [ref=e130]:
+        - generic [ref=e131]: Unconsolidated
+        - generic [ref=e132]: "0"
+      - generic [ref=e133]:
+        - generic [ref=e134]: Deprecated
+        - generic [ref=e135]: "0"
+      - generic [ref=e136]:
+        - generic [ref=e137]: Avg Confidence
+        - generic [ref=e138]: 91%
+      - generic [ref=e139]:
+        - generic [ref=e140]: Total Usage
+        - generic [ref=e141]: "1"
+      - generic [ref=e142]:
+        - generic [ref=e143]: Readiness
+        - generic [ref=e144]: Ready
+    - generic [ref=e145]:
+      - generic [ref=e146]:
+        - generic [ref=e147]: Queries / Day (last 30 days)
+        - generic [ref=e149]:
+          - img [ref=e150]:
+            - generic [ref=e153]:
+              - generic [ref=e154]: "0"
+              - generic [ref=e155]: "20"
+              - generic [ref=e156]: "40"
+            - generic [ref=e157]:
+              - generic [ref=e158]: 8/8
+              - generic [ref=e159]: 8/9
+              - generic [ref=e160]: 8/10
+              - generic [ref=e161]: 8/11
+              - generic [ref=e162]: 8/12
+              - generic [ref=e163]: 8/13
+              - generic [ref=e164]: 8/14
+              - generic [ref=e165]: 8/15
+              - generic [ref=e166]: 8/16
+              - generic [ref=e167]: 8/17
+              - generic [ref=e168]: 8/18
+              - generic [ref=e169]: 8/19
+              - generic [ref=e170]: 8/20
+              - generic [ref=e171]: 8/21
+              - generic [ref=e172]: 8/22
+              - generic [ref=e173]: 8/23
+              - generic [ref=e174]: 8/24
+              - generic [ref=e175]: 8/25
+              - generic [ref=e176]: 8/26
+              - generic [ref=e177]: 8/27
+              - generic [ref=e178]: 8/28
+              - generic [ref=e179]: 8/29
+              - generic [ref=e180]: 8/30
+              - generic [ref=e181]: 8/31
+              - generic [ref=e182]: 9/1
+              - generic [ref=e183]: 9/2
+              - generic [ref=e184]: 9/3
+              - generic [ref=e185]: 9/4
+              - generic [ref=e186]: 9/5
+              - generic [ref=e187]: 9/6
+          - generic [ref=e220]: Queries
+      - generic [ref=e223]:
+        - generic [ref=e224]: Memory Changes / Day (last 30 days)
+        - generic [ref=e226]:
+          - img [ref=e227]:
+            - generic [ref=e230]:
+              - generic [ref=e231]: "0"
+              - generic [ref=e232]: "20"
+              - generic [ref=e233]: "40"
+            - generic [ref=e234]:
+              - generic [ref=e235]: 8/8
+              - generic [ref=e236]: 8/9
+              - generic [ref=e237]: 8/10
+              - generic [ref=e238]: 8/11
+              - generic [ref=e239]: 8/12
+              - generic [ref=e240]: 8/13
+              - generic [ref=e241]: 8/14
+              - generic [ref=e242]: 8/15
+              - generic [ref=e243]: 8/16
+              - generic [ref=e244]: 8/17
+              - generic [ref=e245]: 8/18
+              - generic [ref=e246]: 8/19
+              - generic [ref=e247]: 8/20
+              - generic [ref=e248]: 8/21
+              - generic [ref=e249]: 8/22
+              - generic [ref=e250]: 8/23
+              - generic [ref=e251]: 8/24
+              - generic [ref=e252]: 8/25
+              - generic [ref=e253]: 8/26
+              - generic [ref=e254]: 8/27
+              - generic [ref=e255]: 8/28
+              - generic [ref=e256]: 8/29
+              - generic [ref=e257]: 8/30
+              - generic [ref=e258]: 8/31
+              - generic [ref=e259]: 9/1
+              - generic [ref=e260]: 9/2
+              - generic [ref=e261]: 9/3
+              - generic [ref=e262]: 9/4
+              - generic [ref=e263]: 9/5
+              - generic [ref=e264]: 9/6
+          - generic [ref=e266]: Changes
+    - generic [ref=e269]:
+      - generic [ref=e270]:
+        - generic [ref=e271]: Errors / Day (last 30 days)
+        - generic [ref=e273]:
+          - img [ref=e274]:
+            - generic [ref=e277]:
+              - generic [ref=e278]: "0"
+              - generic [ref=e279]: "20"
+            - generic [ref=e280]: 9/6
+          - generic [ref=e282]: Errors
+      - generic [ref=e285]:
+        - generic [ref=e286]: P95 Request Latency / Day (ms)
+        - generic [ref=e288]:
+          - img [ref=e289]:
+            - generic [ref=e292]:
+              - generic [ref=e293]: "140"
+              - generic [ref=e294]: "160"
+            - generic [ref=e295]: 9/6
+          - generic [ref=e299]: P95 latency (ms)
+    - generic [ref=e302]:
+      - generic [ref=e303]:
+        - generic [ref=e304]: Runtime Configuration
+        - generic [ref=e305]:
+          - generic [ref=e306]: Data Path
+          - strong [ref=e307]: D:\UnityProjects\CreatureCreator\Data\Memories
+          - generic [ref=e308]: Pages Path
+          - strong [ref=e309]: D:\UnityProjects\CreatureCreator\Data\Pages
+          - generic [ref=e310]: Event Log
+          - strong [ref=e311]: D:\UnityProjects\CreatureCreator\Data\Events\audit.log
+          - generic [ref=e312]: Variables
+          - strong [ref=e313]: D:\UnityProjects\CreatureCreator\Data\vars.json
+          - generic [ref=e314]: Tag Policy
+          - strong [ref=e315]: Loaded / C:\Windows\Data\Policies\tag-policy.json
+          - generic [ref=e316]: URLs
+          - strong [ref=e317]: "[redacted-configured]"
+          - generic [ref=e318]: Service
+          - strong [ref=e319]: MemorySmith
+          - generic [ref=e320]: API Key
+          - strong [ref=e321]: Configured
+          - generic [ref=e322]: Remote API
+          - strong [ref=e323]: Local only
+          - generic [ref=e324]: Maintenance
+          - strong [ref=e325]: Enabled
+          - generic [ref=e326]: Source Roots
+          - strong [ref=e327]: "%MemorySmithRepo%, D:\\UnityProjects\\CreatureCreator, D:\\UnityProjects\\CreatureCreator\\Data\\Pages, D:\\UnityProjects\\CreatureCreator\\Data\\Pages\\Sources"
+          - generic [ref=e328]: Open Sources
+          - strong [ref=e329]: Enabled
+          - generic [ref=e330]: Semantic Search
+          - strong [ref=e331]: Embeddings available / active Cpu / ONNX embedding provider is available via Cpu.
+          - generic [ref=e332]: Chat
+          - strong [ref=e333]: "Ollama / Ollama: / GitHub:gpt-4.1 / [redacted-configured]"
+          - generic [ref=e334]: Telemetry
+          - strong [ref=e335]: Enabled
+          - generic [ref=e336]: Tracing
+          - strong [ref=e337]: Enabled
+          - generic [ref=e338]: Metrics
+          - strong [ref=e339]: Enabled
+          - generic [ref=e340]: Trace sampling
+          - strong [ref=e341]: 10%
+          - generic [ref=e342]: OTLP export
+          - strong [ref=e343]: Disabled
+          - generic [ref=e344]: Log entries (30 d)
+          - strong [ref=e345]: "5000"
+          - generic [ref=e346]: Error count
+          - strong [ref=e347]: "6"
+          - generic [ref=e348]: Warning count
+          - strong [ref=e349]: "140"
+          - generic [ref=e350]: Request count
+          - strong [ref=e351]: "4908"
+          - generic [ref=e352]: P95 latency
+          - strong [ref=e353]: 140.95 ms
+      - generic [ref=e354]:
+        - generic [ref=e355]: Storage Paths
+        - table [ref=e358]:
+          - rowgroup [ref=e359]:
+            - row [ref=e360]:
+              - columnheader "Name" [ref=e361]
+              - columnheader "Status" [ref=e362]
+              - columnheader "Details" [ref=e363]
+          - rowgroup [ref=e364]:
+            - row [ref=e365]:
+              - cell "Memory data" [ref=e366]
+              - cell "Exists" [ref=e367]
+              - cell "17 files, 43.6 GB free" [ref=e368]
+            - row [ref=e369]:
+              - cell "Pages" [ref=e370]
+              - cell "Exists" [ref=e371]
+              - cell "2 files, 43.6 GB free" [ref=e372]
+            - row [ref=e373]:
+              - cell "Event log" [ref=e374]
+              - cell "Exists" [ref=e375]
+              - cell "13.4 KB, 43.6 GB free" [ref=e376]
+            - row [ref=e377]:
+              - cell "Variables" [ref=e378]
+              - cell "Exists" [ref=e379]
+              - cell "121 B, 43.6 GB free" [ref=e380]
+      - generic [ref=e381]:
+        - generic [ref=e382]: Endpoints
+        - generic [ref=e383]:
+          - link "/memories" [ref=e384] [cursor=pointer]:
+            - /url: /memories
+          - link "/pages" [ref=e385] [cursor=pointer]:
+            - /url: /pages
+          - link "/chat" [ref=e386] [cursor=pointer]:
+            - /url: /chat
+          - link "/health" [ref=e387] [cursor=pointer]:
+            - /url: /health
+          - link "/variables" [ref=e388] [cursor=pointer]:
+            - /url: /variables
+          - link "/api/memories" [ref=e389] [cursor=pointer]:
+            - /url: /api/memories
+          - link "/api/pages" [ref=e390] [cursor=pointer]:
+            - /url: /api/pages
+          - link "/api/search" [ref=e391] [cursor=pointer]:
+            - /url: /api/search
+          - link "/api/chat" [ref=e392] [cursor=pointer]:
+            - /url: /api/chat
+          - link "/api/chat/config" [ref=e393] [cursor=pointer]:
+            - /url: /api/chat/config
+          - link "/api/stats" [ref=e394] [cursor=pointer]:
+            - /url: /api/stats
+          - link "/api/diagnostics" [ref=e395] [cursor=pointer]:
+            - /url: /api/diagnostics
+          - link "/api/diagnostics/logs" [ref=e396] [cursor=pointer]:
+            - /url: /api/diagnostics/logs
+          - link "/api/diagnostics/logs/metrics" [ref=e397] [cursor=pointer]:
+            - /url: /api/diagnostics/logs/metrics
+          - link "/mcp" [ref=e398] [cursor=pointer]:
+            - /url: /mcp
+      - generic [ref=e399]:
+        - generic [ref=e400]: Storage Diagnostics
+        - text: No corrupt files observed.
+    - generic [ref=e401]:
+      - generic [ref=e402]:
+        - generic [ref=e403]: Maintenance Telemetry
+        - table [ref=e406]:
+          - rowgroup [ref=e407]:
+            - row [ref=e408]:
+              - columnheader "Service" [ref=e409]
+              - columnheader "Interval" [ref=e410]
+              - columnheader "Last Run" [ref=e411]
+              - columnheader "Last Success" [ref=e412]
+              - columnheader "Duration" [ref=e413]
+          - rowgroup [ref=e414]:
+            - row [ref=e415]:
+              - cell "IndexingService" [ref=e416]
+              - cell "1h" [ref=e417]
+              - cell "9/6/2026 12:42 AM" [ref=e418]
+              - cell "9/6/2026 12:42 AM" [ref=e419]
+              - cell "5 ms" [ref=e420]
+            - row [ref=e421]:
+              - cell "TriageService" [ref=e422]
+              - cell "5 min" [ref=e423]
+              - cell "9/6/2026 12:57 AM" [ref=e424]
+              - cell "9/6/2026 12:57 AM" [ref=e425]
+              - cell "4 ms" [ref=e426]
+      - generic [ref=e427]:
+        - generic [ref=e428]: Recent Events (this session)
+        - text: No events yet — create, edit, or search a memory.
