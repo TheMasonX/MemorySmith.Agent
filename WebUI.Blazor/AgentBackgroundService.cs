@@ -1257,6 +1257,15 @@ public sealed class AgentBackgroundService(
         if (chatInterpreter is null) return;
         if (worldEvent is not ChatEvent chat) return;
 
+        // Player diagnostics are useful context, but are not commands to execute.
+        if (chat.Message.StartsWith("[DEBUG]", StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogInformation("[player feedback] <{Username}> {Message}", chat.Username, chat.Message);
+            _chatLogger?.LogInbound(chat.Username, chat.Message);
+            _chatHistory?.Record(chat.Username, chat.Message);
+            return;
+        }
+
         // Sprint 54: filter Minecraft server commands (/give, /summon, /tp, etc.)
         // from intent parsing. These are recorded in chat history for LLM context
         // but should never be interpreted as player commands to the agent.
@@ -1644,7 +1653,7 @@ public sealed class AgentBackgroundService(
                 if (intent.Item == "follow_player" && chat.PlayerPos is { } targetPlayer)
                 {
                     moveActions.Add(ActionFactory.Create("MoveTo", ("x", targetPlayer.X), ("y", targetPlayer.Y),
-                        ("z", targetPlayer.Z), ("followPlayer", chat.Username)));
+                        ("z", targetPlayer.Z), ("followPlayer", chat.Username), ("playerCommand", true)));
                 }
                 else if (intent.X is { } nx && intent.Y is { } ny && intent.Z is { } nz)
                 {

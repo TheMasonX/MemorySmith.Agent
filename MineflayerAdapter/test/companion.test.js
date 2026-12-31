@@ -5,6 +5,7 @@ import { createCompanion } from '../companion.js';
 
 test('follow tracks the live entity until departure or stop', () => {
   const bot = new EventEmitter();
+  bot.chat = () => {};
   const entity = {position: { x: 1, y: 2, z: 3 }};
   bot.players = { Alex: {entity} };
   const changes = [];
@@ -21,4 +22,18 @@ test('follow tracks the live entity until departure or stop', () => {
   companion.follow('Alex');
   companion.stop();
   assert.deepEqual(changes.pop(), [null]);
+});
+
+test('a failed follow route stops and tells the player', () => {
+  const bot = new EventEmitter();
+  const messages = [];
+  const goals = [];
+  bot.chat = message => messages.push(message);
+  bot.players = { Alex: {entity:{position:{x:1,y:2,z:3}}} };
+  bot.pathfinder = {setMovements() {}, setGoal: goal => goals.push(goal)};
+  const companion = createCompanion(bot, () => ({}));
+  companion.follow('Alex');
+  bot.emit('path_update', {status:'noPath'});
+  assert.equal(goals.at(-1), null);
+  assert.match(messages[0], /route/);
 });

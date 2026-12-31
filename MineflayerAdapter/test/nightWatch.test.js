@@ -94,3 +94,18 @@ test('shelter work refuses unsafe or unrecognized actions', async()=>{
     blockAt:()=>({name:'air',boundingBox:'empty'}) };
   await assert.rejects(shelterActivity(bot,'place_torch',()=>false),/interrupted/);
 });
+
+test('a rejected refuge roof is deferred instead of retried forever', async()=>{
+  const { bot, feet } = fixture();
+  let attempts = 0;
+  bot.blockAt = p => {
+    const solid = p.y === 3 || ((p.x !== 0 || p.z !== 0) && p.y <= 6);
+    return {position:p,name:solid?'dirt':'air',boundingBox:solid?'block':'empty'};
+  };
+  bot.placeBlock = async()=>{ attempts++; throw new Error('Placement rejected'); };
+  assert.ok(refugePlan(bot));
+  await assert.rejects(repairRefuge(bot,()=>false),/Roof placement was rejected/);
+  assert.equal(attempts,4);
+  assert.equal(refugePlan(bot),null);
+  assert.equal(safeDescent(bot,feet.offset(0,3,0)),false);
+});

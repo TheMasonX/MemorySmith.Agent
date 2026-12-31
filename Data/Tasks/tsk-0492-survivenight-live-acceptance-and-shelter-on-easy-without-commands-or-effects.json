@@ -26,15 +26,21 @@
       "author": "anonymous",
       "body": "Redeployed Leo directly on LAN 62677. Chat triggered gathering and aboveground construction. After a breach and death, a fresh run with recovery redeploy sealed both wall gaps and cap at 96 1 118. Still sheltered at 16:35 with 4 HP, 17 food, zero current failures. Morning completion for Leo unconfirmed. 930 .NET and 25 Node tests plus lint passed. Latest chat grounding and nearby rooms commits remain source-only to preserve the live session.",
       "createdAtUtc": "2026-12-31T22:35:50.3014322Z"
+    },
+    {
+      "id": "c-784214282f7e48a8a9b299fbd0a74000",
+      "author": "anonymous",
+      "body": "Navigation live test on 1.16.5 survival: verified local waypoint travel from bedrock refuge; at 2 HP Leo died en route and respawned. A second nearby player come-here request reached within one block. No cheats or effects used. Overnight survival acceptance remains open.",
+      "createdAtUtc": "2026-12-31T23:34:33.8458969Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:27:24.6765243Z",
-  "updatedAtUtc": "2026-12-31T22:35:50.3014322Z",
+  "updatedAtUtc": "2026-12-31T23:34:33.8458969Z",
   "completedAtUtc": null,
-  "revision": 6,
+  "revision": 7,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

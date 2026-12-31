@@ -28,7 +28,7 @@ test('only open owned wall cells, stop on danger or changed blocks', async()=>{
   assert.deepEqual(dug,[feet.offset(1,1,0),feet.offset(1,0,0)]);
 });
 
-test('explicit player travel can open a changed natural cap despite nearby mobs', async()=>{
+test('explicit player travel leaves an underground refuge intact without enough dirt', async()=>{
   const feet = new Vec3(0,1,0);
   const dug = [];
   const bot = {
@@ -40,6 +40,6 @@ test('explicit player travel can open a changed natural cap despite nearby mobs'
   };
   rememberExit(bot,feet,true);
   bot.blockAt=p=>({position:p,name:p.y===3?'grass_block':'air',boundingBox:'empty'});
-  await assert.rejects(leaveShelter(bot,()=>false,new Set(['slime']),true),/three dirt/);
-  assert.deepEqual(dug,[feet.offset(0,2,0)]);
+  await leaveShelter(bot,()=>false,new Set(['slime']),true);
+  assert.deepEqual(dug,[]);
 });

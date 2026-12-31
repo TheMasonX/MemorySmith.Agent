@@ -46,7 +46,17 @@ export function createCompanion(bot, movements) {
     timer = setInterval(visit, 7000);
     visit();
   }
-  bot.on('entityGone', entity => { if (target === entity) stop(); });
+  bot.on('path_update', result => {
+    if (target && (result.status === 'noPath' || result.status === 'timeout')) {
+      stop();
+      bot.chat("I can't find a route to follow you. Please come closer or show me a path.");
+    }
+  });
+  bot.on('entityGone', entity => {
+    if (target !== entity) return;
+    stop();
+    bot.chat("I've lost sight of you. Come closer and ask me to follow again.");
+  });
   bot.on('death', stop);
   bot.once('end', stop);
   return { follow, patrol, stop };

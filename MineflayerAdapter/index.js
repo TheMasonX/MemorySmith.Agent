@@ -1,3 +1,4 @@
+import { navigatePlayer, verifiedGoto } from './playerNavigation.js';
 import { shelterActivity } from './shelterActivity.js';
 /**
  * MineflayerAdapter — Node.js bridge between the MemorySmith.Agent C# host
@@ -717,6 +718,16 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
     case 'move': {
       if (args.followPlayer) {
+        const player = bot.players[args.followPlayer]?.entity;
+        if (player && args.playerCommand === true) {
+          try {
+            await navigatePlayer(bot, player.position.floored(), createMovements(bot), pfGoals.GoalNear, () => _stopRequested);
+          } catch (err) {
+            if (!_stopRequested) bot.chat("I couldn't reach you to follow. " + err.message);
+            sendEvent('moveComplete', { ...botPos(), correlationId, failed: true });
+            throw err;
+          }
+        }
         const started = companion?.follow(args.followPlayer);
         if (!started) bot.chat("I can't see you anymore. Come closer and ask me again.");
         sendEvent('moveComplete', { ...botPos(), correlationId, failed: !started });
@@ -728,7 +739,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // Sprint 55 Wave C: clamp target Y to ground level if above ground.
       // Prevents "Took too long to decide path to goal" errors when the LLM
       // picks a Y value 3+ blocks above the actual ground surface.
-      const surfaceY = findGroundY(x, z);
+      const surfaceY = args.playerCommand === true ? null : findGroundY(x, z);
       if (surfaceY != null && y > surfaceY) {
         logStructured('debug', 'move', 'clamped Y to surface level', { originalY: y, clampedY: surfaceY, x, z });
         y = surfaceY;
@@ -751,7 +762,11 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // The error IS re-thrown after the failure event so the outer drainQueue
       // catch also emits actionFailed for the C# outcome correlator.
       try {
-        await bot.pathfinder.goto(new pfGoals.GoalNear(x, y, z, 1));
+        if (args.playerCommand === true) {
+          await navigatePlayer(bot, toVec3(x,y,z), movements, pfGoals.GoalNear, () => _stopRequested);
+        } else {
+          await verifiedGoto(bot, new pfGoals.GoalNear(x,y,z,1), () => _stopRequested);
+        }
         sendEvent('moveComplete', { ...botPos(), correlationId });
       } catch (err) {
         if (_stopRequested && err.name === 'GoalChanged') break;

@@ -117,11 +117,26 @@ export async function seekShelter(bot, stopped, GoalBlock) {
 
 const soil = new Set(['grass_block','dirt']);
 const foundation = new Set(['stone','dirt','bedrock','grass_block']);
+const blockedCaps = new WeakMap();
+const capRetryDelayMs = 60000;
+
+function capBlocked(bot, position) {
+  return (blockedCaps.get(bot)?.get(position.toString()) ?? 0) > Date.now();
+}
+
+function deferCap(bot, position) {
+  if (!blockedCaps.has(bot)) blockedCaps.set(bot,new Map());
+  const blocked = blockedCaps.get(bot);
+  const now = Date.now();
+  for (const [key,until] of blocked) if (until <= now) blocked.delete(key);
+  blocked.set(position.toString(),now+capRetryDelayMs);
+}
 
 // A deliberately short descent. Check every landing, wall and the final
 // floor before breaking ground. Never open a shaft in unknown terrain.
 export function safeDescent(bot, start) {
   if (bot.game?.gameMode !== 'survival' || bot.game.dimension !== 'overworld') return false;
+  if (capBlocked(bot,start.offset(0,-1,0))) return false;
   if (Object.values(bot.players).some(p => p.entity && p.entity !== bot.entity &&
       p.entity.position.distanceTo(start) < 5)) return false;
   if (bot.blockAt(start.offset(0,-1,0))?.name !== 'grass_block') return false;
@@ -164,10 +179,11 @@ export async function digRefuge(bot, stopped) {
 // Resume only inside a narrow soil pocket with natural support and a clear cap.
 export function refugePlan(bot) {
   const feet = bot.entity.position.floored();
+  if (capBlocked(bot,feet.offset(0,2,0))) return null;
   if (!foundation.has(bot.blockAt(feet.offset(0,-1,0))?.name) ||
       !air.has(bot.blockAt(feet.offset(0,2,0))?.name)) return null;
   const walls = [];
-  let support;
+  const supports = [];
   for (const side of sides) {
     const base = feet.plus(side);
     if (!foundation.has(bot.blockAt(base.offset(0,-1,0))?.name)) return null;
@@ -177,17 +193,17 @@ export function refugePlan(bot) {
       if (air.has(name)) walls.push(p);
       else if (!soil.has(name)) return null;
     }
-    if (soil.has(bot.blockAt(base.offset(0,2,0))?.name)) support = side;
+    if (soil.has(bot.blockAt(base.offset(0,2,0))?.name)) supports.push(side);
   }
-  if (!support || walls.length > 2) return null;
+  if (!supports.length || walls.length > 2) return null;
   const dirt = bot.inventory.items().filter(i=>i.name==="dirt").reduce((n,i)=>n+i.count,0);
-  return dirt >= walls.length+1 ? {feet,walls,support} : null;
+  return dirt >= walls.length+1 ? {feet,walls,support:supports[0],supports} : null;
 }
 
 export async function repairRefuge(bot,stopped) {
   const plan = refugePlan(bot);
   if (!plan) throw new Error("No repairable soil pocket");
-  const {feet,walls,support:side} = plan;
+  const {feet,walls,supports} = plan;
   const check = () => {
     if (stopped() || bot.health <= 0 || bot.game.gameMode !== "survival" ||
         !bot.entity.position.floored().equals(feet)) throw new Error("Refuge repair interrupted");
@@ -203,10 +219,29 @@ export async function repairRefuge(bot,stopped) {
   }
   check();
   const cap = feet.offset(0,2,0);
-  const support = bot.blockAt(cap.plus(side));
-  if (!soil.has(support?.name) || !air.has(bot.blockAt(cap)?.name))
-    throw new Error('Roof obstructed');
-  await bot.placeBlock(support,side.scaled(-1));
+  if (!air.has(bot.blockAt(cap)?.name)) throw new Error('Roof obstructed');
+  let placed = false;
+  let lastError;
+  for (const side of supports) {
+    check();
+    const support = bot.blockAt(cap.plus(side));
+    if (!soil.has(support?.name)) continue;
+    try {
+      await bot.placeBlock(support,side.scaled(-1));
+    } catch (err) {
+      if (stopped()) throw err;
+      lastError = err;
+    }
+    if (bot.blockAt(cap)?.name === 'dirt') {
+      placed = true;
+      break;
+    }
+  }
+  if (!placed) {
+    deferCap(bot,cap);
+    throw new Error('Roof placement was rejected; trying another shelter site' +
+      (lastError ? ` (${lastError.message})` : ''));
+  }
   if (!enclosed(bot,feet)) throw new Error('Refuge not sealed');
   rememberExit(bot,feet,true);
 }

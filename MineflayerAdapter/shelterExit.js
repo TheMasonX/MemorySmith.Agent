@@ -60,6 +60,12 @@ export async function leaveShelter(bot, stopped, hostiles, playerCommand = false
   if (!record) return;
   const { feet, underground, cells } = record;
   if (!bot.entity.position.floored().equals(feet)) return forgetExit(bot);
+  // A player travel request can use the navigator's bounded natural-block escape.
+  // Leave the refuge intact when there is insufficient material for a pillar.
+  if (playerCommand && underground) {
+    const dirtCount = bot.inventory.items().filter(i=>i.name==='dirt').reduce((n,i)=>n+i.count,0);
+    if (dirtCount < 3) return forgetExit(bot);
+  }
   const surface = underground ? feet.offset(0,3,0) : feet.offset(2,0,0);
   const check = () => {
     if (stopped() || bot.health <= 0 || bot.game.gameMode !== 'survival')
@@ -80,13 +86,6 @@ export async function leaveShelter(bot, stopped, hostiles, playerCommand = false
         !(playerCommand && underground && ['dirt','grass_block','stone','cobblestone'].includes(block?.name)))
       throw new Error('Shelter exit changed');
     await bot.dig(block);
-  }
-  if (underground && playerCommand) {
-    const dirtCount = bot.inventory.items().filter(i=>i.name==='dirt').reduce((n,i)=>n+i.count,0);
-    if (dirtCount < 3) {
-      forgetExit(bot);
-      throw new Error('I need three dirt blocks to climb out');
-    }
   }
   if (underground) {
     await bot.waitForTicks(16);
