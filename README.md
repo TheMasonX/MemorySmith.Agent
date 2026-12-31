@@ -4,7 +4,7 @@
 
 A modular autonomous agent framework that treats Minecraft as a *world adapter* and uses the [MemorySmith](https://github.com/TheMasonX/MemorySmith) wiki as long-term memory.
 
-**v0.65.0** — Safe shutdown from the dashboard and a redeploy script — 902 tests
+**v0.66.0** — Audit quick wins: command deny-list, reconnect and archiving fixes — 921 tests
 
 ## Dashboard, API and MCP
 

@@ -1,0 +1,40 @@
+﻿{
+  "id": "tsk-0487-msa-bug-audit-round-1-2-bugs-and-risks",
+  "key": "TSK-0487",
+  "title": "MSA bug audit: round 1-2 bugs and risks",
+  "description": "IDs: BUG-4 (concurrent ClientWebSocket.SendAsync is not serialised; verify), BUG-5 (SendEmergencyStop ~3579-3592), BUG-6, BUG-8, BUG-9, BUG-10 (unhandled rejection exits the Node process after 500 ms; verify), BUG-11 (dead distance gate in IsDirectedAtBot; verify intent), BUG-12 (GZip archives saved with .zip extension), RISK-1 to RISK-4. Check each against the audit doc section before work. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-ce7baa4c385c4980bd753a8dacf45739",
+      "author": "anonymous",
+      "body": "v0.66.0: BUG-12 fixed (archives are .gz). Testing it exposed a second bug: the source log was deleted while still open, so on Windows it was never removed; now fixed. Test in QuickWinsTests, 921/921. All other items remain.",
+      "createdAtUtc": "2026-12-31T20:18:29.3493027Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:24.3693769Z",
+  "updatedAtUtc": "2026-12-31T20:18:29.3493027Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0487-msa-bug-audit-round-1-2-bugs-and-risks.json"
+}

@@ -1,0 +1,41 @@
+﻿{
+  "id": "tsk-0473-msa-bug-audit-websocket-bridge-reconnect-and-clean-close-handling",
+  "key": "TSK-0473",
+  "title": "MSA bug audit: WebSocket bridge reconnect and clean-close handling",
+  "description": "IDs: BUG-1, WS-1 (retry counter never resets after a successful connect, WebSocketBridge.cs ~180-252), BUG-2, WS-2 (clean Close silently ends the receive loop, ~272), ABS-R2 (AgentBackgroundService connect and ExecuteAsync shutdown and reconnect paths, ~513-610). Overlaps existing TSK-0396 (ParseEvent handlers), so check it first. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:bug",
+    "domain:websocket"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-1b91d5f386b44abd9ef849502b87a5ee",
+      "author": "anonymous",
+      "body": "v0.66.0: BUG-1/WS-1 fixed in WebSocketBridge (fresh retry budget per outage, failed reconnects no longer read as a clean exit, LogError on exhaustion); tests in WebSocketBridgeTests, 921/921. Remaining: BUG-2/WS-2 (a clean close still ends the receive loop and the agent silently stops acting; recommended next) and ABS-R2.",
+      "createdAtUtc": "2026-12-31T20:18:28.5017498Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:22.6365497Z",
+  "updatedAtUtc": "2026-12-31T20:18:28.5017498Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0473-msa-bug-audit-websocket-bridge-reconnect-and-clean-close-handling.json"
+}

@@ -25,6 +25,7 @@ public sealed class LlmChatInterpreter(
     IWikiSource? wiki = null) : IChatInterpreter
 {
     private const int MaxWikiAnswerLength = 400;
+    private const string CutOffQuestion = "Can you say that again, a bit more specifically?";
 
     private readonly IntentManager? _intentManager = intentManager;
 
@@ -246,7 +247,8 @@ public sealed class LlmChatInterpreter(
             if (!m.Success)
             {
                 // Sprint 20: try to salvage intent from truncated JSON (no closing brace).
-                return TryParseTruncatedJson(json, logger);
+                var salvaged = TryParseTruncatedJson(json, logger);
+                return salvaged is null ? null : ApplyConfidenceGate(salvaged, confidenceThreshold, logger);
             }
 
             using var doc  = JsonDocument.Parse(m.Value);
@@ -260,10 +262,10 @@ public sealed class LlmChatInterpreter(
             var response = GetStr(root, "response") ?? string.Empty;
             var item      = GetStr(root, "item");
             var blueprint = GetStr(root, "blueprint");
-            var count     = GetInt(root, "count");
-            var x         = GetInt(root, "x");
-            var y         = GetInt(root, "y");
-            var z         = GetInt(root, "z");
+            var count     = GetInt(root, "count", logger);
+            var x         = GetInt(root, "x", logger);
+            var y         = GetInt(root, "y", logger);
+            var z         = GetInt(root, "z", logger);
 
             // Sprint 35 P1-A: read confidence and clarificationQuestion from IntentDraft schema
             var confidence = GetDouble(root, "confidence") ?? 1.0;
@@ -282,19 +284,9 @@ public sealed class LlmChatInterpreter(
                 if (steps.Count > 0) nextSteps = steps;
             }
 
-            // Low confidence → override intent to "clarify" (bot sends the question as response)
-            if (confidence < confidenceThreshold && !string.IsNullOrWhiteSpace(clarifyQ))
-            {
-                logger?.LogDebug("[llm] confidence={Confidence:F2} < threshold={Threshold:F2} — requesting clarification",
-                    confidence, confidenceThreshold);
-                return new IntentDraft(addressed, "clarify",
-                    item, blueprint, count, x, y, z,
-                    confidence, clarifyQ, clarifyQ, nextSteps);
-            }
-
-            return new IntentDraft(addressed, intent,
+            return ApplyConfidenceGate(new IntentDraft(addressed, intent,
                 item, blueprint, count, x, y, z,
-                confidence, clarifyQ, response, nextSteps);
+                confidence, clarifyQ, response, nextSteps), confidenceThreshold, logger);
         }
         catch (Exception ex)
         {
@@ -310,12 +302,25 @@ public sealed class LlmChatInterpreter(
         return null;
     }
 
-    private static int? GetInt(JsonElement root, string key)
+    // Low confidence with a question to ask: ask it instead of acting.
+    private static IntentDraft ApplyConfidenceGate(
+        IntentDraft draft, double threshold, ILogger<LlmChatInterpreter>? logger)
+    {
+        if (draft.Confidence >= threshold || string.IsNullOrWhiteSpace(draft.ClarificationQuestion))
+            return draft;
+        logger?.LogDebug("[llm] confidence={Confidence:F2} < threshold={Threshold:F2} — requesting clarification",
+            draft.Confidence, threshold);
+        return draft with { Intent = "clarify", Response = draft.ClarificationQuestion };
+    }
+
+    private static int? GetInt(JsonElement root, string key, ILogger? logger)
     {
         if (root.TryGetProperty(key, out var el))
         {
-            if (el.ValueKind == JsonValueKind.Number) return el.GetInt32();
+            if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out var number)) return number;
             if (el.ValueKind == JsonValueKind.String && int.TryParse(el.GetString(), out var i)) return i;
+            if (el.ValueKind != JsonValueKind.Null)
+                logger?.LogWarning("[llm] ignoring '{Key}': {Value} is not a whole number", key, el.GetRawText());
         }
         return null;
     }
@@ -368,10 +373,22 @@ public sealed class LlmChatInterpreter(
             var blueprint = bpM.Success    ? bpM.Groups["v"].Value    : null;
             int? count    = countM.Success && int.TryParse(countM.Groups["v"].Value, out var c) ? c : null;
 
+            var confidenceM = Regex.Match(json,
+                @"""confidence""\s*:\s*""?(?<v>\d+(\.\d+)?)", RegexOptions.IgnoreCase);
+            var confidence = confidenceM.Success && double.TryParse(confidenceM.Groups["v"].Value,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var parsed) ? parsed : 1.0;
+
+            var questionM = Regex.Match(json,
+                @"""clarificationQuestion""\s*:\s*""(?<v>[^""\\]*(?:\\.[^""\\]*)*)(?<end>"")?");
+            string? question = null;
+            if (questionM.Success)
+                question = questionM.Groups["end"].Success ? questionM.Groups["v"].Value : CutOffQuestion;
+
             return new IntentDraft(addressed, intent,
                 item, blueprint, count,
                 null, null, null,
-                1.0, null, response);
+                confidence, question, response);
         }
         catch (Exception ex)
         {

@@ -66,6 +66,74 @@ public sealed class WebSocketBridgeTests
         await serverTask;
     }
 
+    [Test]
+    public async Task ReceiveAsync_RetryBudgetResetsAfterEachSuccessfulReconnect()
+    {
+        const int drops = 5; // more than the per-outage retry budget
+        var port = GetAvailablePort();
+        using var listener = new HttpListener();
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        listener.Start();
+
+        using var bridge = new WebSocketBridge($"ws://127.0.0.1:{port}/", retryDelay: TimeSpan.Zero);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var accept = AcceptAsync(listener);
+        await bridge.ConnectAsync(cancellation.Token);
+        await using var events = bridge.ReceiveAsync(cancellation.Token).GetAsyncEnumerator();
+
+        for (var i = 0; i <= drops; i++)
+        {
+            var socket = await accept;
+            await socket.SendAsync(Encoding.UTF8.GetBytes("{\"event\":\"spawn\",\"x\":1,\"y\":2,\"z\":3}"),
+                WebSocketMessageType.Text, true, cancellation.Token);
+            Assert.That(await events.MoveNextAsync(), Is.True, $"no event after {i} drops");
+            if (i == drops) break;
+            accept = AcceptAsync(listener);
+            socket.Abort();
+        }
+
+        await cancellation.CancelAsync();
+    }
+
+    [Test]
+    public async Task ReceiveAsync_CompletesAndLogsError_WhenReconnectIsExhausted()
+    {
+        var port = GetAvailablePort();
+        using var listener = new HttpListener();
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        listener.Start();
+
+        var logger = new TestLogger<WebSocketBridge>();
+        using var bridge = new WebSocketBridge($"ws://127.0.0.1:{port}/", logger, TimeSpan.Zero);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var accept = AcceptAsync(listener);
+        await bridge.ConnectAsync(cancellation.Token);
+        await using var events = bridge.ReceiveAsync(cancellation.Token).GetAsyncEnumerator();
+        var socket = await accept;
+
+        var rejectReconnects = Task.Run(async () =>
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var context = await listener.GetContextAsync();
+                context.Response.StatusCode = 400;
+                context.Response.Close();
+            }
+        });
+        socket.Abort();
+
+        Assert.That(await events.MoveNextAsync(), Is.False);
+        Assert.That(cancellation.IsCancellationRequested, Is.False);
+        await rejectReconnects;
+        Assert.That(logger.Entries.Count(e => e.Level == LogLevel.Error), Is.EqualTo(1));
+    }
+
+    private static async Task<WebSocket> AcceptAsync(HttpListener listener)
+    {
+        var context = await listener.GetContextAsync();
+        return (await context.AcceptWebSocketAsync(null)).WebSocket;
+    }
+
     private static Task SendSpawnEventAsync(HttpListener listener) =>
         SendEventsAsync(listener, "{\"event\":\"spawn\",\"x\":10,\"y\":64,\"z\":20}");
 

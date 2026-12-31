@@ -8,6 +8,8 @@ using System.Text.RegularExpressions;
 /// <summary>Translate explicit single-cell steps into one verifiable build.</summary>
 public static class ChatConstruction
 {
+    // Longer numbers in a build step are rejected so later coordinate maths cannot overflow.
+    private const int MaxStepDigits = 8;
     public static IntentDraft PreferNamedPrefab(IntentDraft draft, string message, string botName)
     {
         if (draft.Intent is not ("place" or "build")) return draft;
@@ -34,7 +36,7 @@ public static class ChatConstruction
         if (steps.Count is 0 or > 255 || !Add(first)) return null;
         foreach (var step in steps)
         {
-            if (Regex.IsMatch(step, @"\d{9,}") || IntentManager.ParseCommandString(step) is not PlaceGoalRequest { Count: 1 } cell || !Add(cell))
+            if (Regex.IsMatch(step, $@"\d{{{MaxStepDigits + 1},}}") || IntentManager.ParseCommandString(step) is not PlaceGoalRequest { Count: 1 } cell || !Add(cell))
                 return null;
         }
         if (first.Count != 1 && first.Count != cells.Count) return null;

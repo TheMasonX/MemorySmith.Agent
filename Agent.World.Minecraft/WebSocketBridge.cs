@@ -38,8 +38,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 /// This bridge forwards the value as-is (no lowercasing). See ADR-010.
 /// </summary>
 public sealed class WebSocketBridge(string uri,
-    ILogger<WebSocketBridge>? logger = null) : IDisposable
+    ILogger<WebSocketBridge>? logger = null, TimeSpan? retryDelay = null) : IDisposable
 {
+    private const int MaxReconnectAttempts = 3;
+    private static readonly TimeSpan DefaultRetryDelay = TimeSpan.FromSeconds(5);
+    private readonly TimeSpan _retryDelay = retryDelay ?? DefaultRetryDelay;
     private readonly ILogger<WebSocketBridge> _logger = logger ?? NullLogger<WebSocketBridge>.Instance;
     private ClientWebSocket? _ws;
     private readonly Uri _uri = new(uri);
@@ -63,24 +66,7 @@ public sealed class WebSocketBridge(string uri,
         string? adapterSecret = null)
     {
         _adapterSecret = adapterSecret;
-        _ws = new ClientWebSocket();
-        await _ws.ConnectAsync(_uri, cancellationToken);
-
-        // Sprint 32 SEC-02: send handshake message so the Node.js server can validate
-        // the shared secret before accepting commands. The secret is never logged.
-        // When null or empty, no handshake is sent (dev/localhost mode).
-        if (!string.IsNullOrWhiteSpace(adapterSecret))
-        {
-            using var ms = new System.IO.MemoryStream();
-            using var writer = new Utf8JsonWriter(ms);
-            writer.WriteStartObject();
-            writer.WriteString("type", "handshake");
-            writer.WriteString("secret", adapterSecret);
-            writer.WriteEndObject();
-            await writer.FlushAsync(cancellationToken);
-            await _ws.SendAsync(ms.ToArray(), WebSocketMessageType.Text,
-                endOfMessage: true, cancellationToken);
-        }
+        await OpenSocketAsync(cancellationToken);
 
         // Start background receive loop
         _receiveCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -162,88 +148,54 @@ public sealed class WebSocketBridge(string uri,
 
     private async Task RunReceiveLoopWithRetryAsync(CancellationToken ct)
     {
-        const int maxRetries = 3;
-        const int retryDelayMs = 5000;
+        var connected = true;
+        var failedAttempts = 0;
 
         try
         {
-            for (var attempt = 0; attempt <= maxRetries; attempt++)
+            while (!ct.IsCancellationRequested)
             {
-                if (ct.IsCancellationRequested) return;
-
                 try
                 {
+                    if (!connected)
+                    {
+                        await Task.Delay(_retryDelay, ct);
+                        await OpenSocketAsync(ct);
+                        connected = true;
+                        _logger.LogInformation("WebSocketBridge: Reconnect succeeded (attempt {Attempt})",
+                            failedAttempts + 1);
+                        failedAttempts = 0; // each outage gets a fresh retry budget
+                    }
+
                     await ReceiveLoopAsync(ct);
                     return; // Normal completion (connection closed cleanly)
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
                     _logger.LogInformation("WebSocketBridge: Receive loop cancelled (normal shutdown)");
                     return;
                 }
-                catch (WebSocketException ex) when (attempt < maxRetries)
+                catch (Exception ex) when (connected)
                 {
-                    _logger.LogWarning(ex,
-                        "WebSocketBridge: Receive loop crashed (attempt {Attempt}/{MaxRetries}). Reconnecting in {DelayMs}ms...",
-                        attempt + 1, maxRetries, retryDelayMs);
-                }
-                catch (Exception ex) when (attempt < maxRetries)
-                {
-                    _logger.LogWarning(ex,
-                        "WebSocketBridge: Receive loop crashed with unexpected error (attempt {Attempt}/{MaxRetries}). Reconnecting in {DelayMs}ms...",
-                        attempt + 1, maxRetries, retryDelayMs);
-                }
-
-                // Attempt reconnection
-                try
-                {
-                    await Task.Delay(retryDelayMs, ct);
-
-                    // Dispose old socket and reconnect
-                    if (_ws is not null)
-                    {
-                        try { _ws.Dispose(); }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "WebSocketBridge: disposing old socket failed: {Message}", ex.Message);
-                        }
-                    }
-
-                    _ws = new ClientWebSocket();
-                    await _ws.ConnectAsync(_uri, ct);
-
-                    // Re-send handshake if previously configured
-                    if (!string.IsNullOrWhiteSpace(_adapterSecret))
-                    {
-                        using var ms = new System.IO.MemoryStream();
-                        using var writer = new Utf8JsonWriter(ms);
-                        writer.WriteStartObject();
-                        writer.WriteString("type", "handshake");
-                        writer.WriteString("secret", _adapterSecret);
-                        writer.WriteEndObject();
-                        await writer.FlushAsync(ct);
-                        await _ws.SendAsync(ms.ToArray(), WebSocketMessageType.Text,
-                            endOfMessage: true, ct);
-                    }
-
-                    _logger.LogInformation("WebSocketBridge: Reconnect succeeded (attempt {Attempt})", attempt + 1);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
+                    connected = false;
+                    _logger.LogWarning(ex, "WebSocketBridge: Connection lost. Reconnecting in {DelayMs}ms...",
+                        _retryDelay.TotalMilliseconds);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex,
-                        "WebSocketBridge: Reconnect failed (attempt {Attempt}/{MaxRetries})",
-                        attempt + 1, maxRetries);
+                    failedAttempts++;
+                    _logger.LogWarning(ex, "WebSocketBridge: Reconnect failed (attempt {Attempt}/{MaxAttempts})",
+                        failedAttempts, MaxReconnectAttempts);
+
+                    if (failedAttempts >= MaxReconnectAttempts)
+                    {
+                        _logger.LogError(
+                            "WebSocketBridge: All {MaxAttempts} reconnect attempts failed. Agent is permanently deaf.",
+                            MaxReconnectAttempts);
+                        return;
+                    }
                 }
             }
-
-            // All retries exhausted — permanent failure
-            _logger.LogError(
-                "WebSocketBridge: All {MaxRetries} reconnect attempts failed. Agent is permanently deaf.",
-                maxRetries);
         }
         finally
         {
@@ -252,6 +204,28 @@ public sealed class WebSocketBridge(string uri,
             // are never left suspended on a clean shutdown.
             _inbound.Writer.TryComplete();
         }
+    }
+
+    /// <summary>Replaces the socket, connects, and sends the handshake when a secret is configured.</summary>
+    private async Task OpenSocketAsync(CancellationToken ct)
+    {
+        _ws?.Dispose();
+        _ws = new ClientWebSocket();
+        await _ws.ConnectAsync(_uri, ct);
+
+        // Sprint 32 SEC-02: send handshake message so the Node.js server can validate
+        // the shared secret before accepting commands. The secret is never logged.
+        // When null or empty, no handshake is sent (dev/localhost mode).
+        if (string.IsNullOrWhiteSpace(_adapterSecret)) return;
+
+        using var ms = new System.IO.MemoryStream();
+        using var writer = new Utf8JsonWriter(ms);
+        writer.WriteStartObject();
+        writer.WriteString("type", "handshake");
+        writer.WriteString("secret", _adapterSecret);
+        writer.WriteEndObject();
+        await writer.FlushAsync(ct);
+        await _ws.SendAsync(ms.ToArray(), WebSocketMessageType.Text, endOfMessage: true, ct);
     }
 
     private async Task ReceiveLoopAsync(CancellationToken ct)

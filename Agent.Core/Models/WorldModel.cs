@@ -20,6 +20,19 @@ public sealed class WorldModel : IWorldModel
     // Running uncertainty tracking — plain Queue guarded by _lock (no need for ConcurrentQueue)
     private readonly Queue<double> _recentDeviationScores = new();
     private const int MaxDeviationSamples = 20;
+
+    private const int FullVital = 20; // health and food points
+    private const int ActivityFoodCost = 1;
+    private const double FullDeviationDistance = 50.0;
+
+    private const double StatusConfidence = 1.0;
+    private const double MoveConfidence = 0.95;
+    private const double MineConfidence = 0.90;
+    private const double PlaceConfidence = 0.85;
+    private const double SmeltConfidence = 0.80;
+    private const double CraftConfidence = 0.75; // ingredients are uncertain
+    private const double LowConfidence = 0.50;
+    private const double UnknownToolConfidence = 0.30;
     private double _cachedUncertainty;
 
     public ObservationState Observed
@@ -45,9 +58,9 @@ public sealed class WorldModel : IWorldModel
         // Spr�nt 25 P1-A: separate dictionary instances for each state.
         // Previously a single empty dict was shared between _observed and _belief,
         // meaning mutations to one would silently corrupt the other.
-        _observed = new ObservationState(20, 20, new Position(0, 0, 0),
+        _observed = new ObservationState(FullVital, FullVital, new Position(0, 0, 0),
             new Dictionary<string, int>(), [], _timeProvider.UtcNow);
-        _belief = new BeliefState(20, 20, new Position(0, 0, 0),
+        _belief = new BeliefState(FullVital, FullVital, new Position(0, 0, 0),
             new Dictionary<string, int>(), [], _timeProvider.UtcNow);
     }
 
@@ -113,16 +126,16 @@ public sealed class WorldModel : IWorldModel
             var dz = pp.Z - ap.Z;
             var dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
             // Normalize: 0 = perfect, approaches 1 as distance grows
-            score += Math.Min(dist / 50.0, 1.0);
+            score += Math.Min(dist / FullDeviationDistance, 1.0);
             factors++;
         }
 
         // Health deviation
-        score += Math.Abs(prediction.PredictedHealth - actual.Health) / 20.0;
+        score += Math.Abs(prediction.PredictedHealth - actual.Health) / (double)FullVital;
         factors++;
 
         // Food deviation
-        score += Math.Abs(prediction.PredictedFood - actual.Food) / 20.0;
+        score += Math.Abs(prediction.PredictedFood - actual.Food) / (double)FullVital;
         factors++;
 
         var deviation = factors > 0 ? score / factors : 0.0;
@@ -196,16 +209,16 @@ public sealed class WorldModel : IWorldModel
         var z = GetIntArg(args, "z");
         return new PredictionState("move", args,
             new Position(x, y, z),
-            b.Health, b.Food - 1, // walking costs food
+            b.Health, AfterActivity(b.Food), // walking costs food
             b.Inventory,
-            0.95,
+            MoveConfidence,
             $"Move to ({x},{y},{z}); food -1 for travel cost");
     }
 
     private static PredictionState PredictStatus(BeliefState b) =>
         new("status", new Dictionary<string, object?>(),
             b.Position, b.Health, b.Food, b.Inventory,
-            1.0, "Status query — no state change");
+            StatusConfidence, "Status query — no state change");
 
     private static PredictionState PredictMine(BeliefState b, IReadOnlyDictionary<string, object?> args)
     {
@@ -217,8 +230,8 @@ public sealed class WorldModel : IWorldModel
         var itemKey = CommonMinecraftBlocks.ResolveBlockDrop(block);
         newInv[itemKey] = newInv.GetValueOrDefault(itemKey) + count;
         return new PredictionState("mine", args,
-            b.Position, b.Health, b.Food - 1,
-            newInv, 0.90,
+            b.Position, b.Health, AfterActivity(b.Food),
+            newInv, MineConfidence,
             $"Mine {count}x {block} → +{count} {itemKey}; food -1");
     }
 
@@ -230,7 +243,7 @@ public sealed class WorldModel : IWorldModel
         newInv[item] = newInv.GetValueOrDefault(item) + count;
         return new PredictionState("craft", args,
             b.Position, b.Health, b.Food,
-            newInv, 0.75, // crafting has ingredients uncertainty
+            newInv, CraftConfidence,
             $"Craft {count}x {item}");
     }
 
@@ -242,7 +255,7 @@ public sealed class WorldModel : IWorldModel
     /// </summary>
     private static PredictionState PredictPlace(BeliefState b, IReadOnlyDictionary<string, object?> args)
     {
-        var material = GetStrArg(args, "material") ?? GetStrArg(args, "block", "unknown");
+        var material = GetOptionalStrArg(args, "material") ?? GetStrArg(args, "block");
         var count = GetIntArg(args, "count", 1);
         var newInv = new Dictionary<string, int>(b.Inventory);
 
@@ -257,7 +270,7 @@ public sealed class WorldModel : IWorldModel
         }
 
         return new PredictionState("place", args, b.Position, b.Health, b.Food, newInv,
-            0.85, $"Place {count}x {material} — deduct {count} from inventory");
+            PlaceConfidence, $"Place {count}x {material} — deduct {count} from inventory");
     }
 
     /// <summary>
@@ -313,24 +326,24 @@ public sealed class WorldModel : IWorldModel
             newInv[output] = newInv.GetValueOrDefault(output) + count;
 
             return new PredictionState("smelt", args, b.Position, b.Health, b.Food, newInv,
-                0.80, $"Smelt {count}x {input} → +{count} {output}");
+                SmeltConfidence, $"Smelt {count}x {input} → +{count} {output}");
         }
 
         return new PredictionState("smelt", args, b.Position, b.Health, b.Food, b.Inventory,
-            0.50, $"Smelt {input} — unknown output, low confidence");
+            LowConfidence, $"Smelt {input} — unknown output, low confidence");
     }
 
     private static PredictionState PredictWander(BeliefState b, IReadOnlyDictionary<string, object?> args) =>
-        new("wander", args, null, b.Health, b.Food - 1, b.Inventory,
-            0.50, "Wander — position unpredictable");
+        new("wander", args, null, b.Health, AfterActivity(b.Food), b.Inventory,
+            LowConfidence, "Wander — position unpredictable");
 
     private static PredictionState PredictNoChange(BeliefState b, string tool, IReadOnlyDictionary<string, object?> args) =>
         new(tool, args, b.Position, b.Health, b.Food, b.Inventory,
-            1.0, $"{tool} — no state change expected");
+            StatusConfidence, $"{tool} — no state change expected");
 
     private static PredictionState PredictUnknown(BeliefState b, string tool, IReadOnlyDictionary<string, object?> args) =>
         new(tool, args, null, b.Health, b.Food, b.Inventory,
-            0.30, $"Unknown tool '{tool}' — low confidence prediction");
+            UnknownToolConfidence, $"Unknown tool '{tool}' — low confidence prediction");
 
     /// <summary>
     /// Extracts an integer argument from the args dictionary.
@@ -352,6 +365,13 @@ public sealed class WorldModel : IWorldModel
 
     private static string GetStrArg(IReadOnlyDictionary<string, object?> args, string key, string fallback = "unknown")
     {
-        return args.TryGetValue(key, out var v) && v is string s ? s : fallback;
+        return GetOptionalStrArg(args, key) ?? fallback;
     }
+
+    private static string? GetOptionalStrArg(IReadOnlyDictionary<string, object?> args, string key)
+    {
+        return args.TryGetValue(key, out var v) && v is string s ? s : null;
+    }
+
+    private static int AfterActivity(int food) => Math.Max(0, food - ActivityFoodCost);
 }

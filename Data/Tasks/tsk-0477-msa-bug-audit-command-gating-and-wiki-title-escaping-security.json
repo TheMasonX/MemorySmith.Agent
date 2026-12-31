@@ -1,0 +1,42 @@
+﻿{
+  "id": "tsk-0477-msa-bug-audit-command-gating-and-wiki-title-escaping-security",
+  "key": "TSK-0477",
+  "title": "MSA bug audit: command gating and wiki title escaping (security)",
+  "description": "IDs: BUG-7 (denied-command split uses only the space character, AgentBackgroundService ~470-508 and ~1408-1440, High), LLM-6 (denylist is an exact match on the first token, so namespaced spellings like minecraft:op may pass; verify server acceptance first), LLM-4 (wiki title escaping), SEC-4. Keep the /op and /give LAN caveat from AGENTS.md in mind. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:bug",
+    "type:security",
+    "domain:chat"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-4befd134216e497db57c472e6c018abf",
+      "author": "anonymous",
+      "body": "v0.66.0: BUG-7/SEC-4 fixed via WebUI.Blazor/CommandPolicy.cs (any whitespace, multi-line rejected, minecraft: prefix, /tp and /xp aliases) and a longer deny-list; /give stays allowed for creative provisioning. This covers the LLM-6 namespaced spelling; live server acceptance was not tested. Tests in QuickWinsTests, 921/921. Remaining: LLM-4 (wiki title escaping).",
+      "createdAtUtc": "2026-12-31T20:18:28.6832747Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:23.1594834Z",
+  "updatedAtUtc": "2026-12-31T20:18:28.6832747Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0477-msa-bug-audit-command-gating-and-wiki-title-escaping-security.json"
+}

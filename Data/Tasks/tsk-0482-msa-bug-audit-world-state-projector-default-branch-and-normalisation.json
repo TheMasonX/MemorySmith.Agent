@@ -1,0 +1,47 @@
+﻿{
+  "id": "tsk-0482-msa-bug-audit-world-state-projector-default-branch-and-normalisation",
+  "key": "TSK-0482",
+  "title": "MSA bug audit: world state projector default branch and normalisation",
+  "description": "IDs: PROJ-1 (WorldStateProjector.StoreFacts ~234-417 has no default branch, so 13 WorldEvents are dropped silently, violating Rule E-3; list in WorldEvents.cs), PROJ-2 (ApplyItemCrafted ~117 and ApplyCraftComplete ~157), PROJ-3 (NormalizeInventory ~208), WM-2 (WorldModel.ApplyOutcome), DIFF-3 (WorldStateDiff HasUnexpectedChanges). Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:bug",
+    "domain:world-model"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-02bc87966ff246c488293eef7ebf2acd",
+      "author": "anonymous",
+      "body": "v0.66.0: PROJ-1 fixed (explicit ignore list plus logged default in WorldStateProjector, logger wired in AgentBackgroundService); test in QuickWinsTests, 921/921. StateManagerImpl still constructs the projector without a logger. Remaining: PROJ-2, PROJ-3, WM-2, DIFF-3.",
+      "createdAtUtc": "2026-12-31T20:18:28.970186Z"
+    },
+    {
+      "id": "c-5dcd9f7dbe0841f59cd8cc889c0c8d9a",
+      "author": "anonymous",
+      "body": "Follow-up, same release: StateManagerImpl now passes its logger to the projector too.",
+      "createdAtUtc": "2026-12-31T20:18:35.5589926Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:23.7693869Z",
+  "updatedAtUtc": "2026-12-31T20:18:35.5589926Z",
+  "completedAtUtc": null,
+  "revision": 3,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0482-msa-bug-audit-world-state-projector-default-branch-and-normalisation.json"
+}

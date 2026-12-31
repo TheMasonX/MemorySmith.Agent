@@ -2,7 +2,13 @@
 
 MemorySmith.Agent uses a sprint-based delivery model. Each sprint is council-reviewed by a 6-seat panel before merge.
 
-**Current version: v0.65.0** | **Latest: safe shutdown and redeploy script**
+**Current version: v0.66.0** | **Latest: audit quick wins**
+
+### v0.66.0 — Audit quick wins
+- **Safety:** the model's command deny-list can no longer be bypassed with tabs, extra lines, `minecraft:` prefixes or `/tp`-style aliases, and now covers more destructive commands. `/give` stays allowed.
+- **Reconnect:** the adapter link gets a fresh retry budget after each successful reconnect, instead of giving up after a few drops over its lifetime.
+- **Robustness:** oversized numbers and fractional counts from chat or the model no longer throw; low-confidence truncated replies ask for clarification; required tool arguments are always enforced.
+- **Visibility:** memory search failures and unprojected world events are logged; old LLM context logs are archived as `.gz` and actually removed.
 
 ### v0.65.0 — Safe shutdown and deployment
 - **Shutdown:** dashboard button, `POST /api/agent/shutdown` and the `shutdown_agent` MCP tool cancel the goal, have the bot leave the server, then stop the adapter and web app. No reconnect is attempted meanwhile.

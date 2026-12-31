@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging;
 /// </summary>
 public sealed class StateManagerImpl : IStateManager
 {
-    private readonly WorldStateProjector _projector = new();
+    private readonly WorldStateProjector _projector;
     private readonly ILogger<StateManagerImpl> _logger;
     private readonly object _lock = new();
 
@@ -28,6 +28,7 @@ public sealed class StateManagerImpl : IStateManager
     public StateManagerImpl(ILogger<StateManagerImpl> logger)
     {
         _logger = logger;
+        _projector = new(message => logger.LogDebug("{Message}", message));
     }
 
     /// <inheritdoc/>

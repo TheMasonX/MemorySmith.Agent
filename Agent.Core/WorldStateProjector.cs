@@ -32,7 +32,7 @@ namespace Agent.Core;
 /// TSK-0117: ApplyCraftComplete and ApplySmeltComplete added — CraftCompleteEvent and
 /// SmeltCompleteEvent from the Node.js adapter now update inventory post-craft/post-smelt.
 /// </summary>
-public sealed class WorldStateProjector
+public sealed class WorldStateProjector(Action<string>? logDebug = null)
 {
     /// <summary>
     /// Applies <paramref name="ev"/> to <paramref name="current"/> and returns
@@ -64,7 +64,7 @@ public sealed class WorldStateProjector
         // All other events (Chat, Error, BlockNotFound, Death, BlockPlaced,
         // WanderComplete, WanderFailed, Kicked, FlatAreaFound):
         // no structured state change; store raw facts for debugging only.
-        _ => StoreFacts(current, ev, SourceFor(ev)),
+        _ => StoreFacts(current, ev, SourceFor(ev), logDebug),
     };
 
     // ── Private helpers ───────────────────────────────────────────────────────
@@ -232,7 +232,7 @@ public sealed class WorldStateProjector
     /// (without "Event" suffix) as the namespace.
     /// </summary>
     private static WorldState StoreFacts(WorldState current, WorldEvent ev,
-        FactSource source = FactSource.Observed)
+        FactSource source = FactSource.Observed, Action<string>? logDebug = null)
     {
         var prefix = $"event:{GetEventKind(ev)}:";
         var result = current;
@@ -411,7 +411,25 @@ public sealed class WorldStateProjector
                     b.SetFact(BuildFactKeys.LastFlatArea, e.Area.ToString(), source);
                 });
                 break;
-            // TSK-0117: store diagnostic facts for craft/smelt completion events
+            // Intentionally not projected: action lifecycle, scan results and observations
+            // are consumed elsewhere.
+            case ActionStartedEvent:
+            case ActionProgressEvent:
+            case ActionFailedEvent:
+            case ActionCompletedEvent:
+            case BlockPlaceSkippedEvent:
+            case MineAbortedEvent:
+            case BlockMineSkippedEvent:
+            case StopCompleteEvent:
+            case ReachableBlockFoundEvent:
+            case BlocksQueriedEvent:
+            case EntitiesQueriedEvent:
+            case EntityObservedEvent:
+            case BlockBelowChangedEvent:
+                break;
+            default:
+                logDebug?.Invoke($"WorldStateProjector: no projection for {ev.GetType().Name}");
+                break;
         }
 
         return result;

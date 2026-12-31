@@ -1,0 +1,41 @@
+﻿{
+  "id": "tsk-0489-msa-bug-audit-tool-layer-and-sweep-findings",
+  "key": "TSK-0489",
+  "title": "MSA bug audit: tool layer and sweep findings",
+  "description": "IDs: TM-2 (ToolDispatcher.ValidateAgainstSchema ~277-291 returns before checking required when schema has no properties, High), TM-3 (SearchMemoryTool.cs ~58-60 silent catch, Rule E-3), TM-4 (GetInt32 on MoveTo and PlaceBlock tools, throws, no range checks), TM-5 (radius bounds in FindFlatArea, Wander, QueryEntities), TM-6 (CreatePageTool ~36-50 has no length or non-empty validation), TM-7 (BlueprintExecutor ~44-46 unchecked arithmetic), TM-1 (Medium, superseded), CT-1 (WorldModel.Observe ~58 stores caller collections without copying; verify), CT-2 (unchecked inventory addition, WorldState ~164), CT-4 (MinecraftAdapter ~172-181 starts reads before handlers attach), RMG-1, RG-1, DISP-1, DISP-2 (orphan grace filter, verify intent), DS-1. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:bug",
+    "domain:tools"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-3a0a756d9a4144598ef6fb09391ec82e",
+      "author": "anonymous",
+      "body": "v0.66.0: TM-2 (required arguments checked even without \u0027properties\u0027) and TM-3 (SearchMemory failures logged) fixed; 921/921. All other items remain.",
+      "createdAtUtc": "2026-12-31T20:18:28.2630141Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:24.6124598Z",
+  "updatedAtUtc": "2026-12-31T20:18:28.2630141Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0489-msa-bug-audit-tool-layer-and-sweep-findings.json"
+}

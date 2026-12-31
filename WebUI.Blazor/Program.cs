@@ -103,7 +103,7 @@ builder.Services.AddSingleton<ActivityLog>(sp => new ActivityLog(
     sp.GetRequiredService<ILogger<ActivityLog>>()));
 builder.Services.AddSingleton<IActivityLog>(sp => sp.GetRequiredService<ActivityLog>());
 builder.Services.AddMcpServer(options =>
-        options.ServerInfo = new() { Name = "MemorySmith.Agent runtime", Version = "0.65.0" })
+        options.ServerInfo = new() { Name = "MemorySmith.Agent runtime", Version = "0.66.0" })
     .WithHttpTransport(options => options.Stateless = true)
     .WithTools<AgentMcpTools>();
 
@@ -332,7 +332,7 @@ if (agentEnabled)
         d.Register(new WanderTool(world));
         d.Register(new PlaceBlockTool(world));
         d.Register("place", new PlaceBlockTool(world)); // wire protocol alias (BlueprintExecutor uses "place")
-        d.Register(new SearchMemoryTool(worldMemory)); // world KB
+        d.Register(new SearchMemoryTool(worldMemory, sp.GetService<ILogger<SearchMemoryTool>>())); // world KB
         d.Register(new GetPageTool(memory));           // agent KB
         d.Register(new CreatePageTool(worldMemory));   // world KB
         d.Register(new ChatTool(world));

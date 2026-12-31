@@ -285,6 +285,17 @@ public sealed class ToolDispatcher : IToolCaller
         if (args.ValueKind != JsonValueKind.Object)
             return "Arguments must be a JSON object.";
 
+        // Required properties are checked even when the schema declares none under "properties".
+        if (schema.TryGetProperty("required", out var required))
+        {
+            foreach (var req in required.EnumerateArray())
+            {
+                var name = req.GetString()!;
+                if (!args.TryGetProperty(name, out _))
+                    return $"Missing required property '{name}'.";
+            }
+        }
+
         // Gather the set of expected property names
         if (!schema.TryGetProperty("properties", out var schemaProps))
             return null; // no property constraints — accept anything
@@ -311,17 +322,6 @@ public sealed class ToolDispatcher : IToolCaller
                 // Sprint 39 P3: deeper constraint checks (minimum, maximum, enum, minLength, maxLength)
                 var constraintError = CheckConstraints(argProp.Name, argProp.Value, propSchema);
                 if (constraintError is not null) return constraintError;
-            }
-        }
-
-        // Check that all required properties are present
-        if (schema.TryGetProperty("required", out var required))
-        {
-            foreach (var req in required.EnumerateArray())
-            {
-                var name = req.GetString()!;
-                if (!args.TryGetProperty(name, out _))
-                    return $"Missing required property '{name}'.";
             }
         }
 

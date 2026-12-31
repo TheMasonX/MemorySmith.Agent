@@ -124,6 +124,13 @@ public sealed class IntentManager
         var trimmed = command.Trim();
         if (string.IsNullOrEmpty(trimmed)) return null;
 
+        // Numbers too large for an int make the whole step unparseable.
+        static bool TryRead(System.Text.RegularExpressions.Group group, int fallback, out int value)
+        {
+            value = fallback;
+            return !group.Success || int.TryParse(group.Value, out value);
+        }
+
         // "craft N item" or "craft item"
         var craftMatch = System.Text.RegularExpressions.Regex.Match(trimmed,
             @"^craft\s+(?:(?<count>\d+)\s+)?(?<item>.+)$",
@@ -131,9 +138,8 @@ public sealed class IntentManager
         if (craftMatch.Success)
         {
             var item = ResolveItem(craftMatch.Groups["item"].Value.Trim());
-            var count = craftMatch.Groups["count"].Success
-                ? int.Parse(craftMatch.Groups["count"].Value) : 1;
-            return new CraftGoalRequest(item, count);
+            return TryRead(craftMatch.Groups["count"], 1, out var count)
+                ? new CraftGoalRequest(item, count) : null;
         }
 
         // "gather N item" / "mine N item" / "get N item"
@@ -143,9 +149,8 @@ public sealed class IntentManager
         if (gatherMatch.Success)
         {
             var item = ResolveItem(gatherMatch.Groups["item"].Value.Trim());
-            var count = gatherMatch.Groups["count"].Success
-                ? int.Parse(gatherMatch.Groups["count"].Value) : 10;
-            return new GatherGoalRequest(item, count);
+            return TryRead(gatherMatch.Groups["count"], 10, out var count)
+                ? new GatherGoalRequest(item, count) : null;
         }
 
         // "build blueprint"
@@ -166,12 +171,14 @@ public sealed class IntentManager
         if (placeMatch.Success)
         {
             var item = ResolveItem(placeMatch.Groups["item"].Value.Trim());
-            var count = placeMatch.Groups["count"].Success
-                ? int.Parse(placeMatch.Groups["count"].Value) : 1;
-            int? x = placeMatch.Groups["x"].Success ? int.Parse(placeMatch.Groups["x"].Value) : null;
-            int? y = placeMatch.Groups["y"].Success ? int.Parse(placeMatch.Groups["y"].Value) : null;
-            int? z = placeMatch.Groups["z"].Success ? int.Parse(placeMatch.Groups["z"].Value) : null;
-            return new PlaceGoalRequest(item, count, x, y, z);
+            var positioned = placeMatch.Groups["x"].Success;
+            return TryRead(placeMatch.Groups["count"], 1, out var count)
+                && TryRead(placeMatch.Groups["x"], 0, out var x)
+                && TryRead(placeMatch.Groups["y"], 0, out var y)
+                && TryRead(placeMatch.Groups["z"], 0, out var z)
+                ? new PlaceGoalRequest(item, count,
+                    positioned ? x : null, positioned ? y : null, positioned ? z : null)
+                : null;
         }
 
         // "move to X Y Z" / "go to X Y Z" / "navigate to X Y Z"
@@ -180,10 +187,10 @@ public sealed class IntentManager
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (moveMatch.Success)
         {
-            return new NavigateGoalRequest(
-                int.Parse(moveMatch.Groups["x"].Value),
-                int.Parse(moveMatch.Groups["y"].Value),
-                int.Parse(moveMatch.Groups["z"].Value));
+            return TryRead(moveMatch.Groups["x"], 0, out var x)
+                && TryRead(moveMatch.Groups["y"], 0, out var y)
+                && TryRead(moveMatch.Groups["z"], 0, out var z)
+                ? new NavigateGoalRequest(x, y, z) : null;
         }
 
         // "smelt N item" / "smelt item"
@@ -193,9 +200,8 @@ public sealed class IntentManager
         if (smeltMatch.Success)
         {
             var item = ResolveItem(smeltMatch.Groups["item"].Value.Trim());
-            var count = smeltMatch.Groups["count"].Success
-                ? int.Parse(smeltMatch.Groups["count"].Value) : 1;
-            return new SmeltGoalRequest(item, count);
+            return TryRead(smeltMatch.Groups["count"], 1, out var count)
+                ? new SmeltGoalRequest(item, count) : null;
         }
 
         return null;

@@ -9,9 +9,9 @@ using System.Text.Json;
 ///
 /// File layout:
 ///   logs/llm-context/llm-context-2026-06-26.log   ← active file
-///   logs/llm-context/archive/llm-context-2026-06-25.log.zip  ← archived
+///   logs/llm-context/archive/llm-context-2026-06-25.log.gz   ← archived
 ///
-/// Rolling: new file each day. Archives are zipped after rotation.
+/// Rolling: new file each day. Archives are gzipped after rotation.
 /// This logger uses its own StreamWriter — it does NOT go through Serilog,
 /// ensuring the raw LLM context is never truncated, filtered, or mixed
 /// with application log output.
@@ -116,22 +116,26 @@ public sealed class LlmContextLogger : IDisposable
                 if (DateTime.TryParse(datePart, out var fileDate) && fileDate < cutoff)
                 {
                     var archivePath = Path.Combine(archiveDir,
-                        Path.GetFileName(file) + ".zip");
+                        Path.GetFileName(file) + ".gz");
                     if (!File.Exists(archivePath))
                     {
-                        // Simple zip: just compress the file using System.IO.Compression
+                        // Single-file gzip, so the archive is named .gz
                         try
                         {
-                            using var inStream = new FileStream(file, FileMode.Open, FileAccess.Read);
-                            using var outStream = new FileStream(archivePath, FileMode.Create);
-                            using var zip = new System.IO.Compression.GZipStream(
-                                outStream, System.IO.Compression.CompressionLevel.Optimal);
-                            inStream.CopyTo(zip);
+                            // The streams must be closed before the source can be deleted.
+                            using (var inStream = new FileStream(file, FileMode.Open, FileAccess.Read))
+                            using (var outStream = new FileStream(archivePath, FileMode.Create))
+                            using (var zip = new System.IO.Compression.GZipStream(
+                                outStream, System.IO.Compression.CompressionLevel.Optimal))
+                            {
+                                inStream.CopyTo(zip);
+                            }
                             File.Delete(file);
                         }
-                        catch
+                        catch (Exception ex)
                         {
-                            // If archiving fails, leave the file alone
+                            // Leave the file alone; this class has no ILogger.
+                            System.Diagnostics.Trace.TraceWarning($"LLM log archiving failed for {file}: {ex.Message}");
                         }
                     }
                 }

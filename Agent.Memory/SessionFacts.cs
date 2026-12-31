@@ -11,12 +11,15 @@ public interface IFactPageIndex
 public static class SessionFacts
 {
     private const string Prefix = "agent-facts-";
+    private const int MaxKeyLength = 60;
+    private const int MaxValueLength = 200;
+    private static readonly TimeSpan ParseTimeout = TimeSpan.FromMilliseconds(100);
 
     public static bool TryParse(string message, string bot, out string key, out string value)
     {
         var match = Regex.Match(message.Trim(),
-            $@"^(?:{Regex.Escape(bot)}[,!: ]+)?(?:please +)?remember +(?:that +)?(?<key>[\p{{L}}\p{{N}} _-]{{1,60}}?) +is +(?<value>[^\r\n]{{1,200}})$",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+            $@"^(?:{Regex.Escape(bot)}[,!: ]+)?(?:please +)?remember +(?:that +)?(?<key>[\p{{L}}\p{{N}} _-]{{1,{MaxKeyLength}}}?) +is +(?<value>[^\r\n]{{1,{MaxValueLength}}})$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, ParseTimeout);
         key = match.Groups["key"].Value.Trim();
         value = match.Groups["value"].Value.Trim().TrimEnd('.', '!');
         return key.Any(char.IsLetterOrDigit) && value.Length > 0;

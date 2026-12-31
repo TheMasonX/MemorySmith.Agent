@@ -1,0 +1,41 @@
+﻿{
+  "id": "tsk-0484-msa-bug-audit-world-model-magic-numbers-diff-and-wiki-text-cleanup",
+  "key": "TSK-0484",
+  "title": "MSA bug audit: world model magic numbers, diff and wiki-text cleanup",
+  "description": "IDs: WM-3 (magic numbers in WorldModel.cs), WM-4, WM-5 (GetIntArg), WM-6, DIFF-1 (HasPositionMismatch), DIFF-2 (HasInventoryMismatch), DIFF-4 (DescribeMismatches), DIFF-5, WIKI-1 (WikiText.cs ~61-71, negative remaining length, clamp), WIKI-2 (SessionFacts.cs ~18-19 inline regex literals and timeout). Move literals to named constants or options. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Low",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:refactor",
+    "no-magic-numbers"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-4d8f92e32c424d7c8cf46cfde033e179",
+      "author": "anonymous",
+      "body": "v0.66.0: WM-3 (named constants, food no longer goes negative) and WIKI-2 (SessionFacts constants) done; 921/921. Remaining: WM-4, WM-5, WM-6, DIFF-1, DIFF-2, DIFF-4, DIFF-5, WIKI-1.",
+      "createdAtUtc": "2026-12-31T20:18:29.1174379Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:23.9558808Z",
+  "updatedAtUtc": "2026-12-31T20:18:29.1174379Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0484-msa-bug-audit-world-model-magic-numbers-diff-and-wiki-text-cleanup.json"
+}

@@ -1,6 +1,7 @@
 namespace Agent.Tools;
 
 using Agent.Core;
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -25,8 +26,13 @@ public sealed class SearchMemoryTool : ITool
         RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private readonly IMemoryGateway _memory;
+    private readonly ILogger<SearchMemoryTool>? _logger;
 
-    public SearchMemoryTool(IMemoryGateway memory) => _memory = memory;
+    public SearchMemoryTool(IMemoryGateway memory, ILogger<SearchMemoryTool>? logger = null)
+    {
+        _memory = memory;
+        _logger = logger;
+    }
 
     public string Name => "SearchMemory";
 
@@ -57,6 +63,7 @@ public sealed class SearchMemoryTool : ITool
         }
         catch (Exception ex)
         {
+            _logger?.LogWarning(ex, "SearchMemory failed: {Message}", ex.Message);
             return new ToolResult(false, $"Search failed: {ex.Message}");
         }
     }

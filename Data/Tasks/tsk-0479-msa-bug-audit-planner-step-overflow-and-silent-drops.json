@@ -1,0 +1,41 @@
+﻿{
+  "id": "tsk-0479-msa-bug-audit-planner-step-overflow-and-silent-drops",
+  "key": "TSK-0479",
+  "title": "MSA bug audit: planner step overflow and silent drops",
+  "description": "IDs: PLAN-1 (int.Parse in IntentManager.ParseCommandString ~122-201 can throw OverflowException, and the AgentBackgroundService step loop ~1536-1556 has no guard), PLAN-2 (step loop handling, same range), PLAN-7 (ParseLlmActions ~229-275 drops entries silently, HtnPlanner.cs). Rule E-3 applies to every drop path. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:bug",
+    "domain:planning"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-7ab7ab6ff621422ca9fb5e7e8822014a",
+      "author": "anonymous",
+      "body": "v0.66.0: PLAN-1 fixed (IntentManager.ParseCommandString returns null on overflow, the step loop logs skipped steps, ChatConstruction bounds digit length); 921/921. Remaining: PLAN-2 beyond the skip log, PLAN-7.",
+      "createdAtUtc": "2026-12-31T20:18:28.7674652Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:23.4322968Z",
+  "updatedAtUtc": "2026-12-31T20:18:28.7674652Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0479-msa-bug-audit-planner-step-overflow-and-silent-drops.json"
+}

@@ -1,0 +1,41 @@
+﻿{
+  "id": "tsk-0475-msa-bug-audit-bridge-data-handling-and-event-parsing-robustness",
+  "key": "TSK-0475",
+  "title": "MSA bug audit: bridge data handling and event parsing robustness",
+  "description": "IDs: BUG-3 (per-frame UTF-8 decoding corrupts split multi-byte characters, WebSocketBridge.cs ~268; confirmed), WS-5 (StringBuilder use ~265-283), WS-4 (GetInt ~570), WS-3 (LogLifecycle ~401), CT-3 (GetBoolean on hostile field throws and drops the whole event, WebSocketBridge.cs:677), MA-3 (DisconnectAsync ~70-122), ABS-R1, RISK-5. Overlaps existing TSK-0396. Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "audit",
+    "msa-bug-audit",
+    "type:bug",
+    "domain:websocket"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-f877390400874c02aa002a721bf326e8",
+      "author": "anonymous",
+      "body": "v0.66.0: no items closed. WS-4 was deliberately skipped: it needs event record changes, and dropping malformed events would break action completion. All items remain.",
+      "createdAtUtc": "2026-12-31T20:18:28.4266067Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:09:22.8963736Z",
+  "updatedAtUtc": "2026-12-31T20:18:28.4266067Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0475-msa-bug-audit-bridge-data-handling-and-event-parsing-robustness.json"
+}

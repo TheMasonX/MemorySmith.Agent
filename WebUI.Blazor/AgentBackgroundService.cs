@@ -179,7 +179,7 @@ public sealed class AgentBackgroundService(
     private readonly TimeSpan[] _reconnectDelays = reconnectDelays ?? DefaultReconnectDelays;
 
     private readonly ActionQueue _queue = new();
-    private readonly WorldStateProjector _projector = new();
+    private readonly WorldStateProjector _projector = new(message => logger.LogDebug("{Message}", message));
     private readonly IAgentJournal? _journal = journal;
     private readonly Logging.IChatLogger? _chatLogger = chatLogger;
     private readonly ChatHistory? _chatHistory = chatHistory;
@@ -483,6 +483,8 @@ public sealed class AgentBackgroundService(
         "/teammsg", "/teleport", "/tellraw", "/tickingarea", "/title",
         "/tm", "/trigger", "/w", "/warden_spawn_tracker", "/weather",
         "/worldborder", "/execute",
+        // /give stays allowed: creative-mode provisioning depends on it.
+        "/clear", "/effect", "/data", "/enchant", "/attribute", "/item", "/experience",
     };
 
     /// <summary>
@@ -1415,8 +1417,7 @@ public sealed class AgentBackgroundService(
                 // pass through with a warning log.
                 if (intent.Item is not null && intent.Item.StartsWith('/'))
                 {
-                    var cmdLower = intent.Item.Split(' ')[0].ToLowerInvariant();
-                    var isDenied = DeniedCommands.Contains(cmdLower);
+                    var isDenied = CommandPolicy.IsDenied(intent.Item, DeniedCommands);
                     var allowDestructive = safetyOptions?.Value?.AllowDestructiveCommands ?? false;
 
                     if (isDenied && !allowDestructive)
@@ -1546,7 +1547,9 @@ public sealed class AgentBackgroundService(
                                 TaskSequenceGoal.MaxSteps - 1))
                             {
                                 var stepRequest = IntentManager.ParseCommandString(stepCmd);
-                                if (stepRequest is not null)
+                                if (stepRequest is null)
+                                    logger.LogWarning("[chain] skipping step that could not be parsed: '{Step}'", stepCmd);
+                                else
                                 {
                                     var stepGoal = await goalFactory.CreateAsync(
                                         stepRequest.GoalName, stepRequest.Parameters, ct);
