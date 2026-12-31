@@ -265,7 +265,7 @@ public sealed class ChatInterpreter : IChatInterpreter
                 null, null, null, null, null, null,
                 1.0, null,
                 "Commands: 'get/mine <item> [n]', 'craft <item>', 'build <blueprint> [at X Y Z]', " +
-                "'go to X Y Z', 'come here', 'stop', 'status', 'inventory', 'help'");
+                "'go to X Y Z', 'come here', 'follow me', 'patrol', 'stop', 'status', 'inventory', 'help'");
 
         // Sprint 54 (TSK-0203): "remember X is Y" / "recall X" — deterministic fast-path
         // for explicit memory commands. Conversation-path remembers are handled by the LLM.
@@ -280,6 +280,10 @@ public sealed class ChatInterpreter : IChatInterpreter
                 key, null, null, null, null, null,
                 1.0, null, $"Got it — I'll remember that {key} is {value}.");
         }
+
+        if (Regex.IsMatch(message, $@"^(?:{namePattern}[,:! ]+)?(?:please +)?(?:patrol(?: the area| around here)?|explore nearby|do your own thing)[.!? ]*$", RegexOptions.IgnoreCase))
+            return new IntentDraft("yes", "patrol", null, null, null, null, null, null,
+                1.0, null, "I'll patrol nearby. Say stop when you want me to stay put.");
 
         // A rendezvous ends on arrival. Following stays active as the player moves.
         if (Regex.IsMatch(message, @"\b(follow me|stick with me|stay with me|tag along|keep up with me)\b",

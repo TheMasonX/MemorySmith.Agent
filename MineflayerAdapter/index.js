@@ -1501,6 +1501,11 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
     case 'wander': {
       const { radius = 20, maxDistanceFromSpawn = 100 } = args;
+      if (args.patrol) {
+        companion.patrol(radius);
+        sendEvent('wanderComplete', { ...botPos(), correlationId });
+        break;
+      }
       const angle = Math.random() * 2 * Math.PI;
       const dist  = 5 + Math.random() * (radius - 5);
 

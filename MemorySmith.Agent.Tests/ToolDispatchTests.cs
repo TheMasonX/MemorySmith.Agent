@@ -25,6 +25,15 @@ public class ToolDispatchTests
     // ── MoveToTool ────────────────────────────────────────────────────────────
 
     [Test]
+    public async Task PatrolPassesSchemaAndReachesAdapter()
+    {
+        var dispatcher = new ToolDispatcher();
+        dispatcher.Register(new WanderTool(_adapter));
+        var result = await dispatcher.CallAsync("Wander", Args("""{"patrol":true,"radius":8}"""));
+        Assert.That(result.Success, Is.True, result.Message);
+        Assert.That(_adapter.SentActions.Single().Arguments["patrol"], Is.EqualTo(true));
+    }
+    [Test]
     public async Task MoveToTool_SendsCorrectActionData()
     {
         var tool   = new MoveToTool(_adapter);

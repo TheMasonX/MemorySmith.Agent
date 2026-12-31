@@ -94,7 +94,7 @@ public sealed class LlmChatInterpreter(
         // and the LLM may misinterpret it as "cancel" without prompt guidance.
         // Sprint 39 P1-C: check by Intent string instead of ChatIntentType enum.
         // Deterministic fast-paths: cancel, status, help, navigate.
-        if (quick?.Intent is "cancel" or "status" or "help" or "navigate")
+        if (quick?.Intent is "cancel" or "status" or "help" or "navigate" or "patrol")
         {
             return quick;
         }
@@ -212,7 +212,7 @@ public sealed class LlmChatInterpreter(
         var health = state.Health;
         var food = state.Food;
         var playerPositionBlock = playerPos is { } currentPlayer
-            ? $"Current player position: ({currentPlayer.X},{currentPlayer.Y},{currentPlayer.Z})."
+            ? $"Current player position: ({currentPlayer.X},{currentPlayer.Y},{currentPlayer.Z}). Bearing from you: {SpatialContext.Bearing(botPos, currentPlayer)}."
             : "Current player position: unknown.";
         var gameMode = state.GameMode ?? "unknown";
         var capability = state.IsCreativeMode ? "creative capabilities confirmed" :
@@ -244,11 +244,14 @@ public sealed class LlmChatInterpreter(
         Status: {{goalStatus}}. HP: {{health}}/20. Food: {{food}}/20. Players online: {{onlinePlayers}}.
         Inventory: {{invSummary}}.{{entityBlock}}{{blockBelowBlock}}{{historyBlock}}{{toolList}}
         Decide if the next message is for you and what to do.
+        Use patrol only when asked to explore independently nearby. Use navigate with
+        item="follow_player" for continuing to follow the speaker. Stop ends either mode.
+        Use the computed compass directions. Negative Z is north. Do not invent sightings.
         Reply ONLY with valid JSON — no markdown, no prose:
 
         {
           "addressed": "yes" | "maybe" | "no",
-          "intent": "gather" | "build" | "craft" | "smelt" | "navigate" | "cancel" | "status" | "place" | "command"
+          "intent": "gather" | "build" | "craft" | "smelt" | "navigate" | "patrol" | "cancel" | "status" | "place" | "command"
                   | "help" | "conversation" | "clarify" | "ignore",
           "item": "<minecraft_id or null>",
           "blueprint": "<blueprint_id or null>",

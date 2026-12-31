@@ -1076,9 +1076,9 @@ public sealed class AgentBackgroundService(
                             eoe.BotPosition.Z, allStr);
 
                         // Sprint 55: store entity summaries for LLM prompt inclusion
-                        var summary = FormatEntitySummary(eoe);
+                        var summary = SpatialContext.Describe(eoe);
                         var hostileSummary = hostiles.Count > 0
-                            ? FormatEntitySummary(eoe with { Entities = hostiles.AsReadOnly() })
+                            ? SpatialContext.Describe(eoe with { Entities = hostiles.AsReadOnly() })
                             : "none";
 
                         var facts = new Dictionary<string, object?>(_worldState.Facts)
@@ -1621,6 +1621,11 @@ public sealed class AgentBackgroundService(
                             intent.Count, intent.X, intent.Y, intent.Z);
                     }
                 }
+                break;
+
+            case "patrol":
+                if (_currentGoal is not null) CancelGoal();
+                _queue.Enqueue(ActionFactory.Create("Wander", ("patrol", true), ("radius", 8)));
                 break;
 
             case "navigate":
@@ -3096,33 +3101,6 @@ public sealed class AgentBackgroundService(
             .Take(maxItems)
             .Select(kv => $"{kv.Value}x {kv.Key}"));
     }
-
-    /// <summary>
-    /// Sprint 55: Formats entity observation data for inclusion in the LLM system prompt.
-    /// Groups by type, sorts by distance, limits to 10 entities.
-    /// Sprint 55 Wave C: includes entity positions (x,y,z) for ALL entity types
-    /// so the LLM can output specific coordinates for entity-targeted navigation.
-    /// Grouped entities include the nearest one's coordinates.
-    /// </summary>
-    private static string FormatEntitySummary(EntityObservedEvent eoe)
-    {
-        if (eoe.Entities.Count == 0) return "none";
-        var grouped = eoe.Entities
-            .GroupBy(e => e.Name)
-            .OrderByDescending(g => g.Any(e => e.Username is not null))
-            .ThenBy(g => g.Min(e => e.Distance))
-            .Take(10)
-            .Select(g =>
-            {
-                var nearest = g.MinBy(e => e.Distance)!;
-                return g.Count() == 1
-                    ? $"{g.Key}@{g.First().Distance:F0}blk({g.First().X},{g.First().Y},{g.First().Z})"
-                    : $"{g.Count()}x {g.Key} (@{nearest.Distance:F0}blk {nearest.X},{nearest.Y},{nearest.Z})";
-            });
-        return string.Join(", ", grouped);
-    }
-
-    // ── Sprint 55 Wave C: Relative move parsing for multi-step navigation ─────
 
     /// <summary>
     /// Parses a relative movement command like "move 10 blocks east", "move 5 north",

@@ -22,7 +22,17 @@ public sealed class WanderTool(IWorldAdapter worldAdapter) : ITool
         "'maxDistanceFromSpawn' (default 100) to set a hard boundary.";
 
     public JsonElement InputSchema => JsonDocument.Parse(
-        "{\"type\":\"object\",\"properties\":{\"radius\":{\"type\":\"integer\",\"description\":\"Max wander radius in blocks (default 20)\"},\"maxDistanceFromSpawn\":{\"type\":\"integer\",\"description\":\"Hard boundary from spawn point in blocks (default 100)\"}},\"required\":[]}"
+        """
+        {
+          "type": "object",
+          "properties": {
+            "radius": { "type": "integer", "description": "Maximum wander radius in blocks" },
+            "maxDistanceFromSpawn": { "type": "integer", "description": "Wander boundary from spawn" },
+            "patrol": { "type": "boolean", "description": "Repeat nearby waypoints until stopped" }
+          },
+          "required": []
+        }
+        """
     ).RootElement;
 
     public async Task<ToolResult> ExecuteAsync(
@@ -37,6 +47,8 @@ public sealed class WanderTool(IWorldAdapter worldAdapter) : ITool
             Arguments = { ["radius"] = (object?)radius, ["maxDistanceFromSpawn"] = (object?)maxDist }
         };
 
+        if (arguments.TryGetProperty("patrol", out var patrol) && patrol.ValueKind == JsonValueKind.True)
+            action.Arguments["patrol"] = true;
         await worldAdapter.SendActionAsync(action, cancellationToken);
         return new ToolResult(true, $"Wander(radius={radius}, boundary={maxDist}) dispatched.");
     }
