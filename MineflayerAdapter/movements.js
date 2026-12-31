@@ -10,7 +10,7 @@
  *   - canOpenDoors = true  — navigate through open doors and fence gates
  *   - canDig = false  — ordinary movement never modifies terrain
  *
- * Uses a lazy singleton — the first call constructs and caches one Movements
+ * Uses a per-connection cache — the first call constructs and caches one Movements
  * instance. Subsequent calls return the cached instance. The pathfinder calls
  * updateCollisionIndex() internally before each path computation, so a shared
  * instance is safe (entityIntersections are refreshed per-path).
@@ -21,19 +21,19 @@
 import { Movements } from 'mineflayer-pathfinder';
 
 /** @type {Movements|null} */
-let _instance = null;
+const instances = new WeakMap();
 
 /**
  * Returns the adapter's shared Movements instance.
  *
- * Lazily constructed on first call. The bot argument is only used during
- * construction to access bot.registry; subsequent calls ignore it.
+ * Lazily constructed on first call. Each bot owns its movements from
+ * creation through disconnect.
  *
  * @param {object} bot - Mineflayer bot instance (required for first call)
  * @returns {Movements} Configured Movements singleton
  */
 export function createMovements(bot) {
-  if (!_instance) {
+  if (!instances.has(bot)) {
     const m = new Movements(bot);
 
     // ── Door / fence-gate navigation ────────────────────────────────────────
@@ -44,7 +44,8 @@ export function createMovements(bot) {
     m.canOpenDoors = true;
     m.canDig = false;
 
-    _instance = m;
+    m.scafoldingBlocks = []; // Navigation must not spend inventory or leave scaffolds.
+    instances.set(bot, m);
   }
-  return _instance;
+  return instances.get(bot);
 }

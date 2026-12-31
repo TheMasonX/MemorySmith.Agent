@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0464-build-an-observable-movement-harness-and-validate-obstacle-navigation",
+  "key": "TSK-0464",
+  "title": "Build an observable movement harness and validate obstacle navigation",
+  "description": "Validate on Minecraft LAN through player chat with observable completion, preserve user work and isolate checks.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "harness",
+    "planning"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T16:39:46.8516608Z",
+  "updatedAtUtc": "2026-12-31T16:46:11.3296424Z",
+  "completedAtUtc": "2026-12-31T16:46:11.3296424Z",
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0464-build-an-observable-movement-harness-and-validate-obstacle-navigation.json"
+}
