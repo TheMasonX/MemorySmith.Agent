@@ -4,7 +4,7 @@
   "title": "Survive close hostile encounters while working",
   "description": "Survival bridge interrupted by mob death after 3 blocks at 109 4 129. Defend against nearby hostile mobs without targeting players or passive mobs.",
   "type": "Task",
-  "status": "Backlog",
+  "status": "InProgress",
   "priority": "High",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -22,11 +22,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T10:44:10.1205648Z",
-  "updatedAtUtc": "2026-12-31T10:44:10.1205648Z",
+  "updatedAtUtc": "2026-12-31T10:49:16.581121Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0458-survive-close-hostile-encounters-while-working.json"
 }

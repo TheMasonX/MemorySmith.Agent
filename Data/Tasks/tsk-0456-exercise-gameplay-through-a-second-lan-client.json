@@ -4,7 +4,7 @@
   "title": "Exercise gameplay through a second LAN client",
   "description": "Compare status, movement, crafting and placement replies to game state with MineflayerAdapter/lan-probe.mjs.",
   "type": "Task",
-  "status": "Backlog",
+  "status": "InProgress",
   "priority": "High",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -21,11 +21,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T10:33:28.1065074Z",
-  "updatedAtUtc": "2026-12-31T10:33:28.1065074Z",
+  "updatedAtUtc": "2026-12-31T10:49:16.474725Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0456-exercise-gameplay-through-a-second-lan-client.json"
 }

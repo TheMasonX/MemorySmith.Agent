@@ -472,11 +472,24 @@ public sealed class HtnTaskLibrary
 
         var actions = new List<ActionData>();
 
+        var executor     = new BlueprintExecutor();
+        var blockActions = executor.Execute(blocks, originX, originY, originZ);
         if (!state.IsCreativeMode)
         {
             var materials = blueprint.Materials
                 .GroupBy(m => m.Block, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.Sum(m => m.Quantity), StringComparer.OrdinalIgnoreCase);
+
+            // A confirmed cell has consumed its material. Do not craft or mine
+            // a replacement every time the remaining structure is replanned.
+            for (var index = 0; index < blockActions.Count; index++)
+            {
+                if (state.Facts.GetValueOrDefault(BuildFactKeys.BlockStatus(blueprint.Name, index))?.ToString()
+                    != BuildFactKeys.BlockStatusPlaced) continue;
+                if (blockActions[index].Arguments["material"] is string material
+                    && materials.TryGetValue(material, out var required) && required > 0)
+                    materials[material] = required - 1;
+            }
 
             foreach (var (block, quantity) in materials)
             {
@@ -521,8 +534,6 @@ public sealed class HtnTaskLibrary
         // TSK-0121: NO MoveTo(origin) — adapter navigates to each target via pathfinder.goto() before placing
         // TSK-0125: per-block status filtering replaces linear checkpoint.
 
-        var executor     = new BlueprintExecutor();
-        var blockActions = executor.Execute(blocks, originX, originY, originZ);
         for (int i = 0; i < blockActions.Count; i++)
         {
             // TSK-0125: skip blocks already marked as placed

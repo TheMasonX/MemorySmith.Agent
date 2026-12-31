@@ -209,7 +209,7 @@ public sealed class ChatInterpreter : IChatInterpreter
                 RegexOptions.IgnoreCase))
         {
             var inv = state.Inventory.Count == 0
-                ? "Inventory is empty."
+                ? "empty"
                 : string.Join(", ", state.Inventory
                     .OrderByDescending(kv => kv.Value)
                     .Take(10)

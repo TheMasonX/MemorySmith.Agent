@@ -27,6 +27,7 @@
  *     events. Enables C#-side end-to-end action lifecycle tracking.
  */
 
+import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import mineflayer from 'mineflayer';
 import mflPathfinder from 'mineflayer-pathfinder';
@@ -172,6 +173,9 @@ async function drainQueue() {
   dispatching = true;
   while (cmdQueue.length > 0) {
     const msg = cmdQueue.shift();
+    // A stop drains every queued action. Anything dequeued subsequently is
+    // new work, including craft and smelt as the first action of a new goal.
+    _stopRequested = false;
     _dispatchingAction = msg.action; // Sprint 57: track for handleStop suppression
     await dispatch(msg).catch(e => {
       // Sprint 41: include action args (position, block, etc.) in the error event
@@ -378,13 +382,15 @@ function registerBotEventHandlers() {
   // Sprint 35 P0-A: emit itemCollected when the bot picks up a dropped item entity.
   bot.on('playerCollect', (collector, entity) => {
     if (collector.username !== bot.username) return;
-    const itemName = entity?.metadata?.name ?? entity?.displayName ?? 'unknown';
-    const count = entity?.count ?? 1;
+    const drop = entity?.getDroppedItem?.();
+    const itemName = drop?.name ?? entity?.metadata?.name ?? entity?.displayName ?? 'unknown';
+    const count = drop?.count ?? entity?.count ?? 1;
     sendEvent('itemCollected', { item: itemName, count });
     logStructured('debug', 'collect', 'item collected', { item: itemName, count });
   });
 
   // Sprint 55 Wave B/C: passive entity + block observation.
+  defendInReach(bot, logStructured);
   bot.on('physicsTick', scanNearbyEntities);
   bot.on('physicsTick', scanBlockBelow);
 
@@ -719,7 +725,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       let pathFailures = 0;
 
       // Sprint 18: reset stop flag for this action
-      _stopRequested = false;
       const _mineStart = Date.now();
       logStructured('info', 'mine', 'start', { block: shortName, targetCount: count, pos: botPos() });
 
@@ -1120,7 +1125,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // Sprint 56 (TSK-0270): reset stop flag so a prior emergency stop doesn't
       // cause this placement's pathfinder navigation to fail with "The goal was
       // changed before it could be completed!".
-      _stopRequested = false;
 
       const { x, y, z, material } = args;
       if (x == null || !material) throw new Error('place requires x, y, z, material');
@@ -1504,7 +1508,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       // Sprint 18: reset stop flag; pathfinder.setGoal(null) in handleStop() will
       // cause goto() to throw, which is caught below — no extra check needed.
-      _stopRequested = false;
       logStructured('info', 'wander', 'start', {
         radius, maxDistanceFromSpawn, targetX: Math.round(tX), targetZ: Math.round(tZ),
         fromPos: botPos(),
@@ -1550,7 +1553,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       const minArea = Math.max(1, Math.min(minFlatArea, 256));
 
       // Sprint 18: reset stop flag for this scan
-      _stopRequested = false;
 
       // Sprint 35: wait for chunks to load before scanning. The bot may have just
       // moved to this area and blockAt() returns null for unloaded chunks, which
@@ -1864,17 +1866,13 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       break;
 
     case 'craft': {
-      if (_stopRequested) {
-        sendEvent('craftAborted', { item: args.item, correlationId: args.correlationId });
-        break;
-      }
       const { item: itemName, count = 1, tableSearchRadius = C.CRAFT_TABLE_SEARCH_RADIUS } = args;
       if (!itemName) throw new Error('craft requires item');
 
       const itemEntry = bot.registry.itemsByName[itemName];
       if (!itemEntry) throw new Error(`Unknown item: ${itemName}`);
 
-      const recipes = bot.recipesFor(itemEntry.id, null, null, true);
+      const recipes = bot.recipesFor(itemEntry.id, null, count, true);
       if (!recipes || recipes.length === 0)
         throw new Error(`No recipe found for: ${itemName}`);
 
@@ -1903,7 +1901,9 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           throw new Error('Crafting table not found after navigation');
       }
 
-      await bot.craft(recipe, count, craftingTable);
+      // Planner counts are requested output units. Mineflayer counts batches.
+      const batches = Math.ceil(count / (recipe.result.count || 1));
+      await bot.craft(recipe, batches, craftingTable);
       sendEvent('craftComplete', { item: itemName, count, correlationId });
       console.log(`[craft] crafted ${count}x ${itemName}`);
       sendBotStatus(); // Sprint 35 P0-A: refresh inventory after crafting (no craftedItem event yet)
@@ -1911,10 +1911,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
     }
 
     case 'smelt': {
-      if (_stopRequested) {
-        sendEvent('smeltAborted', { item: args.item, correlationId: args.correlationId });
-        break;
-      }
       const { item: inputName, count = 1, fuel = 'coal' } = args;
       if (!inputName) throw new Error('smelt requires item');
 

@@ -24,7 +24,7 @@ public sealed class CraftItemTool(IWorldAdapter worldAdapter) : ITool
           "type": "object",
           "properties": {
             "item":  { "type": "string",  "description": "Minecraft item ID, e.g. oak_planks" },
-            "count": { "type": "integer", "description": "Number of crafting operations (default 1)" }
+            "count": { "type": "integer", "description": "Number of output items (default 1)" }
           },
           "required": ["item"]
         }

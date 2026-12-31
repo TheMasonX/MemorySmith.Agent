@@ -45,6 +45,15 @@ public sealed class HtnPlannerBuildTests
     // ── PlaceBlock actions ────────────────────────────────────────────────────
 
     [Test]
+    public async Task ReplanningCountsOnlyUnplacedMaterials()
+    {
+        var state = new WorldState { Inventory = { ["cobblestone"] = 5 } };
+        state.Facts[BuildFactKeys.BlockStatus("Test House", 0)] = BuildFactKeys.BlockStatusPlaced;
+        var plan = await MakePlan(SmallFloor, state);
+        Assert.That(CountTool(plan, "MineBlock"), Is.Zero);
+        Assert.That(CountTool(plan, "place"), Is.EqualTo(5));
+    }
+    [Test]
     public async Task PlanAsync_BuildGoal_ProducesSixPlaceBlockActions()
     {
         var plan = await MakePlan(SmallFloor, new WorldState());
