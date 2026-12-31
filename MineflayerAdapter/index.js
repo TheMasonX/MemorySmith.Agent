@@ -32,9 +32,9 @@ import { describeMissingRecipe } from './craftDiagnostics.js';
 import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
-import { nightObservations, seekShelter, digRefuge, safeDescent } from './nightWatch.js';
+import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
 import { leaveShelter, forgetExit } from './shelterExit.js';
-import { defendInReach, retreatSite } from './defense.js';
+import { defendInReach, retreat, retreatSites } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import { watchSpawns } from './spawnWatch.js';
 import mineflayer from 'mineflayer';
@@ -550,7 +550,8 @@ function sendBotStatus() {
     food: bot.food   ?? 20,
     inventory: invMap,
     ...nightObservations(bot),
-    canDigRefuge: !!bot.entity?.position && safeDescent(bot,bot.entity.position.floored()),
+    canDigRefuge: !!bot.entity?.position && (!!refugePlan(bot) || safeDescent(bot,bot.entity.position.floored()) ||
+      retreatSites(bot).some(p => safeDescent(bot,p))),
     ...(gameMode ? { gameMode } : {}),
   });
 }
@@ -765,8 +766,11 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       try {
         if (args.digRefuge === true) {
           if (nightObservations(bot).inShelter) break;
-          const safe = retreatSite(bot);
-          if (safe) await bot.pathfinder.goto(new pfGoals.GoalNear(safe.x,safe.y,safe.z,1));
+          if (refugePlan(bot)) {
+            await repairRefuge(bot,()=>_stopRequested);
+            break;
+          }
+          await retreat(bot,pfGoals.GoalNear,()=>_stopRequested);
           await bot.waitForTicks(4);
           if (!safeDescent(bot,bot.entity.position.floored())) throw new Error('No safe soil column');
           await digRefuge(bot, () => _stopRequested);
@@ -817,10 +821,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         }
 
         if (args.forShelter === true && shortName === 'dirt' && bot.game.gameMode === 'survival' && retreats < 3) {
-          const safe = retreatSite(bot);
-          if (safe) {
+          if (await retreat(bot,pfGoals.GoalNear,()=>_stopRequested)) {
             retreats++;
-            await bot.pathfinder.goto(new pfGoals.GoalNear(safe.x,safe.y,safe.z,1));
             minHarvestY = Math.max(minHarvestY, Math.floor(bot.entity.position.y)-1);
             continue;
           }

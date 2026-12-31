@@ -149,19 +149,63 @@ export async function digRefuge(bot, stopped) {
         !sides.every(side => soil.has(bot.blockAt(landing.plus(side))?.name)))
       throw new Error('Unsafe refuge landing');
     await bot.dig(block);
-    await bot.waitForTicks(9);
+    for (let tick=0; tick<30; tick++) {
+      await bot.waitForTicks(1);
+      if (stopped() || bot.health <= 0) throw new Error("Refuge descent interrupted");
+      if (bot.entity.onGround && bot.entity.position.floored().equals(landing)) break;
+    }
     check(landing);
   }
-  const feet = start.offset(0,-3,0);
+  await bot.waitForTicks(12);
+  await repairRefuge(bot,stopped);
+}
+
+// Resume only inside a narrow soil pocket with natural support and a clear cap.
+export function refugePlan(bot) {
+  const feet = bot.entity.position.floored();
+  if (!foundation.has(bot.blockAt(feet.offset(0,-1,0))?.name) ||
+      !air.has(bot.blockAt(feet.offset(0,2,0))?.name)) return null;
+  const walls = [];
+  let support;
+  for (const side of sides) {
+    const base = feet.plus(side);
+    if (!foundation.has(bot.blockAt(base.offset(0,-1,0))?.name)) return null;
+    for (const y of [0,1]) {
+      const p = base.offset(0,y,0);
+      const name = bot.blockAt(p)?.name;
+      if (air.has(name)) walls.push(p);
+      else if (!soil.has(name)) return null;
+    }
+    if (soil.has(bot.blockAt(base.offset(0,2,0))?.name)) support = side;
+  }
+  if (!support || walls.length > 2) return null;
+  const dirt = bot.inventory.items().filter(i=>i.name==="dirt").reduce((n,i)=>n+i.count,0);
+  return dirt >= walls.length+1 ? {feet,walls,support} : null;
+}
+
+export async function repairRefuge(bot,stopped) {
+  const plan = refugePlan(bot);
+  if (!plan) throw new Error("No repairable soil pocket");
+  const {feet,walls,support:side} = plan;
+  const check = () => {
+    if (stopped() || bot.health <= 0 || bot.game.gameMode !== "survival" ||
+        !bot.entity.position.floored().equals(feet)) throw new Error("Refuge repair interrupted");
+  };
+  check();
   const dirt = bot.inventory.items().find(i => i.name === 'dirt');
   if (!dirt) throw new Error('No dirt collected to seal refuge');
   await bot.equip(dirt,'hand');
-  check(feet);
+  for (const p of walls) {
+    check();
+    if (!air.has(bot.blockAt(p)?.name)) throw new Error("Wall changed");
+    await bot.placeBlock(bot.blockAt(p.offset(0,-1,0)),new Vec3(0,1,0));
+  }
+  check();
   const cap = feet.offset(0,2,0);
-  const support = bot.blockAt(cap.plus(sides[0]));
+  const support = bot.blockAt(cap.plus(side));
   if (!soil.has(support?.name) || !air.has(bot.blockAt(cap)?.name))
     throw new Error('Roof obstructed');
-  await bot.placeBlock(support,sides[0].scaled(-1));
+  await bot.placeBlock(support,side.scaled(-1));
   if (!enclosed(bot,feet)) throw new Error('Refuge not sealed');
   rememberExit(bot,feet,true);
 }

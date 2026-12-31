@@ -38,6 +38,17 @@ public class SurviveNightGoalTests
     // ── HasFailed ─────────────────────────────────────────────────────────────
 
     [Test]
+    public void DaytimeThreatsFavorCheckedRefugeOverSlowGathering()
+    {
+        var state = new WorldState().With(b => b.SetGameMode("survival")
+            .SetFact("timeOfDay", "day", FactSource.Observed)
+            .SetFact("nearbyHostiles", "slime 3 blocks east", FactSource.Observed)
+            .SetFact("canDigRefuge", "True", FactSource.Observed));
+        var actions = new global::Agent.Planning.HtnTaskLibrary().Decompose("SurviveNight", [], state);
+        Assert.That(actions.Single().Arguments["digRefuge"], Is.True);
+    }
+
+    [Test]
     public void NightWithoutMaterialsUsesCheckedSoilOnly()
     {
         var state = new WorldState().With(b => b.SetGameMode("survival")

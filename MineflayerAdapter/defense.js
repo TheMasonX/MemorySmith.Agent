@@ -34,14 +34,13 @@ const dangers = new Set([...attackers, 'creeper', 'skeleton', 'witch', 'spider',
 
 // Choose an open patch away from the whole group. A single GoalInvert
 // can flee from one mob straight towards the next.
-export function retreatSite(bot) {
+export function retreatSites(bot) {
   const start = bot.entity.position;
   const mobs = Object.values(bot.entities).filter(e => e.type === 'mob' &&
     dangers.has(e.name) && e.isValid !== false && e.position.distanceTo(start) < 40);
   const clearance = p => Math.min(...mobs.map(e => p.distanceTo(e.position)));
-  if (clearance(start) > 9) return null;
-  let best = null;
-  let score = 9;
+  if (clearance(start) > 9) return [];
+  const options = [];
   for (let i = 0; i < 16; i++) {
     const angle = i * Math.PI / 8;
     const direction = start.offset(Math.cos(angle)*22,0,Math.sin(angle)*22).floored();
@@ -50,11 +49,21 @@ export function retreatSite(bot) {
       if (!['grass_block','dirt','stone'].includes(bot.blockAt(p.offset(0,-1,0))?.name) ||
           bot.blockAt(p)?.name !== 'air' || bot.blockAt(p.offset(0,1,0))?.name !== 'air') continue;
       const value = clearance(p) + Math.min(6, clearance(start.plus(p).scaled(0.5))) * 0.7;
-      if (clearance(p) > 9 && value > score) {
-        best = p;
-        score = value;
-      }
+      if (clearance(p) > 9) options.push({p,value});
     }
   }
-  return best;
+  return options.sort((a,b)=>b.value-a.value).map(o=>o.p);
+}
+
+export async function retreat(bot, GoalNear, stopped) {
+  for (const p of retreatSites(bot).slice(0,4)) {
+    if (stopped()) return false;
+    try {
+      await bot.pathfinder.goto(new GoalNear(p.x,p.y,p.z,1));
+      return true;
+    } catch (e) {
+      if (e.name !== 'NoPath') throw e;
+    }
+  }
+  return false;
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vec3 } from 'vec3';
-import { safeDescent, skyPhase, nightObservations, buildShelter, shelterCells } from '../nightWatch.js';
+import { refugePlan, repairRefuge, safeDescent, skyPhase, nightObservations, buildShelter, shelterCells } from '../nightWatch.js';
 
 function fixture() {
   const feet = new Vec3(0,4,0);
@@ -16,6 +16,7 @@ function fixture() {
         ? { position, name:'dirt', boundingBox:'block', shapes:[[0,0,0,1,1,1]] }
         : { position, name:'air', boundingBox:'empty' };
     },
+    async equip(stack) { this.heldItem = stack; },
     async placeBlock(ref,face) {
       placed.add(ref.position.plus(face).toString());
       item.count--;
@@ -64,4 +65,24 @@ test('a descent needs known soil on every side and a safe final landing',()=>{
   missing = null;
   bot.players.Alex = { entity:{ position:feet.offset(1,0,0) } };
   assert.equal(safeDescent(bot,feet),false);
+});
+
+test('repair an interrupted soil refuge from inside before gathering more', async()=>{
+  const { bot, feet, item, placed } = fixture();
+  const pocket = bot.blockAt;
+  bot.blockAt = p => {
+    if (p.y === 3 || placed.has(p.toString())) return pocket(p);
+    if ((p.x || p.z) && p.z !== -1 && p.y <= 6) {
+      return { ...pocket(feet.offset(0,-1,0)),position:p };
+    }
+    return pocket(p);
+  };
+  item.count = 2;
+  assert.equal(refugePlan(bot),null);
+  item.count = 6;
+  assert.equal(refugePlan(bot).walls.length,2);
+  await repairRefuge(bot,()=>false);
+  assert.equal(item.count,3);
+  assert.equal(nightObservations(bot).inShelter,true);
+  assert.equal(refugePlan(bot),null);
 });
