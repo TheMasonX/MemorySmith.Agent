@@ -14,14 +14,21 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-b52e6febfab740c19b870040a590af6e",
+      "author": "anonymous",
+      "body": "Tested on Easy LAN 62677 in Survival without cheats or effects. Leo died gathering near slimes and zombie villagers. His chat missed hostile context when asked about attacking and safety. Added focused threat context and approximate sky phases only. NightTester built at 112 4 67 using ten recovered dirt, then stayed sealed from day through morning. Gathering under attack failed after one and five dirt. FieldTester started empty at night, retreated, dug through checked soil and sealed at 105 1 126. Observed from night through morning after reconnect. Both shelters verified at dawn and morning with HP 20 and food 20. Restored known ownership in the exit test after reconnect. Surface doorway opened and underground client climbed out refilling all three blocks. Ownership expires on disconnect. Live deployment remains unchanged. Still need end-to-end Leo chat and planner acceptance after next deployment. 927 .NET and 20 Node tests passed. Local commits 30c309a 6f50384 c6d9a92 040b8cd.",
+      "createdAtUtc": "2026-12-31T22:18:16.4195576Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:27:24.6765243Z",
-  "updatedAtUtc": "2026-12-31T22:17:58.8904284Z",
+  "updatedAtUtc": "2026-12-31T22:18:16.4195576Z",
   "completedAtUtc": null,
-  "revision": 4,
+  "revision": 5,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
