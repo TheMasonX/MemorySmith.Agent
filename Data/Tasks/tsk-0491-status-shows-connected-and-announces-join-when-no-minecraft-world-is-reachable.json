@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0491-status-shows-connected-and-announces-join-when-no-minecraft-world-is-reachable",
+  "key": "TSK-0491",
+  "title": "Status shows connected and announces join when no Minecraft world is reachable",
+  "description": "Observed on v0.66.0 with nothing listening on port 4242. The adapter emits \u0027disconnected\u0027 (socketClosed) before AgentBackgroundService logs \u0027World adapter connected\u0027, so /api/agent/status reports connected=true, and the agent sends \u0027Leo has connected to the server.\u0027, which is dropped as \u0027bot not spawned yet\u0027. Expected: connected is true and the join message is sent only after spawn. Evidence: artifacts/Agent/logs/memorysmith-agent-20261231.log, 14:20:17 to 14:20:18. Add a regression test.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "type:bug",
+    "domain:websocket",
+    "domain:webui"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T20:22:17.7890086Z",
+  "updatedAtUtc": "2026-12-31T20:22:17.7890086Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}
