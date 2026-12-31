@@ -332,7 +332,7 @@ public sealed class WebSocketBridge(string uri,
                     Username: GetString(root, "username") ?? "?",
                     Message: GetString(root, "message") ?? string.Empty,
                     OnlinePlayers: GetInt(root, "onlinePlayers", 1),
-                    PlayerPos: root.TryGetProperty("playerX", out _)
+                    PlayerPos: root.TryGetProperty("playerX", out var px) && px.ValueKind == JsonValueKind.Number
                         ? new Position(GetInt(root, "playerX"), GetInt(root, "playerY"), GetInt(root, "playerZ"))
                         : null,
                     Timestamp: now),

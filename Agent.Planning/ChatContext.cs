@@ -63,7 +63,7 @@ public static class ChatContext
         }
         if (Mentions("night|tonight|dark|morning|daylight|time|clock|sunset|sunrise|shelter|sheltered|safe|safety|survive|dusk|dawn"))
         {
-            prompt.AppendLine().Append("Use survive_night to gather blocks, build a compact refuge and wait for daylight when asked to survive the night.");
+            prompt.AppendLine().Append("Use survive_night when asked to survive the night. A compact refuge uses 10 dirt, cobblestone or plank blocks. At night Leo can instead dig into checked soil and cap it. Neither requires a torch.");
             prompt.AppendLine().Append("Estimated daylight phase: ").Append(state.Facts.GetValueOrDefault("timeOfDay") ?? "unknown")
                 .Append(". Immediate floor, roof and four full walls verified: ").Append(state.Facts.GetValueOrDefault("inShelter") ?? "unknown")
                 .Append(". No precise clock. A negative enclosure check does not rule out a larger room.");

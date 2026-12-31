@@ -123,6 +123,29 @@ public class AgentBackgroundServiceTests
     }
 
     [Test]
+    public async Task PendingShelterGatherDoesNotEndCommandLoop()
+    {
+        _dispatcher.Register(new MineBlockTool(_adapter));
+        _dispatcher.Register(new GetStatusTool(_adapter));
+        _planner.PlanToReturn = new ActionPlan("SurviveNight", [],
+            [ActionFactory.Create("MineBlock", ("block", "dirt"), ("count", 10))]);
+        var service = CreateService();
+        service.SetGoal(new global::Agent.Planning.Goals.SurviveNightGoal());
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        await service.StartAsync(cts.Token);
+        try
+        {
+            Assert.That(() => _adapter.SentActions.Any(a => a.Tool == "mine"), Is.True.After(2500, 50));
+            await Task.Delay(600, cts.Token);
+            var count = _adapter.SentActions.Count(a => a.Tool == "status");
+            service.Enqueue(ActionFactory.Create("GetStatus"));
+            Assert.That(() => _adapter.SentActions.Count(a => a.Tool == "status"), Is.GreaterThan(count).After(1500, 50));
+            Assert.That(_adapter.SentActions.Count(a => a.Tool == "mine"), Is.EqualTo(1));
+        }
+        finally { await service.StopAsync(CancellationToken.None); }
+    }
+
+    [Test]
     public async Task ActionQueue_IsDrained_AfterPlanIsCreated()
     {
         // Arrange: plan with one GetStatus action

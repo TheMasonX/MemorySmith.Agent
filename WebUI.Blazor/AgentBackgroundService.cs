@@ -1928,7 +1928,11 @@ public sealed class AgentBackgroundService(
                 // Let the current job finish before deciding to gather or build again.
                 if (_currentGoal is SurviveNightGoal &&
                     (PendingCountOfTool("BuildShelter") > 0 || PendingCountOfTool("MineBlock") > 0))
-                    return;
+                {
+                    SweepTimedOutActions();
+                    await Task.Delay(100, ct);
+                    continue;
+                }
 
                 // Sprint 22 D-1: staleness debug log at IsComplete call site.
                 // Fires only when stale (SetGoal → before first GetStatus arrives),

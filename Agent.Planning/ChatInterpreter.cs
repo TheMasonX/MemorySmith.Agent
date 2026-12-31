@@ -91,6 +91,12 @@ public sealed class ChatInterpreter : IChatInterpreter
         if (!directed)
             return Task.FromResult<IntentDraft?>(null);
 
+        if (IsDirectCommand(message, botName, @"how far(?: away)? are you(?: from me)?|how far am i from you", allowQuestion: true))
+        {
+            var answer = playerPosition is null ? "I cannot see your position right now." :
+                $"About {Distance(botPosition, playerPosition):F0} blocks horizontally. I'm at ({botPosition.X}, {botPosition.Y}, {botPosition.Z}).";
+            return Task.FromResult<IntentDraft?>(new IntentDraft("yes", "status", null, null, null, null, null, null, 1.0, null, answer));
+        }
         IntentDraft? result = ParseIntent(message, state, botName);
         return Task.FromResult<IntentDraft?>(result);
     }
