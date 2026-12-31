@@ -1,4 +1,5 @@
 import { Vec3 } from 'vec3';
+import { sealedRoom } from './rooms.js';
 import { rememberExit } from './shelterExit.js';
 
 const sides = [new Vec3(0,0,-1),new Vec3(1,0,0),new Vec3(0,0,1),new Vec3(-1,0,0)];
@@ -29,7 +30,7 @@ export function nightObservations(bot) {
   const feet = bot.entity.position.floored();
   return {
     timeOfDay: bot.game.dimension === 'overworld' ? skyPhase(bot.time?.timeOfDay) : 'unknown',
-    inShelter: enclosed(bot, feet)
+    inShelter: enclosed(bot, feet) || sealedRoom(bot, feet)
   };
 }
 

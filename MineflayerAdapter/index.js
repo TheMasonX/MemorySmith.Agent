@@ -33,6 +33,7 @@ import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
+import { enterNearbyRoom } from './rooms.js';
 import { leaveShelter, forgetExit } from './shelterExit.js';
 import { defendInReach, retreat, retreatSites } from './defense.js';
 import { watchInventory } from './inventorySync.js';
@@ -703,7 +704,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
   try {
   if (['move', 'mine', 'place', 'wander', 'craft', 'smelt', 'findFlatArea'].includes(action)) companion?.stop();
-  if (['move','mine','wander','findFlatArea'].includes(action))
+  if (['move','mine','wander','findFlatArea'].includes(action) && !(action === 'mine' && args.forShelter))
     await leaveShelter(bot, () => _stopRequested, HOSTILE_MOB_NAMES);
   switch (action) {
 
@@ -764,8 +765,9 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       companion?.stop();
       bot.pathfinder.setMovements(createMovements(bot));
       try {
+        if (nightObservations(bot).inShelter) break;
+        if (bot.health >= 10 && await enterNearbyRoom(bot,pfGoals.GoalBlock,()=>_stopRequested)) break;
         if (args.digRefuge === true) {
-          if (nightObservations(bot).inShelter) break;
           if (refugePlan(bot)) {
             await repairRefuge(bot,()=>_stopRequested);
             break;
@@ -795,6 +797,13 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       const movements = createMovements(bot);
       bot.pathfinder.setMovements(movements);
 
+      if (args.forShelter === true && bot.game.gameMode === 'survival' &&
+          (nightObservations(bot).inShelter || (bot.health >= 10 &&
+            await enterNearbyRoom(bot,pfGoals.GoalBlock,()=>_stopRequested)))) {
+        sendBotStatus();
+        sendEvent('mineComplete',{block:blockName,mined:0,targetCount:count,correlationId});
+        break;
+      }
       let mined = 0;
       let pathFailures = 0;
 
