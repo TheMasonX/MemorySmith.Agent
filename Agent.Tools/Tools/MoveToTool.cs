@@ -23,6 +23,7 @@ public sealed class MoveToTool(IWorldAdapter worldAdapter) : ITool
             "x": { "type": "integer", "description": "Target X coordinate" },
             "y": { "type": "integer", "description": "Target Y coordinate" },
             "z": { "type": "integer", "description": "Target Z coordinate" },
+            "followPlayer": { "type": "string", "description": "Keep following this visible player" },
             "nearestX": { "type": "integer", "description": "Context-carried X coordinate (from SearchMemory)" },
             "nearestY": { "type": "integer", "description": "Context-carried Y coordinate (from SearchMemory)" },
             "nearestZ": { "type": "integer", "description": "Context-carried Z coordinate (from SearchMemory)" }
@@ -57,6 +58,9 @@ public sealed class MoveToTool(IWorldAdapter worldAdapter) : ITool
             Tool = ActionProtocol.Move,
             Arguments = { ["x"] = x, ["y"] = y, ["z"] = z }
         };
+
+        if (arguments.TryGetProperty("followPlayer", out var target) && target.ValueKind == JsonValueKind.String)
+            action.Arguments["followPlayer"] = target.GetString();
 
         await worldAdapter.SendActionAsync(action, cancellationToken);
         return new ToolResult(true, $"MoveTo({x},{y},{z}) dispatched.");

@@ -1064,7 +1064,6 @@ public sealed class AgentBackgroundService(
                 // Sprint 55 Wave B: passive entity observation — threat detection.
                 // Sprint 55 Wave C: expanded to all mobs with hostility flag.
                 case EntityObservedEvent eoe:
-                    if (eoe.Entities.Count > 0)
                     {
                         var hostiles = eoe.Entities.Where(e => e.Hostile).ToList();
                         var hostilesStr = string.Join(", ",
@@ -1365,6 +1364,12 @@ public sealed class AgentBackgroundService(
         // Sprint 12: IMPORTANT — save the response BEFORE the switch.
         var pendingResponse = !string.IsNullOrEmpty(intent.Response)
             ? intent.Response : null;
+
+        if (intent.Item == "follow_player" && chat.PlayerPos is null)
+        {
+            intent = intent with { Intent = "conversation" };
+            pendingResponse = "I can't see where you are. Come closer and ask me again.";
+        }
 
         if (Agent.Memory.SessionFacts.TryParse(chat.Message, botName, out var key, out var value))
         {
@@ -1667,8 +1672,12 @@ public sealed class AgentBackgroundService(
                 // (e.g. "move 10 blocks east") and enqueue absolute MoveTo actions.
                 var moveActions = new List<ActionData>();
 
-                // Primary move from intent coords, entity-targeted lookup, or player position
-                if (intent.X is { } nx && intent.Y is { } ny && intent.Z is { } nz)
+                if (intent.Item == "follow_player" && chat.PlayerPos is { } targetPlayer)
+                {
+                    moveActions.Add(ActionFactory.Create("MoveTo", ("x", targetPlayer.X), ("y", targetPlayer.Y),
+                        ("z", targetPlayer.Z), ("followPlayer", chat.Username)));
+                }
+                else if (intent.X is { } nx && intent.Y is { } ny && intent.Z is { } nz)
                 {
                     moveActions.Add(new ActionData
                     {
@@ -3097,10 +3106,12 @@ public sealed class AgentBackgroundService(
     /// </summary>
     private static string FormatEntitySummary(EntityObservedEvent eoe)
     {
+        if (eoe.Entities.Count == 0) return "none";
         var grouped = eoe.Entities
-            .OrderBy(e => e.Distance)
-            .Take(10)
             .GroupBy(e => e.Name)
+            .OrderByDescending(g => g.Any(e => e.Username is not null))
+            .ThenBy(g => g.Min(e => e.Distance))
+            .Take(10)
             .Select(g =>
             {
                 var nearest = g.MinBy(e => e.Distance)!;

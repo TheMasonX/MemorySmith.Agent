@@ -1,0 +1,31 @@
+﻿{
+  "id": "tsk-0461-follow-a-moving-player-and-refresh-nearby-observations",
+  "key": "TSK-0461",
+  "title": "Follow a moving player and refresh nearby observations",
+  "description": "Replace snapshot follow with dynamic navigation, release on stop and departure, exercise through moving test client.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "companion"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T11:04:52.358985Z",
+  "updatedAtUtc": "2026-12-31T11:07:30.5080734Z",
+  "completedAtUtc": "2026-12-31T11:07:30.5080734Z",
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0461-follow-a-moving-player-and-refresh-nearby-observations.json"
+}

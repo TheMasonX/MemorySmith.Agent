@@ -281,11 +281,14 @@ public sealed class ChatInterpreter : IChatInterpreter
                 1.0, null, $"Got it — I'll remember that {key} is {value}.");
         }
 
-        // "come here" / "follow me" — null X/Y/Z signals "follow player" to the caller
-        if (Regex.IsMatch(message, @"\b(come here|come to me|follow me|follow)\b",
-            RegexOptions.IgnoreCase))
-            return new IntentDraft("yes", "navigate",
-                null, null, null, null, null, null,
+        // A rendezvous ends on arrival. Following stays active as the player moves.
+        if (Regex.IsMatch(message, @"\b(follow me|stick with me|stay with me|tag along|keep up with me)\b",
+            RegexOptions.IgnoreCase) && !Regex.IsMatch(message, @"\b(don't|do not|never)\b", RegexOptions.IgnoreCase))
+            return new IntentDraft("yes", "navigate", "follow_player", null, null, null, null, null,
+                1.0, null, "I'll follow you.");
+
+        if (Regex.IsMatch(message, @"\b(come here|come to me)\b", RegexOptions.IgnoreCase))
+            return new IntentDraft("yes", "navigate", null, null, null, null, null, null,
                 1.0, null, "On my way!");
 
         var goTo = GoToRegex.Match(message);

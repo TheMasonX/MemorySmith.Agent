@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0462-add-bounded-independent-exploration-and-grounded-spatial-reports",
+  "key": "TSK-0462",
+  "title": "Add bounded independent exploration and grounded spatial reports",
+  "description": "Allow proactive patrols on request. Use local block and entity data, player-relative compass directions, and stop on new tasks.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "companion",
+    "vision"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T11:07:30.5400671Z",
+  "updatedAtUtc": "2026-12-31T11:07:30.5400671Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

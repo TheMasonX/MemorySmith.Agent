@@ -27,6 +27,7 @@
  *     events. Enables C#-side end-to-end action lifecycle tracking.
  */
 
+import { createCompanion } from './companion.js';
 import { canHarvest } from './harvestPolicy.js';
 import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
@@ -77,6 +78,7 @@ const RECONNECT_BACKOFF_FACTOR = 2;     // exponential multiplier
 // Checked inside long-running loops (mine while, findFlatArea column scan) to
 // allow the C# "stop" command to abort in-progress actions immediately.
 
+let companion;
 let _stopRequested = false;
 
 // Sprint 57: Track the action type currently being dispatched so handleStop()
@@ -99,6 +101,7 @@ let _dispatchingAction = null;
  */
 function handleStop() {
   console.log('[stop] emergency stop — clearing queue, stopping pathfinder');
+  companion?.stop();
   _stopRequested = true;
   cmdQueue.length = 0; // Drain pending commands
 
@@ -391,6 +394,7 @@ function registerBotEventHandlers() {
   });
 
   // Sprint 55 Wave B/C: passive entity + block observation.
+  companion = createCompanion(bot, createMovements);
   defendInReach(bot, logStructured);
   bot.on('physicsTick', scanNearbyEntities);
   bot.on('physicsTick', scanBlockBelow);
@@ -429,9 +433,9 @@ function registerBotEventHandlers() {
         username,
         message,
         onlinePlayers,
-        playerX: playerPos ? Math.round(playerPos.x) : null,
-        playerY: playerPos ? Math.round(playerPos.y) : null,
-        playerZ: playerPos ? Math.round(playerPos.z) : null,
+        playerX: playerPos ? Math.floor(playerPos.x) : null,
+        playerY: playerPos ? Math.floor(playerPos.y) : null,
+        playerZ: playerPos ? Math.floor(playerPos.z) : null,
       });
     } catch (err) {
       console.error('[chat] handler error:', err.message);
@@ -545,10 +549,9 @@ function scanNearbyEntities() {
     const allEntities = Object.values(bot.entities ?? {});
     for (const e of allEntities) {
       if (!e || !e.position) continue;
-      if (e.type !== 'mob' && e.type !== 'object') continue;
+      if (e === bot.entity || !['mob', 'object', 'player'].includes(e.type)) continue;
       const rawName = (e.name ?? e.mobType ?? '').toLowerCase();
-      const itemType = (e.type === 'object' && e.metadata?.name)
-        ? e.metadata.name : null;
+      const itemType = e.getDroppedItem?.()?.name;
       const displayName = itemType
         ? `item:${itemType}` : (e.name ?? e.mobType ?? 'unknown');
 
@@ -559,7 +562,8 @@ function scanNearbyEntities() {
       if (dist > C.ENTITY_SCAN_RADIUS) continue;
 
       observed.push({
-        name: displayName,
+        name: e.username ?? displayName,
+        username: e.username,
         type: e.type,
         hostile: itemType ? false : HOSTILE_MOB_NAMES.has(rawName),
         x: Math.floor(e.position.x),
@@ -570,7 +574,7 @@ function scanNearbyEntities() {
       });
     }
 
-    if (observed.length > 0) {
+    {
       observed.sort((a, b) => a.distance - b.distance);
       const hostileCount = observed.filter(e => e.hostile).length;
       sendEvent('entityObserved', {
@@ -581,8 +585,8 @@ function scanNearbyEntities() {
       logStructured('info', 'entity', 'entities observed', {
         count: observed.length,
         hostile: hostileCount,
-        nearest: observed[0].name,
-        distance: observed[0].distance,
+        nearest: observed[0]?.name,
+        distance: observed[0]?.distance,
       });
     }
   } catch (err) {
@@ -662,9 +666,16 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
   sendEvent('actionStarted', { action, correlationId, timestamp: new Date().toISOString() });
 
   try {
+  if (['move', 'mine', 'place', 'wander', 'craft', 'smelt', 'findFlatArea'].includes(action)) companion?.stop();
   switch (action) {
 
     case 'move': {
+      if (args.followPlayer) {
+        const started = companion?.follow(args.followPlayer);
+        if (!started) bot.chat("I can't see you anymore. Come closer and ask me again.");
+        sendEvent('moveComplete', { ...botPos(), correlationId, failed: !started });
+        break;
+      }
       let { x, y, z } = args;
       if (x == null || y == null || z == null)
         throw new Error('move requires x, y, z');
