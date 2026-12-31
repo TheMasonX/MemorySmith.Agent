@@ -2,7 +2,7 @@ import { normalizeGameMode } from './gameModeState.js';
 
 // Only engage unconditionally aggressive melee mobs in immediate reach.
 // Neutral mobs, players, pets and explosive mobs are deliberately excluded.
-const attackers = new Set(['slime', 'magma_cube', 'zombie', 'husk', 'drowned', 'silverfish', 'endermite', 'vindicator']);
+const attackers = new Set(['slime', 'magma_cube', 'zombie', 'zombie_villager', 'husk', 'drowned', 'silverfish', 'endermite', 'vindicator']);
 
 export function nearestThreat(bot) {
   if (normalizeGameMode(bot.game?.gameMode) !== 'survival' || !bot.entity || bot.health <= 0) return null;

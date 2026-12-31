@@ -33,6 +33,7 @@ public sealed class IntentManager
     public GoalRequest? BuildGoalRequest(IntentDraft draft)
     {
         var intent = draft.Intent.ToLowerInvariant();
+        if (intent == "survive_night") return new NightRequest();
 
         // Sprint 44 (TSK-0079): "smelt" intent maps to SmeltGoalRequest (separate from craft).
         // The LLM may return "smelt" intent with item="iron_ore" or item="raw_iron".
@@ -227,6 +228,11 @@ public abstract record GoalRequest(string GoalName)
     /// Typed subclasses override this to provide their specific parameter set.
     /// </summary>
     public abstract IReadOnlyDictionary<string, object?>? Parameters { get; }
+}
+
+public sealed record NightRequest() : GoalRequest("SurviveNight")
+{
+    public override IReadOnlyDictionary<string, object?>? Parameters => null;
 }
 
 /// <summary>Sprint 39 P3: gather N items of a given type.</summary>

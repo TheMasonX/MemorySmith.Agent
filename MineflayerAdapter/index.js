@@ -32,6 +32,7 @@ import { describeMissingRecipe } from './craftDiagnostics.js';
 import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
+import { nightObservations, seekShelter } from './nightWatch.js';
 import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import { watchSpawns } from './spawnWatch.js';
@@ -389,9 +390,23 @@ function registerBotEventHandlers() {
     });
   });
 
+  let lastObservation;
+  bot.on('time', () => {
+    if (!bot.entity?.position || !bot.health) return;
+    const observation = nightObservations(bot);
+    const key = JSON.stringify(observation);
+    if (key !== lastObservation) {
+      lastObservation = key;
+      sendBotStatus();
+    }
+  });
   bot.on('health', () => sendEvent('health', { hp: bot.health, food: bot.food }));
   bot.on('move',   () => sendEvent('move',   botPos()));
-  bot.on('death',  () => { console.warn('[mc] bot died'); sendEvent('death', botPos()); });
+  bot.on('death', () => {
+    console.warn('[mc] bot died');
+    handleStop(true);
+    sendEvent('death', botPos());
+  });
   bot.on('kicked', (reason) => { console.warn('[mc] kicked:', reason); sendEvent('kicked', { reason }); });
   bot.on('error',  (e)      => {
     const message = e.message || e.code || String(e); // AggregateError (refused connection) has no message
@@ -404,7 +419,8 @@ function registerBotEventHandlers() {
   bot.on('playerCollect', (collector, entity) => {
     if (collector.username !== bot.username) return;
     const drop = entity?.getDroppedItem?.();
-    const itemName = drop?.name ?? entity?.metadata?.name ?? entity?.displayName ?? 'unknown';
+    const itemName = drop?.name;
+    if (!itemName) return; // Inventory snapshots reconcile pickups with missing metadata.
     const count = drop?.count ?? entity?.count ?? 1;
     sendEvent('itemCollected', { item: itemName, count });
     logStructured('debug', 'collect', 'item collected', { item: itemName, count });
@@ -531,6 +547,7 @@ function sendBotStatus() {
     hp:   bot.health ?? 20,
     food: bot.food   ?? 20,
     inventory: invMap,
+    ...nightObservations(bot),
     ...(gameMode ? { gameMode } : {}),
   });
 }
@@ -538,7 +555,7 @@ function sendBotStatus() {
 // ── Sprint 55 Wave B: Passive entity observation ──────────────────────────
 
 const HOSTILE_MOB_NAMES = new Set([
-  'zombie', 'skeleton', 'creeper', 'spider', 'cave_spider',
+  'zombie', 'zombie_villager', 'skeleton', 'creeper', 'spider', 'cave_spider',
   'witch', 'enderman', 'blaze', 'ghast', 'magma_cube', 'slime',
   'wither_skeleton', 'stray', 'husk', 'drowned', 'phantom',
   'pillager', 'vindicator', 'evoker', 'ravager', 'hoglin',
@@ -737,6 +754,17 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       break;
     }
 
+    case 'buildShelter': {
+      companion?.stop();
+      bot.pathfinder.setMovements(createMovements(bot));
+      try {
+        await seekShelter(bot, () => _stopRequested, pfGoals.GoalBlock);
+      } finally {
+        sendBotStatus();
+      }
+      break;
+    }
+
     case 'mine': {
       const { block: blockName, count = 1 } = args;
       if (!blockName) throw new Error('mine requires block name');
@@ -757,6 +785,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       logStructured('info', 'mine', 'start', { block: shortName, targetCount: count, pos: botPos() });
 
       const digFailures = new Map();
+      const minHarvestY = shortName === 'dirt' ? Math.floor(bot.entity.position.y) - 1 : -Infinity;
       const acceptableIds = (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
         .map(name => bot.registry.blocksByName[name]?.id).filter(id => id != null);
       if (!acceptableIds.length) acceptableIds.push(blockId);
@@ -772,7 +801,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           return; // Exit dispatch — don't send a normal completion event
         }
 
-        const targetPos = selectHarvestTarget(bot, acceptableIds, digFailures);
+        const targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY);
         if (!targetPos) {
           console.log(`[mine] no ${shortName} found (mined ${mined}/${count})`);
           logStructured('warn', 'mine', 'no blocks in range', {

@@ -1,0 +1,113 @@
+import { Vec3 } from 'vec3';
+
+const sides = [new Vec3(0,0,-1),new Vec3(1,0,0),new Vec3(0,0,1),new Vec3(-1,0,0)];
+
+// Coarse sky phase only. Never send the game clock or a countdown to the planner.
+export function skyPhase(ticks) {
+  if (!Number.isFinite(ticks) || ticks < 0 || ticks >= 24000) return 'unknown';
+  if (ticks < 2000) return 'morning';
+  if (ticks < 11000) return 'day';
+  if (ticks < 13000) return 'dusk';
+  if (ticks < 23000) return 'night';
+  return 'dawn';
+}
+
+export function enclosed(bot, feet) {
+  const solid = p => {
+    const block = bot.blockAt(p);
+    return block?.boundingBox === 'block' && block.shapes?.some(box =>
+      box[0] === 0 && box[1] === 0 && box[2] === 0 &&
+      box[3] === 1 && box[4] === 1 && box[5] === 1);
+  };
+  return Boolean(solid(feet.offset(0,-1,0)) && solid(feet.offset(0,2,0)) &&
+    sides.every(side => solid(feet.plus(side)) && solid(feet.plus(side).offset(0,1,0))));
+}
+
+export function nightObservations(bot) {
+  if (!bot.entity?.position || !bot.game?.dimension) return {};
+  const feet = bot.entity.position.floored();
+  return {
+    timeOfDay: bot.game.dimension === 'overworld' ? skyPhase(bot.time?.timeOfDay) : 'unknown',
+    inShelter: enclosed(bot, feet)
+  };
+}
+
+const supplies = ['dirt','cobblestone','oak_planks','birch_planks','spruce_planks'];
+const air = new Set(['air','cave_air']);
+
+// Same footprint as the emergency-shelter wiki blueprint. Keep both body
+// cells free and build the roof against the top of the north wall.
+export function shelterCells(feet) {
+  const cells = [];
+  for (const y of [0,1]) for (const side of sides)
+    cells.push(feet.plus(side).offset(0,y,0));
+  cells.push(feet.offset(0,2,-1), feet.offset(0,2,0));
+  return cells;
+}
+
+export function canBuildHere(bot, feet) {
+  const ground = [feet,...sides.map(side => feet.plus(side))];
+  if (!ground.every(p => ['grass_block','dirt','stone'].includes(bot.blockAt(p.offset(0,-1,0))?.name))) return false;
+  if (Object.values(bot.players).some(p => p.entity && p.entity !== bot.entity &&
+      p.entity.position.distanceTo(feet.offset(0.5,0,0.5)) < 2.5)) return false;
+  return shelterCells(feet).every(p => air.has(bot.blockAt(p)?.name));
+}
+
+export async function buildShelter(bot, stopped) {
+  const feet = bot.entity.position.floored();
+  if (bot.game.gameMode !== 'survival' || !bot.entity.onGround ||
+      bot.entity.position.distanceTo(feet.offset(0.5,0,0.5)) > 0.19)
+    throw new Error('Need a centered survival player standing on solid ground');
+  if (enclosed(bot, feet)) return;
+  const cells = shelterCells(feet);
+  if (!canBuildHere(bot, feet)) throw new Error('Need a clear shelter site away from players');
+  const available = () => bot.inventory.items().filter(i => supplies.includes(i.name));
+  if (available().reduce((n,i) => n+i.count,0) < cells.length) throw new Error('Need ten building blocks');
+  const check = () => {
+    if (stopped() || bot.health <= 0 || bot.game.gameMode !== 'survival' ||
+        bot.entity.position.distanceTo(feet.offset(0.5,0,0.5)) > 0.19)
+      throw new Error('Shelter construction interrupted');
+  };
+  for (const pos of cells) {
+    check();
+    const item = available()[0];
+    if (!item) throw new Error('Out of shelter material');
+    if (bot.heldItem?.name !== item.name) await bot.equip(item,'hand');
+    check();
+    if (!air.has(bot.blockAt(pos)?.name)) throw new Error('Shelter cell obstructed');
+    const face = pos.equals(cells.at(-1)) ? new Vec3(0,0,1) : new Vec3(0,1,0);
+    const ref = bot.blockAt(pos.minus(face));
+    if (ref?.boundingBox !== 'block') throw new Error('Shelter support missing');
+    await bot.placeBlock(ref,face);
+    if (bot.blockAt(pos)?.name !== item.name) throw new Error('Shelter placement not confirmed');
+  }
+  check();
+  if (!enclosed(bot,feet)) throw new Error('Shelter is not sealed');
+}
+
+export async function seekShelter(bot, stopped, GoalBlock) {
+  const start = bot.entity.position.floored();
+  if (enclosed(bot,start)) return;
+  if (bot.game.gameMode !== 'survival') throw new Error('Shelter requires survival');
+  const sites = [];
+  for (let x=-5; x<=5; x++) for (let z=-5; z<=5; z++) {
+    for (const y of [0,1,-1]) {
+      const p = start.offset(x,y,z);
+      if (canBuildHere(bot,p)) sites.push(p);
+    }
+  }
+  sites.sort((a,b) => a.distanceTo(start)-b.distanceTo(start));
+  for (const p of sites.slice(0,6)) {
+    if (stopped()) return;
+    try {
+      await bot.pathfinder.goto(new GoalBlock(p.x,p.y,p.z));
+    } catch (e) {
+      if (e.name === 'NoPath') continue;
+      throw e;
+    }
+    await bot.waitForTicks(3);
+    if (bot.entity.position.distanceTo(p.offset(0.5,0,0.5)) <= 0.19)
+      return buildShelter(bot,stopped);
+  }
+  throw new Error('No reachable clear shelter site nearby');
+}

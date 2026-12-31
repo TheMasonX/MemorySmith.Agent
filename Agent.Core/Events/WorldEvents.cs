@@ -179,7 +179,11 @@ public sealed record StatusEvent(
     int Food,
     IReadOnlyDictionary<string, int> Inventory,
     string? GameMode,
-    DateTimeOffset Timestamp) : WorldEvent(Timestamp);
+    DateTimeOffset Timestamp) : WorldEvent(Timestamp)
+{
+    public string? TimeOfDay { get; init; }
+    public bool? InShelter { get; init; }
+}
 
 public sealed record BlockPlacedEvent(int X, int Y, int Z, string Block, DateTimeOffset Timestamp, Guid? CorrelationId = null)
     : WorldEvent(Timestamp);

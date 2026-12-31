@@ -279,12 +279,12 @@ public sealed class WebSocketBridge(string uri,
             {
                 "spawn" => new SpawnEvent(
                     Pos: new Position(GetInt(root, "x"), GetInt(root, "y"), GetInt(root, "z")),
-                    Health: GetInt(root, "hp", 20),
+                    Health: ReadHealth(root),
                     Food: GetInt(root, "food", 20),
                     Timestamp: now),
 
                 "health" => new HealthEvent(
-                    Health: GetInt(root, "hp", 20),
+                    Health: ReadHealth(root),
                     Food: GetInt(root, "food", 20),
                     Timestamp: now),
 
@@ -538,14 +538,27 @@ public sealed class WebSocketBridge(string uri,
 
         return new StatusEvent(
             Pos: new Position(GetInt(root, "x"), GetInt(root, "y"), GetInt(root, "z")),
-            Health: GetInt(root, "hp", 20),
+            Health: ReadHealth(root),
             Food: GetInt(root, "food", 20),
             Inventory: inv,
             GameMode: GetString(root, "gameMode"),
-            Timestamp: now);
+            Timestamp: now)
+        {
+            TimeOfDay = GetString(root, "timeOfDay"),
+            InShelter = root.TryGetProperty("inShelter", out var shelter) &&
+                shelter.ValueKind is JsonValueKind.True or JsonValueKind.False ? shelter.GetBoolean() : null
+        };
     }
 
     // ── JSON helpers ──────────────────────────────────────────────────────────
+
+    // Java Edition sends fractional HP after damage mitigation. Keep a living
+    // player above zero without treating a failed integer conversion as full HP.
+    private static int ReadHealth(JsonElement root)
+    {
+        var hp = GetDouble(root, "hp", 20);
+        return (int)Math.Ceiling(Math.Clamp(hp, 0, int.MaxValue));
+    }
 
     private static int GetInt(JsonElement root, string key, int defaultValue = 0)
     {

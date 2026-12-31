@@ -13,7 +13,7 @@ export function overheadHazard(bot, position) {
 
 // Search once per radius. A failed route is local to this action, so a future
 // gather can retry that location after the terrain or the bot's position changes.
-export function selectHarvestTarget(bot, matching, failures) {
+export function selectHarvestTarget(bot, matching, failures, minY = -Infinity) {
   const feet = bot.entity.position.floored();
   const score = p => Math.hypot(p.x - feet.x, p.z - feet.z) +
     Math.abs(p.y - feet.y + 1) * C.MINE_Y_PENALTY_WEIGHT;
@@ -25,6 +25,7 @@ export function selectHarvestTarget(bot, matching, failures) {
     candidates.sort((a,b) => score(a) - score(b));
     for (const pos of candidates) {
       const { x, y, z } = pos;
+      if (y < minY) continue;
       if ((failures.get([x,y,z].join()) ?? 0) >= C.MAX_DIG_FAILURES) continue;
       if (!canHarvest(bot, pos) || overheadHazard(bot, pos)) continue;
       const block = bot.blockAt(pos);

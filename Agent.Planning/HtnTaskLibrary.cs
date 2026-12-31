@@ -753,11 +753,22 @@ public sealed class HtnTaskLibrary
     private static IReadOnlyList<ActionData> CollectDecompose(
         string[] _, WorldState __) => [ActionFactory.Create("GetStatus")];
 
-    private static IReadOnlyList<ActionData> SurviveNightDecompose(
-        string[] _, WorldState state) =>
-    [
-        ActionFactory.Create("GetStatus"),
-    ];
+    private static IReadOnlyList<ActionData> SurviveNightDecompose(string[] _, WorldState state)
+    {
+        if (state.GameMode != "survival" || state.IsInventoryStale ||
+            state.Facts.GetValueOrDefault("timeOfDay")?.ToString() is not ("day" or "morning" or "dusk" or "night" or "dawn") ||
+            string.Equals(state.Facts.GetValueOrDefault("inShelter")?.ToString(), "true", StringComparison.OrdinalIgnoreCase))
+            return [ActionFactory.Create("GetStatus")];
+
+        const int shelterCost = 10;
+        var have = state.Inventory.Where(pair => pair.Key is "dirt" or "cobblestone" or "oak_planks" or "birch_planks" or "spruce_planks")
+            .Sum(pair => pair.Value);
+        if (have >= shelterCost) return [ActionFactory.Create("BuildShelter")];
+        var logs = state.Inventory.GetValueOrDefault("oak_log");
+        if (logs > 0)
+            return [ActionFactory.Create("CraftItem", ("item", "oak_planks"), ("count", 4 * Math.Min(logs, (shelterCost - have + 3) / 4)))];
+        return [ActionFactory.Create("MineBlock", ("block", "dirt"), ("count", shelterCost - have))];
+    }
 
     private static IReadOnlyList<ActionData> FindShelterDecompose(
         string[] _, WorldState state) =>

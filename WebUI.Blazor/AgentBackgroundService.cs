@@ -684,6 +684,13 @@ public sealed class AgentBackgroundService(
             switch (worldEvent)
             {
                 case SpawnEvent:
+                    // Socket errors from the previous session cannot describe a new action.
+                    var discarded = 0;
+                    while (_gameErrors.Reader.TryRead(out _)) discarded++;
+                    if (discarded > 0)
+                        logger.LogInformation("[spawn] discarded {Count} prior session errors", discarded);
+                    _consecutiveFailures = 0;
+                    _lastFailureReason = null;
                     logger.LogInformation("Bot spawned at {Pos}", _worldState.Position);
                     break;
 
@@ -1502,7 +1509,7 @@ public sealed class AgentBackgroundService(
                     logger.LogInformation("[chat] bot: {Response}", pendingResponse);
                 break;
 
-            case "gather" or "build" or "craft" or "smelt" or "place":
+            case "survive_night" or "gather" or "build" or "craft" or "smelt" or "place":
                 if (pendingResponse is not null)
                     logger.LogInformation("[chat] bot: {Response}", pendingResponse);
                 if (_intentManager is not null)
@@ -2125,7 +2132,9 @@ public sealed class AgentBackgroundService(
                     // since Wander coordinates change each cycle).
                     var actionSequence = string.Join(",", plan.Actions.Select(a => a.Tool));
                     var fingerprint = $"{_currentGoal.Name}:{actionSequence}";
-                    if (replanGovernor is not null)
+                    var waitingForDawn = planningGoal is SurviveNightGoal &&
+                        string.Equals(_worldState.Facts.GetValueOrDefault("inShelter")?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+                    if (replanGovernor is not null && !waitingForDawn)
                     {
                         var verdict = replanGovernor.Evaluate(fingerprint);
                         if (verdict == ReplanVerdict.Stalled)

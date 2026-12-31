@@ -267,6 +267,9 @@ public sealed class ChatInterpreter : IChatInterpreter
         // a casual prefix. Prevents false positives when these words appear incidentally
         // in longer sentences. Multi-word "what can you do" is unrestricted.
         var namePattern = string.IsNullOrEmpty(botName) ? @"\S+" : Regex.Escape(botName);
+        if (Regex.IsMatch(message.Trim(), $@"^(?:{namePattern}[,:! ]+)?(?:please +)?(?:survive (?:the night|tonight)|take shelter for the night|shelter for the night)[.!? ]*$", RegexOptions.IgnoreCase))
+            return new IntentDraft("yes", "survive_night", null, null, null, null, null, null,
+                1.0, null, "I'll check the daylight and take shelter if it's getting dark.");
         if (Regex.IsMatch(message, $@"^(?:hey\s+|ok\s+)?(?:{namePattern}\s+)?(help|commands|usage)(?:\s+{namePattern})?\s*$", RegexOptions.IgnoreCase)
             || Regex.IsMatch(message, @"\bwhat can you do\b", RegexOptions.IgnoreCase))
             return new IntentDraft("yes", "help",

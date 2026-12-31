@@ -12,6 +12,7 @@ namespace Agent.Tools;
 /// </summary>
 public static class ActionProtocol
 {
+    public const string Shelter = "buildShelter";
     /// <summary>Navigate the bot to (x, y, z). Node.js action: <c>move</c>.</summary>
     public const string Move = "move";
 

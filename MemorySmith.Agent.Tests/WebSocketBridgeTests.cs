@@ -28,6 +28,7 @@ public sealed class WebSocketBridgeTests
         Assert.That(await events.MoveNextAsync(), Is.True);
         var spawn = events.Current as SpawnEvent;
         Assert.That(spawn, Is.Not.Null);
+        Assert.That(spawn!.Health, Is.EqualTo(2), "Fractional damage must not reset HP to 20.");
         Assert.That(spawn!.Pos, Is.EqualTo(new Position(10, 64, 20)));
 
         await bridge.CloseAsync(cancellation.Token);
@@ -135,7 +136,7 @@ public sealed class WebSocketBridgeTests
     }
 
     private static Task SendSpawnEventAsync(HttpListener listener) =>
-        SendEventsAsync(listener, "{\"event\":\"spawn\",\"x\":10,\"y\":64,\"z\":20}");
+        SendEventsAsync(listener, "{\"event\":\"spawn\",\"hp\":1.67,\"x\":10,\"y\":64,\"z\":20}");
 
     private static async Task SendEventsAsync(HttpListener listener, params string[] messages)
     {

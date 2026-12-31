@@ -327,6 +327,7 @@ if (agentEnabled)
         // GetStatusTool is registered under its canonical name "GetStatus" and aliased as "Status"
         // for backward compatibility with plans and runtime paths that use the old name.
         d.Register(new GetStatusTool(world));
+        d.Register(new ShelterTool(world));
         d.Register("Status", new GetStatusTool(world));
         d.Register(new MineBlockTool(world));
         d.Register(new WanderTool(world));
