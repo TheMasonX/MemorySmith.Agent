@@ -215,6 +215,7 @@ public sealed class ChatInterpreter : IChatInterpreter
                     .Take(10)
                     .Select(kv => $"{kv.Value}x {kv.Key}"));
             var goal = state.Facts.TryGetValue("currentGoal", out var cg) && cg is string s
+                && !s.Equals("idle", StringComparison.OrdinalIgnoreCase)
                 ? $" (Working on: {s})" : "";
             var suggestion = state.Inventory.Count == 0
                 ? " Try 'get wood' to start gathering."
@@ -245,7 +246,7 @@ public sealed class ChatInterpreter : IChatInterpreter
                     .Select(kv => $"{kv.Value}x {kv.Key}"))
                 : "nothing";
 
-            var statusMsg = goalStatus == "Idle"
+            var statusMsg = goalStatus.Equals("Idle", StringComparison.OrdinalIgnoreCase)
                 ? $"Idle. HP: {state.Health}/20, Food: {state.Food}/20. Carrying: {topItems}."
                 : $"Working on: {goalStatus}. HP: {state.Health}/20, Food: {state.Food}/20. Carrying: {topItems}.";
 

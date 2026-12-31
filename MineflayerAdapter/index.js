@@ -113,13 +113,6 @@ function handleStop(interruptNavigation) {
   console.log('[stop] done');
 }
 
-// ── Vec3 compatibility — see vec3.js for the full implementation ────────────
-// toVec3(x,y,z) is imported from ./vec3.js. It creates a plain JS object
-// implementing the complete Mineflayer/prismarine-vector Vec3 API (46 methods).
-// Without it, bot.dig(block) crashes with "point.minus is not a function"
-// because Mineflayer internally calls block.position.minus(otherVec).
-
-// ── WebSocket server ─────────────────────────────────────────────────────────
 
 const wss = new WebSocketServer({ port: WS_PORT });
 let agentSocket = null;
@@ -310,6 +303,16 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    // Observations and ordinary replies can run during long actions.
+    // Slash commands must remain serialized with other world changes.
+    if (msg.action === 'status' || msg.action === 'queryBlocks' || msg.action === 'queryEntities' ||
+        (msg.action === 'chat' && typeof msg.arguments?.message === 'string' &&
+          !msg.arguments.message.trimStart().startsWith('/'))) {
+      dispatch(msg).catch(error => sendEvent('actionFailed', {
+        action: msg.action, message: error.message, correlationId: msg.correlationId
+      }));
+      return;
+    }
     enqueueCommand(msg);
   });
 
@@ -1038,79 +1041,16 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         }
       }
 
-      // Sprint 52 (TSK-0123): When the bot is effectively standing at the target
-      // position, step aside instead of permanently skipping. Use distance check
-      // (< 0.6 blocks) rather than exact coordinate match — floating-point bot
-      // position rarely equals the integer target exactly.
-      const botPos2 = botPos();
-      const dx = Math.abs(x - botPos2.x);
-      const dy = Math.abs(y - botPos2.y);
-      const dz = Math.abs(z - botPos2.z);
-      if (dx < 0.6 && dy < 0.6 && dz < 0.6) {
-        // Try cardinal offsets perpendicular to the build direction first
-        // (Z axis), then fall back to X axis. This avoids stepping into the
-        // line of the next block, which is typically along X.
-        const offsets = [
-          { dx: 0, dz: 2,  label: 'z+2' },
-          { dx: 0, dz: -2, label: 'z-2' },
-          { dx: -2, dz: 0, label: 'x-2' },
-          { dx: 2,  dz: 0, label: 'x+2' },
-        ];
-        let steppedAside = false;
-        for (const { dx: ox, dz: oz, label } of offsets) {
-          const sx = x + ox;
-          const sz = z + oz;
-          const groundBelow = bot.blockAt(toVec3(sx, y - 1, sz));
-          if (groundBelow && groundBelow.type !== 0 && groundBelow.name !== 'air') {
-            logStructured('info', 'place', 'stepping aside from target to place', {
-              x, y, z, botX: botPos2.x, botY: botPos2.y, botZ: botPos2.z,
-              dx, dy, dz, stepTo: { x: sx, z: sz }, direction: label, material: shortMat,
-              groundBlock: groundBelow.name,
-              reason: 'bot too close to target — moving perpendicular to build direction',
-            });
-            await bot.pathfinder.goto(new pfGoals.GoalNear(sx, y, sz, 1));
-            steppedAside = true;
-            break;
-          }
-        }
-        if (!steppedAside) {
-          // Sprint 56 (TSK-0265): All preferred offsets have no walkable ground.
-          // Before blindly walking to x+2 (could be a cliff/hole/lava), verify
-          // the fallback position has solid ground.
-          const fallback1 = bot.blockAt(toVec3(x + 2, y - 1, z));
-          const hasGround1 = fallback1 && fallback1.type !== 0 && fallback1.name !== 'air';
-          const fallback2 = bot.blockAt(toVec3(x - 2, y - 1, z));
-          const hasGround2 = fallback2 && fallback2.type !== 0 && fallback2.name !== 'air';
-
-          if (hasGround1) {
-            logStructured('warn', 'place', 'stepping aside — no walkable ground, using fallback x+2', {
-              x, y, z, material: shortMat, groundAtFallback: fallback1.name,
-            });
-            await bot.pathfinder.goto(new pfGoals.GoalNear(x + 2, y, z, 1));
-          } else if (hasGround2) {
-            logStructured('warn', 'place', 'stepping aside — no walkable ground, using fallback x-2', {
-              x, y, z, material: shortMat, groundAtFallback: fallback2.name,
-            });
-            await bot.pathfinder.goto(new pfGoals.GoalNear(x - 2, y, z, 1));
-          } else {
-            // Sprint 56 (TSK-0265): No ground in any direction — skip to avoid walking off cliff.
-            logStructured('error', 'place', 'stepping aside — no walkable ground in any direction, skipping placement', {
-              x, y, z, material: shortMat,
-            });
-            sendEvent('blockPlaceSkipped', { x, y, z, block: shortMat, correlationId, reason: 'noGround' });
-            break;
-          }
-        }
-        // Fall through to normal placement below — GoalNear(x,y,z,2) will
-        // position us correctly from the side.
+      // GoalNear can end with feet or head occupying the requested block.
+      // Leave interaction range for partial arrival and avoid extra scaffolds.
+      bot.pathfinder.setMovements(createMovements(bot));
+      const stance = new pfGoals.GoalPlaceBlock(targetPos, bot.world, { range: 3.75, LOS: false });
+      if (!stance.facesPos.length) {
+        sendEvent('blockPlaceSkipped', { x, y, z, block: shortMat, correlationId, reason: 'noReference' });
+        break;
       }
-
-      const movements = createMovements(bot);
-      bot.pathfinder.setMovements(movements);
-      // Sprint 42 (TSK-0076): Reduce tolerance from 3 to 2 so the bot gets closer
-      // to the target before placing. A 3-block tolerance meant the bot could be
-      // outside the ~4.5 block interact range after pathfinding.
-      await bot.pathfinder.goto(new pfGoals.GoalNear(x, y, z, 2));
+      await bot.pathfinder.goto(stance);
+      if (_stopRequested) break;
 
       let item = bot.inventory.items().find(i => i.name === shortMat || i.name === material);
       // Sprint 52: creative inventory provisioned via reusable provider module.
@@ -1167,7 +1107,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             f.rx !== preferredFace.rx || f.ry !== preferredFace.ry || f.rz !== preferredFace.rz)]
         : refFaces;
 
-      if (args.facing) {
+      if (preferredFace) {
         logStructured('debug', 'place', 'facing-aware placement', {
           x, y, z, material: shortMat, facing: args.facing,
           preferredRef: { rx: preferredFace.rx, ry: preferredFace.ry, rz: preferredFace.rz },
@@ -1208,74 +1148,6 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             refBlock: ref.name,
             face: { fx, fy, fz },
             error: e.message,
-          });
-        }
-      }
-
-      if (!placed) {
-        // Sprint 52 (TSK-0123): scaffold fallback — when no adjacent reference
-        // block exists (e.g. corner position, all 6 faces empty), place a
-        // scaffold block below the target, then use it as reference.
-        logStructured('warn', 'place', 'no reference block — attempting scaffold', {
-          x, y, z, material: shortMat, lastRefError,
-        });
-
-        // Find solid ground below the target
-        let groundY = y - 1;
-        let groundBlock = bot.blockAt(toVec3(x, groundY, z));
-        while (groundY > -64 && (!groundBlock || groundBlock.type === 0 || groundBlock.name === shortMat)) {
-          groundY--;
-          groundBlock = bot.blockAt(toVec3(x, groundY, z));
-        }
-
-        if (groundBlock && groundBlock.type !== 0) {
-          const scaffoldY = groundY + 1;
-          // Navigate near the scaffold position so we can reach it
-          await bot.pathfinder.goto(new pfGoals.GoalNear(x, scaffoldY, z, 2));
-          // Ensure we have the material equipped for the scaffold
-          if (item) await bot.equip(item, 'hand');
-          try {
-            // Place scaffold on top of ground, clicking the ground's top face
-            await bot.placeBlock(groundBlock, toVec3(0, 1, 0));
-            logStructured('info', 'place', 'scaffold placed', {
-              material: shortMat, scaffoldX: x, scaffoldY, scaffoldZ: z,
-              groundY, groundBlock: groundBlock.name,
-            });
-
-            // Now place the target block against the scaffold.
-            // Try top face first, then side faces (needed for torches, levers, etc.)
-            const scaffoldBlock = bot.blockAt(toVec3(x, scaffoldY, z));
-            if (scaffoldBlock && scaffoldBlock.type !== 0) {
-              await bot.equip(item, 'hand');
-              const scaffoldFaces = [
-                { fx: 0, fy: 1, fz: 0,  label: 'top' },
-                { fx: 1, fy: 0, fz: 0,  label: 'east' },
-                { fx: -1, fy: 0, fz: 0, label: 'west' },
-                { fx: 0, fy: 0, fz: 1,  label: 'south' },
-                { fx: 0, fy: 0, fz: -1, label: 'north' },
-              ];
-              for (const { fx, fy, fz, label } of scaffoldFaces) {
-                try {
-                  await bot.placeBlock(scaffoldBlock, toVec3(fx, fy, fz));
-                  placed = true;
-                  logStructured('info', 'place', 'success via scaffold', {
-                    material: shortMat, x, y, z, scaffoldY, face: label,
-                  });
-                  break;
-                } catch (e) {
-                  // Try next face
-                }
-              }
-            }
-          } catch (e) {
-            lastRefError = e.message;
-            logStructured('error', 'place', 'scaffold failed', {
-              x, y, z, material: shortMat, error: e.message,
-            });
-          }
-        } else {
-          logStructured('error', 'place', 'scaffold impossible — no ground below', {
-            x, y, z, material: shortMat,
           });
         }
       }
