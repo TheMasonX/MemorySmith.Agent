@@ -34,6 +34,7 @@ import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { defendInReach } from './defense.js';
 import { watchInventory } from './inventorySync.js';
+import { watchSpawns } from './spawnWatch.js';
 import mineflayer from 'mineflayer';
 import mflPathfinder from 'mineflayer-pathfinder';
 const { pathfinder, goals: pfGoals } = mflPathfinder;
@@ -356,7 +357,7 @@ function connectBot() {
 function registerBotEventHandlers() {
   // ── Bot event forwarding ──────────────────────────────────────────────────
 
-  bot.once('spawn', () => {
+  watchSpawns(bot, () => {
     spawnPos = { x: bot.entity.position.x, y: bot.entity.position.y, z: bot.entity.position.z };
     const adapterVersion = process.env.npm_package_version ?? 'unknown';
     const mcVersion = bot.version ?? 'unknown';
@@ -368,6 +369,7 @@ function registerBotEventHandlers() {
     // requests, causing the agent to report "Inventory is empty" on startup
     // even when the bot has items from creative mode or prior sessions.
     sendBotStatus();
+  }, () => {
     watchInventory(bot, player => {
       if (player === bot && player.entity) sendBotStatus();
     });

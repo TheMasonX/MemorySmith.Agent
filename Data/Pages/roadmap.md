@@ -2,7 +2,12 @@
 
 MemorySmith.Agent uses a sprint-based delivery model. Each sprint is council-reviewed by a 6-seat panel before merge.
 
-**Current version: v0.62.0** | **Latest: Minecraft Wiki lookup**
+**Current version: v0.63.0** | **Latest: respawn and chat shortcut fixes**
+
+### v0.63.0 — Respawn and chat shortcut fixes
+- **Adapter:** every respawn and dimension change now sends `spawn` and a fresh status, and resets the origin used to limit wandering (TSK-0192/0211).
+- **Chat:** follow, come, status and inventory shortcuts skip the model only when the message is the command itself. The log says when a shortcut was used.
+- **Fix:** each `BuildGoal` has its own id, so build outcomes can be matched to their goal (TSK-0384/0407).
 
 ### v0.62.0 — Minecraft Wiki lookup (TSK-0469)
 - **Chat:** when the agent does not know a game-knowledge answer, it chooses `lookup`, names the article and answers from minecraft.wiki. No pattern matching triggers a query or writes one, and the answer turn can only produce chat, never a goal or command.

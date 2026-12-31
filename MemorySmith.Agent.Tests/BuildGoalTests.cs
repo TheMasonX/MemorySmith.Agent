@@ -17,6 +17,19 @@ public sealed class BuildGoalTests
 
     private static IReadOnlyList<PlacementBlock> NoBlocks => [];
 
+    [Test]
+    public void Id_IsStableAndUniquePerGoal()
+    {
+        IGoal first = new BuildGoal(MakeBlueprint(), NoBlocks);
+        IGoal second = new BuildGoal(MakeBlueprint(), NoBlocks);
+
+        var id = first.Id;
+
+        Assert.That(id, Is.Not.EqualTo(Guid.Empty));
+        Assert.That(first.Id, Is.EqualTo(id));
+        Assert.That(second.Id, Is.Not.EqualTo(id));
+    }
+
     // ── Name ─────────────────────────────────────────────────────────────────
 
     [Test]

@@ -37,6 +37,9 @@ using Agent.Core;
 /// </summary>
 public sealed class BuildGoal : IBuildGoal
 {
+    /// <inheritdoc/>
+    public Guid Id { get; } = Guid.NewGuid();
+
     /// <summary>Blueprint metadata (id, name, materials, dimensions).</summary>
     public Blueprint Blueprint { get; }
 

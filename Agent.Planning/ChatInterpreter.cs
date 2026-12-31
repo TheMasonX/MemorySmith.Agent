@@ -166,6 +166,17 @@ public sealed class ChatInterpreter : IChatInterpreter
     private static double Distance(Position a, Position b) =>
         ChatDistance.Horizontal(a, b);
 
+    // Allows a greeting, the bot's name and "please" around the command, and nothing else.
+    private static bool IsDirectCommand(string message, string? botName, string command, bool allowQuestion = false)
+    {
+        var self = string.IsNullOrEmpty(botName) ? "(?!)" : $"@?{Regex.Escape(botName)}";
+        var end = allowQuestion ? "[.!? ]*" : "[.! ]*";
+        return Regex.IsMatch(message.Trim(),
+            $@"^(?:(?:hey|ok|okay)[,!]? +)?(?:{self}[,:!]? +)?(?:please +)?" +
+            $@"(?:{command})(?:[, ]+please)?(?:[, ]+{self})?{end}$",
+            RegexOptions.IgnoreCase);
+    }
+
     /// <summary>
     /// Core pattern-matching parser. Returns a <see cref="ChatInterpretation"/>
     /// for each recognized command category.
@@ -189,31 +200,24 @@ public sealed class ChatInterpreter : IChatInterpreter
     /// </summary>
     private static IntentDraft ParseIntent(string message, WorldState state, string? botName = null)
     {
-        // Only a message that is nothing but the command cancels without asking the model,
+        // Shortcuts that skip the model only fire when the message is nothing but the command,
         // so questions like "how do I stop a creeper exploding?" still reach it.
         // Sprint 54 (TSK-0200): "enough" removed — too many false positives in everyday language.
-        var self = string.IsNullOrEmpty(botName) ? "(?!)" : $"@?{Regex.Escape(botName)}";
-        if (Regex.IsMatch(message.Trim(),
-            $@"^(?:(?:hey|ok|okay)[,!]? +)?(?:{self}[,:!]? +)?(?:please +)?" +
+        if (IsDirectCommand(message, botName,
             @"(?:stop|cancel|quit|abort|never ?mind)" +
             @"(?: +(?:it|that|this|now|everything|what(?:ever)? +you(?:['’]?re| +are) +doing" +
-            @"|following(?: +me)?|(?:the +)?(?:build(?:ing)?|mining|gathering|crafting|patrol(?:ling)?|goal|task)))?" +
-            $@"(?:[, ]+please)?(?:[, ]+{self})?[.! ]*$",
-            RegexOptions.IgnoreCase))
+            @"|following(?: +me)?|(?:the +)?(?:build(?:ing)?|mining|gathering|crafting|patrol(?:ling)?|goal|task)))?"))
             return new IntentDraft("yes", "cancel",
                 null, null, null, null, null, null,
                 1.0, null, "Ok, stopping.");
 
         // TSK-0015: inventory report command
         // Sprint 54 (TSK-0210): enriched with goal context and suggestions.
-        // Sprint 54 (fix): length gate prevents "inventory"/"items" false positives
-        // in long sentences (same pattern as TSK-0200 help fix). Multi-word
-        // phrases "what do you have" / "what are you carrying" are unrestricted.
-        var isShortInventory = message.Length <= 40 && Regex.IsMatch(message,
-            @"\b(inventory|items)\b", RegexOptions.IgnoreCase);
-        if (isShortInventory
-            || Regex.IsMatch(message, @"\bwhat do you have\b|\bwhat are you carrying\b",
-                RegexOptions.IgnoreCase))
+        if (IsDirectCommand(message, botName,
+            @"(?:(?:show|list|check)(?: +me)?(?: +your)? +)?(?:inventory|items)" +
+            @"|what(?:['’]?s| +is) +in +your +inventory" +
+            @"|what +do +you +have(?: +on +you| +in +your +inventory)?" +
+            @"|what +are +you +carrying", allowQuestion: true))
         {
             var inv = state.Inventory.Count == 0
                 ? "empty"
@@ -232,13 +236,9 @@ public sealed class ChatInterpreter : IChatInterpreter
                 1.0, null, $"Inventory{goal}: {inv}.{suggestion}");
         }
 
-        // Sprint 54 (fix): length gate for "status"/"report" — same false-positive
-        // pattern as inventory/help. Multi-word "what are you doing" is unrestricted.
-        var isShortStatus = message.Length <= 40 && Regex.IsMatch(message,
-            @"\b(status|report)\b", RegexOptions.IgnoreCase);
-        if (isShortStatus
-            || Regex.IsMatch(message, @"\bwhat.?re you doing\b|\bwhat are you doing\b",
-                RegexOptions.IgnoreCase))
+        if (IsDirectCommand(message, botName,
+            @"(?:(?:show|give)(?: +me)?(?: +a| +your)? +)?(?:status|report)(?: +report)?" +
+            @"|what(?:['’]?re| +are) +you +(?:doing|up +to)(?: +(?:right +)?now)?", allowQuestion: true))
         {
             // Sprint 54 (TSK-0210): enriched status with build progress, inventory summary,
             // and contextual suggestions instead of raw dumps.
@@ -294,12 +294,12 @@ public sealed class ChatInterpreter : IChatInterpreter
                 1.0, null, "I'll patrol nearby. Say stop when you want me to stay put.");
 
         // A rendezvous ends on arrival. Following stays active as the player moves.
-        if (Regex.IsMatch(message, @"\b(follow me|stick with me|stay with me|tag along|keep up with me)\b",
-            RegexOptions.IgnoreCase) && !Regex.IsMatch(message, @"\b(don't|do not|never)\b", RegexOptions.IgnoreCase))
+        if (IsDirectCommand(message, botName,
+            @"(?:follow me|stick with me|stay with me|tag along|keep up with me)(?: +now)?"))
             return new IntentDraft("yes", "navigate", "follow_player", null, null, null, null, null,
                 1.0, null, "I'll follow you.");
 
-        if (Regex.IsMatch(message, @"\b(come here|come to me)\b", RegexOptions.IgnoreCase))
+        if (IsDirectCommand(message, botName, @"(?:come here|come over here|come to me)(?: +now)?"))
             return new IntentDraft("yes", "navigate", null, null, null, null, null, null,
                 1.0, null, "On my way!");
 

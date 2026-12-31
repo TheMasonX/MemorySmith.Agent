@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 /// <summary>
 /// <see cref="ILlmProvider"/> for the Google Gemini API.
 ///
-/// API: POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}
+/// API: POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent (key in the X-Goog-Api-Key header)
 /// Request: { systemInstruction: { parts: [{text}] }, contents: [{role: "user", parts: [{text}]}] }
 /// Response: { candidates: [{ content: { parts: [{ text: "..." }] } }] }
 ///

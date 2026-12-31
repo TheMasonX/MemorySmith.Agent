@@ -29,6 +29,21 @@ Evidence for all: `dotnet test` 868/868, `node --test` 13/13, eslint clean,
 
 - TSK-0170: partially addressed by the v0.61.0 logging and dashboard changes.
 
+## v0.63.0
+
+Evidence: `dotnet test` 895/895, `node --test` 14/14, eslint clean. Respawn not yet tried in game.
+
+| Task | Update |
+|------|--------|
+| TSK-0192 | Done: `MineflayerAdapter/spawnWatch.js`, `index.js` |
+| TSK-0211 | Archive: duplicate of TSK-0192 |
+| TSK-0384 | Done: `Agent.Planning/Goals/BuildGoal.cs` |
+| TSK-0407 | Archive: duplicate of TSK-0384 |
+| TSK-0423 | Comment: id added; concurrent builds of one blueprint may still share fact keys |
+
+Check, then close as already implemented: TSK-0180 (Gemini key is sent in a header), TSK-0370 and
+TSK-0400 (duplicates; every provider reads `LlmMaxResponseTokens`).
+
 ## TSK-0469 (v0.62.0, Minecraft Wiki lookup)
 
 Set to InProgress; mark Done after one question has been answered in game.

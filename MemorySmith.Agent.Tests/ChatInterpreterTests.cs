@@ -145,6 +145,29 @@ public sealed class ChatInterpreterTests
         Assert.That(result!.Intent, Is.Not.EqualTo("cancel"));
     }
 
+    [TestCase("follow me")]
+    [TestCase("AgentBot, come here please")]
+    [TestCase("what do you have?")]
+    [TestCase("show me your inventory")]
+    [TestCase("status report")]
+    [TestCase("hey AgentBot what are you up to?")]
+    public async Task Shortcut_DirectCommandForms(string message)
+    {
+        var result = await Interpret(new ChatInterpreter(Opts), message);
+        Assert.That(result!.Intent, Is.EqualTo("navigate").Or.EqualTo("status"));
+    }
+
+    [TestCase("will a wolf follow me?")]
+    [TestCase("do cats come to me if I hold fish?")]
+    [TestCase("what items do pandas drop?")]
+    [TestCase("what do you have to do to tame a parrot?")]
+    [TestCase("how does a trial spawner report progress?")]
+    public async Task Shortcut_WordsInsideAQuestionAreLeftToTheModel(string message)
+    {
+        var result = await Interpret(new ChatInterpreter(Opts), message);
+        Assert.That(result!.Intent, Is.EqualTo("clarify"));
+    }
+
     // ── Status ────────────────────────────────────────────────────────────────
 
     [Test]

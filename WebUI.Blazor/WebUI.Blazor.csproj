@@ -46,7 +46,7 @@
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>Phase</_Parameter1>
-      <_Parameter2>Minecraft Wiki lookup</_Parameter2>
+      <_Parameter2>Respawn and chat shortcut fixes</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 
