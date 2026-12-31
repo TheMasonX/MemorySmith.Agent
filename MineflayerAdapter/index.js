@@ -1,4 +1,5 @@
 import { navigatePlayer, verifiedGoto } from './playerNavigation.js';
+import { consumeFood, equipArmor } from './survivalEquipment.js';
 import { shelterActivity } from './shelterActivity.js';
 /**
  * MineflayerAdapter — Node.js bridge between the MemorySmith.Agent C# host
@@ -715,6 +716,24 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
     }
   }
   switch (action) {
+    case 'consume': {
+      let consumed;
+      try {
+        consumed = await consumeFood(bot, () => _stopRequested);
+      } catch (err) {
+        if (!_stopRequested) bot.chat("I couldn't eat. " + err.message);
+        throw err;
+      }
+      sendBotStatus();
+      sendEvent('consumeComplete', { consumed, correlationId });
+      break;
+    }
+    case 'equipArmor': {
+      const count = await equipArmor(bot, () => _stopRequested);
+      if (!count && !_stopRequested) bot.chat('I have no better armor to equip.');
+      sendBotStatus();
+      break;
+    }
 
     case 'move': {
       if (args.followPlayer) {

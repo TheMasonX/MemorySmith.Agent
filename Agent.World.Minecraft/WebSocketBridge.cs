@@ -354,6 +354,9 @@ public sealed class WebSocketBridge(string uri,
                     MinedCount: GetInt(root, "mined"),
                     Timestamp: now),
 
+                "consumeComplete" => new FoodConsumedEvent(
+                    root.TryGetProperty("consumed", out var consumed) && consumed.ValueKind == JsonValueKind.True, now),
+
                 "craftComplete" => new CraftCompleteEvent(
                     Item: GetString(root, "item") ?? "?",
                     Count: GetInt(root, "count", 1),

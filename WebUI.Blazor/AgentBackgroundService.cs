@@ -1600,9 +1600,18 @@ public sealed class AgentBackgroundService(
                 }
                 break;
 
+            case "consume" or "equip_armor":
+                if (_currentGoal is not null) CancelGoal();
+                EnqueueReply(botName, pendingResponse ?? (intent.Intent == "consume"
+                    ? "I'll check my food." : "I'll equip my best available armor."));
+                pendingResponse = null;
+                _queue.Enqueue(ActionFactory.Create(intent.Intent == "consume" ? "Consume" : "EquipArmor"));
+                break;
+
             case "take_shelter":
                 if (_currentGoal is not null) CancelGoal();
                 EnqueueReply(botName, pendingResponse ?? "I'll find or make shelter here.");
+                pendingResponse = null;
                 _queue.Enqueue(ActionFactory.Create("BuildShelter", ("digRefuge", true)));
                 break;
 

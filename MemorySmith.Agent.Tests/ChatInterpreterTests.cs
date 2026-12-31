@@ -64,6 +64,14 @@ public sealed class ChatInterpreterTests
         Assert.That(result?.Intent, Is.EqualTo("take_shelter"));
     }
 
+    [TestCase("AgentBot, eat", "consume")]
+    [TestCase("AgentBot, equip armor", "equip_armor")]
+    public async Task SurvivalEquipmentRequestsUseDirectIntent(string message, string intent)
+    {
+        var result = await Interpret(new ChatInterpreter(Opts), message);
+        Assert.That(result?.Intent, Is.EqualTo(intent));
+    }
+
     [Test]
     public async Task SoloPlayer_AlwaysAddressed()
     {

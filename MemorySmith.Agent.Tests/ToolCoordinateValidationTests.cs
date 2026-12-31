@@ -32,4 +32,14 @@ public sealed class ToolCoordinateValidationTests
         Assert.That(adapter.SentActions[1].Arguments["minFlatArea"], Is.EqualTo(1));
         Assert.That(adapter.SentActions[2].Arguments["maxDistanceFromSpawn"], Is.EqualTo(1024));
     }
+
+    [Test]
+    public async Task SurvivalEquipmentToolsDispatchTheirActions()
+    {
+        using var doc = JsonDocument.Parse("{}");
+        var adapter = new MockWorldAdapter();
+        await new ConsumeTool(adapter).ExecuteAsync(doc.RootElement);
+        await new EquipArmorTool(adapter).ExecuteAsync(doc.RootElement);
+        Assert.That(adapter.SentActions.Select(a => a.Tool), Is.EqualTo(new[] { "consume", "equipArmor" }));
+    }
 }

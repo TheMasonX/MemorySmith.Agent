@@ -242,6 +242,9 @@ public sealed class WorldStateProjector(Action<string>? logDebug = null)
 
         switch (ev)
         {
+            case FoodConsumedEvent e:
+                result = result.With(b => b.SetFact($"{prefix}Consumed", e.Consumed.ToString(), source));
+                break;
             case SpawnEvent e:
                 result = result.With(b =>
                 {

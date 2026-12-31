@@ -1,9 +1,8 @@
 import { Vec3 } from 'vec3';
 import { nightObservations } from './nightWatch.js';
+import { consumeFood } from './survivalEquipment.js';
 
 const directions = [new Vec3(1,0,0),new Vec3(-1,0,0),new Vec3(0,0,1),new Vec3(0,0,-1)];
-const foodNames = new Set(['bread','cooked_beef','cooked_porkchop','cooked_chicken',
-  'cooked_mutton','cooked_rabbit','cooked_cod','cooked_salmon','apple','baked_potato','carrot','melon_slice']);
 
 export async function shelterActivity(bot, choice, stopped) {
   const check = () => {
@@ -13,12 +12,8 @@ export async function shelterActivity(bot, choice, stopped) {
   check();
   if (choice === 'inspect' || choice === 'wait') return;
   if (choice === 'eat') {
-    if (bot.food >= 20) return;
-    const food = bot.inventory.items().find(i=>foodNames.has(i.name));
-    if (!food) throw new Error('No safe food available');
-    await bot.equip(food,'hand');
     check();
-    await bot.consume();
+    await consumeFood(bot,stopped);
     return;
   }
   if (bot.health < 14 || bot.food < 10) throw new Error('Too weak for shelter work');

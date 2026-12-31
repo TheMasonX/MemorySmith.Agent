@@ -24,6 +24,8 @@ namespace Agent.Core;
 /// </summary>
 public abstract record WorldEvent(DateTimeOffset Timestamp);
 
+public sealed record FoodConsumedEvent(bool Consumed, DateTimeOffset Timestamp) : WorldEvent(Timestamp);
+
 public sealed record SpawnEvent(Position Pos, int Health, int Food, DateTimeOffset Timestamp)
     : WorldEvent(Timestamp);
 

@@ -57,7 +57,7 @@ public sealed class LlmChatInterpreter(
 
         var prior = history?.RelevantTo(username, botName, effective);
         history?.Record(username, effective);
-        if (quick?.Intent is "cancel" or "status" or "help" or "navigate" or "patrol" or "remember" or "survive_night" or "take_shelter")
+        if (quick?.Intent is "cancel" or "status" or "help" or "navigate" or "patrol" or "remember" or "survive_night" or "take_shelter" or "consume" or "equip_armor")
         {
             logger?.LogInformation("[chat] <{Username}> '{Intent}' handled as a direct command; model not called",
                 username, quick.Intent);
