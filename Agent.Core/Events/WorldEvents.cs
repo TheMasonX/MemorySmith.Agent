@@ -165,8 +165,15 @@ public sealed record ErrorEvent(
 /// <summary>
 /// Emitted when the bot cannot find a requested block within its search radius.
 /// <c>MinedCount</c> is the number of blocks successfully mined before the miss.
+/// <c>StructureBlocked</c> counts matching blocks left alone because they belong to a built
+/// structure. <c>Alternatives</c> maps harvestable substitute block names to nearby counts.
 /// </summary>
-public sealed record BlockNotFoundEvent(string Block, int MinedCount, DateTimeOffset Timestamp)
+public sealed record BlockNotFoundEvent(
+    string Block,
+    int MinedCount,
+    DateTimeOffset Timestamp,
+    int StructureBlocked = 0,
+    IReadOnlyDictionary<string, int>? Alternatives = null)
     : WorldEvent(Timestamp);
 
 public sealed record CraftCompleteEvent(string Item, int Count, DateTimeOffset Timestamp)

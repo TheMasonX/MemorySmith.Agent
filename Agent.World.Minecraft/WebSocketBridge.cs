@@ -352,7 +352,9 @@ public sealed class WebSocketBridge(string uri,
                 "blockNotFound" => new BlockNotFoundEvent(
                     Block: GetString(root, "block") ?? "?",
                     MinedCount: GetInt(root, "mined"),
-                    Timestamp: now),
+                    Timestamp: now,
+                    StructureBlocked: GetInt(root, "structureBlocked"),
+                    Alternatives: GetIntMap(root, "alternatives")),
 
                 "consumeComplete" => new FoodConsumedEvent(
                     root.TryGetProperty("consumed", out var consumed) && consumed.ValueKind == JsonValueKind.True, now),
@@ -578,6 +580,17 @@ public sealed class WebSocketBridge(string uri,
     {
         if (!root.TryGetProperty(key, out var el)) return defaultValue;
         return el.ValueKind == JsonValueKind.String ? el.GetString() : defaultValue;
+    }
+
+    /// <summary>Reads a JSON object of name → count pairs; returns null when absent or empty.</summary>
+    private static IReadOnlyDictionary<string, int>? GetIntMap(JsonElement root, string key)
+    {
+        if (!root.TryGetProperty(key, out var el) || el.ValueKind != JsonValueKind.Object) return null;
+        var map = new Dictionary<string, int>();
+        foreach (var prop in el.EnumerateObject())
+            if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetInt32(out var n))
+                map[prop.Name] = n;
+        return map.Count > 0 ? map : null;
     }
 
     /// <summary>

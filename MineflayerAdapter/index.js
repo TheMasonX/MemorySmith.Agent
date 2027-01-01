@@ -33,7 +33,7 @@ import { shelterActivity } from './shelterActivity.js';
 import { createCompanion } from './companion.js';
 import { describeMissingRecipe } from './craftDiagnostics.js';
 import { craftMissingPrerequisites, waitForInventoryGain } from './craftPrerequisites.js';
-import { overheadHazard, selectHarvestTarget, harvestBatch, waitForPickup } from './harvestTargets.js';
+import { overheadHazard, selectHarvestTarget, diagnoseMissingHarvest, harvestBatch, waitForPickup } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
@@ -935,12 +935,20 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         const targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY);
         if (!targetPos) {
           console.log(`[mine] no ${shortName} found (mined ${mined}/${count})`);
+          const isLogBlock = shortName === '#logs' || shortName.endsWith('_log');
+          const substituteIds = isLogBlock ? logIds(bot).filter(id => !acceptableIds.includes(id)) : [];
+          const { structureBlocked, alternatives } = diagnoseMissingHarvest(bot, acceptableIds, substituteIds);
           logStructured('warn', 'mine', 'no blocks in range', {
             block: shortName, mined, targetCount: count,
             searchRadius: C.MINE_SEARCH_RADIUS_FAR, elapsedMs: Date.now() - _mineStart,
+            structureBlocked, alternatives,
           });
-          sendEvent('blockNotFound', { block: blockName, mined, correlationId });
-          if (mined === 0) throw new Error(`No ${shortName} found within ${C.MINE_SEARCH_RADIUS_FAR} blocks`);
+          sendEvent('blockNotFound', { block: blockName, mined, correlationId, structureBlocked, alternatives });
+          if (mined === 0) {
+            const blockedNote = structureBlocked ? `; ${structureBlocked} in built structures were left alone` : '';
+            const altNote = Object.keys(alternatives).length ? `; substitutes nearby: ${JSON.stringify(alternatives)}` : '';
+            throw new Error(`No ${shortName} found within ${C.MINE_SEARCH_RADIUS_FAR} blocks${blockedNote}${altNote}`);
+          }
           break;
         }
 

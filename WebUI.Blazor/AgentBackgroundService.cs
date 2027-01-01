@@ -305,6 +305,13 @@ public sealed class AgentBackgroundService(
     private readonly ConcurrentDictionary<int, int> _blockTimeoutCounts = new();
     private const int MaxConsecutivePlaceTimeouts = 3;
 
+    // Cooldown so repeated empty searches for one block produce a single substitute offer.
+    private const int SubstituteOfferCooldownSeconds = 60;
+    // Keeps the offer under Minecraft's chat length limit.
+    private const int MaxSubstituteOffers = 3;
+    private string? _lastSubstituteOfferBlock;
+    private DateTimeOffset _lastSubstituteOfferAt = DateTimeOffset.MinValue;
+
     // Sprint 40 P0-B: CancellationTokenSource for the active connection, used to
     // force reconnection when a KickedEvent is received (the WebSocket stays alive
     // but the Mineflayer bot is dead). Set by ExecuteAsync, read by ProcessEventsAsync.
@@ -1932,6 +1939,31 @@ public sealed class AgentBackgroundService(
         }
     }
 
+    /// <summary>
+    /// Tells the player what an empty search found: blocked built-structure logs and
+    /// harvestable substitutes. The player decides whether to accept a substitute.
+    /// </summary>
+    private void OfferSubstitutes(BlockNotFoundEvent bnf)
+    {
+        var hasAlternatives = bnf.Alternatives is { Count: > 0 };
+        if (!hasAlternatives && bnf.StructureBlocked == 0) return;
+
+        var now = _timeProvider.UtcNow;
+        var isRepeat = string.Equals(_lastSubstituteOfferBlock, bnf.Block, StringComparison.OrdinalIgnoreCase)
+            && (now - _lastSubstituteOfferAt).TotalSeconds < SubstituteOfferCooldownSeconds;
+        if (isRepeat) return;
+        _lastSubstituteOfferBlock = bnf.Block;
+        _lastSubstituteOfferAt = now;
+
+        var message = $"No {bnf.Block} within search range.";
+        if (bnf.StructureBlocked > 0)
+            message += $" {bnf.StructureBlocked} in built structures, which I'm leaving alone.";
+        message += hasAlternatives
+            ? $" Usable substitutes nearby: {string.Join(", ", bnf.Alternatives!.OrderByDescending(kv => kv.Value).Take(MaxSubstituteOffers).Select(kv => $"{kv.Key} x{kv.Value}"))}. Tell me which to gather instead (e.g. \"gather 16 <name>\") or bring me {bnf.Block}."
+            : $" No substitutes nearby. Bring me {bnf.Block} or tell me where to find it.";
+        _queue.Enqueue(ActionFactory.Create("Chat", ("message", message)));
+    }
+
     private void TryRouteAsError(WorldEvent worldEvent)
     {
         string? errMsg = null;
@@ -1948,6 +1980,7 @@ public sealed class AgentBackgroundService(
                 ? pci : 0;
             _worldState = _worldState.With(b =>
                 b.SetFact(countKey, (prevCount + 1).ToString(), FactSource.Observed));
+            OfferSubstitutes(bnf);
         }
         else if (worldEvent is ErrorEvent err)
         {

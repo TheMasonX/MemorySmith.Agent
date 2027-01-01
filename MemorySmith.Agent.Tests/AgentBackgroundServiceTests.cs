@@ -341,6 +341,42 @@ public class AgentBackgroundServiceTests
     }
 
     [Test]
+    public async Task BlockNotFoundEvent_WithSubstitutes_OffersChatWithCountsAndStructureNote()
+    {
+        _planner.PlanToReturn = new ActionPlan("Mine", [],
+            [new ActionData { Tool = "NoOp" }]);
+        _dispatcher.Register(new NoOpTool("NoOp"));
+        var chat = new CapturingChatTool();
+        _dispatcher.Register(chat);
+
+        var service = CreateService(maxConsecutiveFailures: 1);
+        service.SetGoal(new SimpleGoal("Mine", "", [], _ => false));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        var serviceTask = service.StartAsync(cts.Token);
+
+        var planDeadline = DateTime.UtcNow.AddSeconds(4);
+        while (_planner.PlanCalls.Count == 0 && DateTime.UtcNow < planDeadline)
+            await Task.Delay(10);
+
+        _adapter.PushEvent(new BlockNotFoundEvent("oak_log", 0, DateTimeOffset.UtcNow,
+            StructureBlocked: 2,
+            Alternatives: new Dictionary<string, int> { ["spruce_log"] = 12 }));
+
+        var offerDeadline = DateTime.UtcNow.AddSeconds(3);
+        while (!chat.Messages.Any(m => m.StartsWith("No oak_log", StringComparison.Ordinal))
+               && DateTime.UtcNow < offerDeadline)
+            await Task.Delay(20);
+
+        cts.Cancel();
+        try { await serviceTask; } catch (OperationCanceledException) { }
+
+        var offers = chat.Messages.Where(m => m.StartsWith("No oak_log", StringComparison.Ordinal)).ToList();
+        Assert.That(offers, Has.Count.EqualTo(1), "Exactly one substitute offer is expected.");
+        Assert.That(offers[0], Does.Contain("spruce_log x12").And.Contain("2 in built structures"));
+    }
+
+    [Test]
     public async Task ErrorEvent_WritesToErrorChannel_CausesGoalAbandonment()
     {
         _planner.PlanToReturn = new ActionPlan("Mine", [],
@@ -512,6 +548,22 @@ file sealed class NoOpTool(string name) : ITool
     public Task<ToolResult> ExecuteAsync(
         System.Text.Json.JsonElement arguments, CancellationToken ct = default)
         => Task.FromResult(new ToolResult(true, "no-op"));
+}
+
+/// <summary>Records the message of every Chat action it receives.</summary>
+file sealed class CapturingChatTool : ITool
+{
+    public List<string> Messages { get; } = [];
+    public string Name => "Chat";
+    public string Description => "records chat messages for testing";
+    public System.Text.Json.JsonElement InputSchema =>
+        System.Text.Json.JsonDocument.Parse("{}").RootElement;
+    public Task<ToolResult> ExecuteAsync(
+        System.Text.Json.JsonElement arguments, CancellationToken ct = default)
+    {
+        Messages.Add(arguments.GetProperty("message").GetString() ?? string.Empty);
+        return Task.FromResult(new ToolResult(true, "sent"));
+    }
 }
 
 /// <summary>

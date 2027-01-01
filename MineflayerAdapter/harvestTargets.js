@@ -35,6 +35,23 @@ export function selectHarvestTarget(bot, matching, failures, minY = -Infinity) {
   return null;
 }
 
+// Explains an empty search: candidates of the wanted block that the structure guard
+// refused, and harvestable substitutes nearby. Runs only on the failure path.
+export function diagnoseMissingHarvest(bot, matching, substituteIds, maxDistance = C.MINE_SEARCH_RADIUS_FAR) {
+  const count = C.MINE_SECOND_PASS_COUNT * 4;
+  const structureBlocked = bot.findBlocks({ matching, maxDistance, count })
+    .filter(pos => !canHarvest(bot, pos)).length;
+  const alternatives = {};
+  if (substituteIds.length) {
+    for (const pos of bot.findBlocks({ matching: substituteIds, maxDistance, count })) {
+      if (!canHarvest(bot, pos)) continue;
+      const name = bot.blockAt(pos)?.name;
+      if (name) alternatives[name] = (alternatives[name] ?? 0) + 1;
+    }
+  }
+  return { structureBlocked, alternatives };
+}
+
 export function harvestBatch(bot, block, count) {
   const drop = ({grass_block:'dirt',stone:'cobblestone'})[block] ?? block;
   const inventory = () => bot.inventory.items().reduce((n,i)=>n+
