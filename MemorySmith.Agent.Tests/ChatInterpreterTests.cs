@@ -72,6 +72,16 @@ public sealed class ChatInterpreterTests
         Assert.That(result?.Intent, Is.EqualTo(intent));
     }
 
+    [TestCase("AgentBot, craft a wooden pickaxe","wooden_pickaxe")]
+    [TestCase("make me a stone pickaxe","stone_pickaxe")]
+    [TestCase("craft 1 iron_pickaxe","iron_pickaxe")]
+    public async Task CraftPickaxeCarriesItem(string message,string id)
+    {
+        var intent=await Interpret(new ChatInterpreter(Opts),message);
+        Assert.That(intent?.Intent,Is.EqualTo("craft"));
+        Assert.That(intent?.Item,Is.EqualTo(id));
+    }
+
     [Test]
     public async Task SoloPlayer_AlwaysAddressed()
     {

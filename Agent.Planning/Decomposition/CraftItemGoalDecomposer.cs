@@ -23,6 +23,8 @@ public sealed class CraftItemGoalDecomposer(HtnTaskLibrary taskLibrary) : IGoalD
     {
         var cig = (CraftItemGoal)goal;
         var actions = taskLibrary.DecomposeCraftItem(cig.ItemId, cig.Count, state);
+        if (!state.IsCreativeMode && PickaxePlan.Supports(cig.ItemId))
+            actions = [actions[0]];
         return new ActionPlan(goal.Name, goal.Phases.ToArray(), actions);
     }
 }

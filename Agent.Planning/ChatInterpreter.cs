@@ -100,6 +100,16 @@ public sealed class ChatInterpreter : IChatInterpreter
         if (IsDirectCommand(message, botName, @"are you (?:safe|sheltered|in shelter)(?: now)?|shelter status", allowQuestion: true))
             return Task.FromResult<IntentDraft?>(new IntentDraft("yes", "status", null, null, null, null, null, null,
                 1.0, null, SurvivalStatus.Describe(state)));
+        var pickaxe = Regex.Match(message.Trim(),
+            $@"^(?:{Regex.Escape(botName)}[,!: ]+)?(?:please +)?(?:craft|make) +(?:(?:me +)?(?:a|an|one|1) +)?(?<tier>wood(?:en)?|stone|iron|diamond)[ _]+pickaxe[.! ]*$",
+            RegexOptions.IgnoreCase);
+        if (pickaxe.Success)
+        {
+            var tier = pickaxe.Groups["tier"].Value.ToLowerInvariant();
+            if (tier == "wood") tier = "wooden";
+            return Task.FromResult<IntentDraft?>(new IntentDraft("yes","craft",tier+"_pickaxe",null,1,null,null,null,
+                1.0,null,$"I'll check supplies for a {tier} pickaxe."));
+        }
         IntentDraft? result = ParseIntent(message, state, botName);
         return Task.FromResult<IntentDraft?>(result);
     }

@@ -1960,8 +1960,11 @@ public sealed class AgentBackgroundService(
             {
                 // Intermediate placement snapshots spend dirt before the roof seals.
                 // Let the current job finish before deciding to gather or build again.
-                if (_currentGoal is SurviveNightGoal &&
-                    (PendingCountOfTool("BuildShelter") > 0 || PendingCountOfTool("MineBlock") > 0))
+                if ((_currentGoal is SurviveNightGoal &&
+                    (PendingCountOfTool("BuildShelter") > 0 || PendingCountOfTool("MineBlock") > 0)) ||
+                    (_currentGoal is CraftItemGoal or IItemSpecGoal &&
+                    (PendingCountOfTool("CraftItem") > 0 || PendingCountOfTool("MineBlock") > 0 ||
+                     PendingCountOfTool("SmeltItem") > 0)))
                 {
                     SweepTimedOutActions();
                     await Task.Delay(100, ct);

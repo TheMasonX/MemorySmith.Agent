@@ -37,7 +37,8 @@ import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
 import { enterNearbyRoom } from './rooms.js';
-import { leaveShelter, forgetExit } from './shelterExit.js';
+import { restoreReceipt } from './shelterReceipt.js';
+import { rememberExit, leaveShelter, forgetExit } from './shelterExit.js';
 import { defendInReach, retreatSites } from './defense.js';
 import { watchInventory } from './inventorySync.js';
 import { watchSpawns } from './spawnWatch.js';
@@ -46,6 +47,7 @@ import mflPathfinder from 'mineflayer-pathfinder';
 const { pathfinder, goals: pfGoals } = mflPathfinder;
 import { WebSocketServer } from 'ws';
 import { emitGameModeEvent, normalizeGameMode } from './gameModeState.js';
+import { logIds, findTable, placeTable } from './craftingStation.js';
 import { toVec3 } from './vec3.js';
 // Sprint 52 modularization (TSK-0166): extracted to separate modules.
 import * as C from './config.js';
@@ -378,6 +380,7 @@ function registerBotEventHandlers() {
       sendEvent('reconnected', { attempt: _reconnectAttempts, timestamp: new Date().toISOString() });
       _reconnectAttempts = 0; // only a successful join restarts the backoff
     }
+    restoreReceipt(bot, rememberExit);
     spawnPos = { x: bot.entity.position.x, y: bot.entity.position.y, z: bot.entity.position.z };
     const adapterVersion = process.env.npm_package_version ?? 'unknown';
     const mcVersion = bot.version ?? 'unknown';
@@ -553,6 +556,7 @@ function sendBotStatus() {
     hp:   bot.health ?? 20,
     food: bot.food   ?? 20,
     inventory: invMap,
+    nearTable: !!findTable(bot,C.CRAFT_TABLE_SEARCH_RADIUS),
     ...nightObservations(bot),
     canDigRefuge: !!bot.entity?.position && (!!refugePlan(bot) || safeDescent(bot,bot.entity.position.floored()) ||
       retreatSites(bot).some(p => safeDescent(bot,p))),
@@ -843,8 +847,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       const shortName  = blockName.replace('minecraft:', '');
       const blockEntry = bot.registry.blocksByName[shortName];
-      if (!blockEntry) throw new Error(`Unknown block: ${blockName}`);
-      const blockId = blockEntry.id;
+      if (!blockEntry && shortName !== "#logs") throw new Error(`Unknown block: ${blockName}`);
 
       const movements = createMovements(bot);
       bot.pathfinder.setMovements(movements);
@@ -865,9 +868,9 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       const digFailures = new Map();
       const minHarvestY = shortName === 'dirt' ? Math.floor(bot.entity.position.y) - 1 : -Infinity;
-      const acceptableIds = (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
+      const acceptableIds = shortName === "#logs" ? logIds(bot) : (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
         .map(name => bot.registry.blocksByName[name]?.id).filter(id => id != null);
-      if (!acceptableIds.length) acceptableIds.push(blockId);
+      if (!acceptableIds.length) throw new Error("No compatible log recipe in this version");
       let blockTargetPos = null;
 
       while (mined < count) {
@@ -977,6 +980,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             digFailures.set(digKey, C.MAX_DIG_FAILURES);
             continue;
           }
+          if (bot.game.gameMode === "survival" && !fresh.canHarvest(bot.heldItem?.type ?? null))
+            throw new Error(`Held tool cannot harvest ${fresh.name}`);
           await bot.dig(fresh);
           mined++;
           pathFailures = 0;
@@ -1667,9 +1672,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         const tableId = bot.registry.blocksByName['crafting_table']?.id;
         if (tableId == null) throw new Error('crafting_table not found in registry');
 
-        craftingTable = bot.findBlock({ matching: tableId, maxDistance: tableSearchRadius });
-        if (!craftingTable)
-          throw new Error(`No crafting_table within ${tableSearchRadius} blocks`);
+        craftingTable = findTable(bot,tableSearchRadius) ?? await placeTable(bot,()=>_stopRequested);
 
         const movements = createMovements(bot);
         bot.pathfinder.setMovements(movements);

@@ -211,6 +211,8 @@ public sealed class HtnTaskLibrary
 
         var actions = new List<ActionData>();
 
+        if (PickaxePlan.Supports(itemId)) return new PickaxePlan(state).Build(itemId,count);
+
         // ── Pre-gather iron ingots for iron tools ─────────────────────────────
         if (IronIngotRequirements.TryGetValue(itemId, out var ingotCount))
         {

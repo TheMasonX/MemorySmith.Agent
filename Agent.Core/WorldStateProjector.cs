@@ -183,6 +183,7 @@ public sealed class WorldStateProjector(Action<string>? logDebug = null)
             b.SetFood(e.Food);
             b.SetInventory(NormalizeInventory(e.Inventory));
             if (e.TimeOfDay is { } phase) b.SetFact("timeOfDay", phase, FactSource.Observed);
+            if (e.NearTable is bool table) b.SetFact("nearTable", table.ToString(), FactSource.Observed);
             if (e.CanDigRefuge is bool soil) b.SetFact("canDigRefuge", soil.ToString(), FactSource.Observed);
             if (e.InShelter is bool enclosed) b.SetFact("inShelter", enclosed.ToString(), FactSource.Observed);
             // Sprint 21 P0-A: a GetStatus response confirms the current server-side inventory.

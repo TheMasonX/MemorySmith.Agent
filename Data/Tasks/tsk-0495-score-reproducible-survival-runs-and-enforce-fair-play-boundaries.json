@@ -4,7 +4,7 @@
   "title": "Score reproducible Survival runs and enforce fair-play boundaries",
   "description": "## Scope\nAdd one-command seeded Survival runs with milestone, elapsed time, death cause and command-policy reporting. Keep creative fixtures separate from scored runs; enable Node and .NET CI on dev/* and verify adapter test execution.\n\n## Acceptance\nA clean run emits a machine-readable score and baseline; forbidden operator/creative/teleport actions fail the run; CI runs both suites on dev pushes.\n\n## Dependencies\nTSK-0444\n\n## Audit references\nWP0. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
   "type": "Task",
-  "status": "Backlog",
+  "status": "InProgress",
   "priority": "Critical",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -18,14 +18,21 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-6fa43573db3e4ccbab6f6a1d3407255b",
+      "author": "anonymous",
+      "body": "Confirmed CI omitted dev branches and ran only lint for Node. Commit 1f28064 includes dev/** and node --test on Node 22. Scored seed runner and remote CI verification remain open. No push.",
+      "createdAtUtc": "2027-01-01T01:48:35.0559609Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T01:28:35.5689727Z",
-  "updatedAtUtc": "2027-01-01T01:31:08.3874406Z",
+  "updatedAtUtc": "2027-01-01T01:48:35.0559609Z",
   "completedAtUtc": null,
-  "revision": 3,
+  "revision": 5,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

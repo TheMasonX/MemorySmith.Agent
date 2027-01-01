@@ -13,6 +13,29 @@ public static class ToolRequirements
 {
     /// <summary>Tool types for tool-requirement lookups.</summary>
     public const string Pickaxe = "pickaxe";
+
+    public static int RequiredPickaxeLevel(string block) => block.Replace("minecraft:", "").Replace("deepslate_", "") switch
+    {
+        "obsidian" or "crying_obsidian" or "ancient_debris" => 4,
+        "diamond_ore" or "gold_ore" or "emerald_ore" or "redstone_ore" => 3,
+        "iron_ore" or "lapis_ore" or "copper_ore" => 2,
+        "coal_ore" or "stone" or "cobblestone" or "deepslate" or "blackstone" => 1,
+        _ => 0
+    };
+
+    public static string PickaxeForLevel(int level) => level switch
+    {
+        1 => "wooden_pickaxe", 2 => "stone_pickaxe", 3 => "iron_pickaxe", 4 => "diamond_pickaxe",
+        _ => throw new ArgumentOutOfRangeException(nameof(level))
+    };
+
+    public static int PickaxeLevel(IReadOnlyDictionary<string,int> inventory)
+    {
+        if (inventory.GetValueOrDefault("netherite_pickaxe") > 0) return 4;
+        for (int tier=4; tier>=1; tier--)
+            if (inventory.GetValueOrDefault(PickaxeForLevel(tier)) > 0) return tier;
+        return inventory.GetValueOrDefault("golden_pickaxe") > 0 ? 1 : 0;
+    }
     public const string Axe = "axe";
     public const string Shovel = "shovel";
 

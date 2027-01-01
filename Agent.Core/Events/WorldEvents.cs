@@ -185,6 +185,7 @@ public sealed record StatusEvent(
 {
     public string? TimeOfDay { get; init; }
     public bool? InShelter { get; init; }
+    public bool? NearTable { get; init; }
     public bool? CanDigRefuge { get; init; }
 }
 

@@ -57,18 +57,14 @@ public sealed class GatherGoalDecomposer(HtnTaskLibrary taskLibrary) : IGoalDeco
                 $"GatherGoalDecomposer cannot handle {goal.GetType().Name}")
         };
 
-        // Sprint 54 (TSK-0208): auto-craft the required tool if missing from inventory.
-        // Uses DecomposeCraftItem which handles the full chain: craft table bootstrap,
-        // material pre-gathering (planks, sticks), and the craft itself.
         var actions = new List<ActionData>();
-        var requiredToolType = ToolRequirements.GetRequiredToolType(spec);
-        if (!state.IsCreativeMode && requiredToolType == ToolRequirements.Pickaxe
-            && !ToolRequirements.HasAnyToolOfType(state.Inventory, requiredToolType))
+        int tier = spec.SourceBlocks.Select(ToolRequirements.RequiredPickaxeLevel).DefaultIfEmpty().Max();
+        if (tier > 0) tier = Math.Max(tier,spec.MinHarvestLevel);
+        if (!state.IsCreativeMode && tier > ToolRequirements.PickaxeLevel(state.Inventory))
         {
-            var woodenTool = ToolRequirements.GetWoodenTool(requiredToolType);
-            actions.AddRange(taskLibrary.DecomposeCraftItem(woodenTool, 1, state));
+            var tool = ToolRequirements.PickaxeForLevel(tier);
+            return new ActionPlan(goal.Name,goal.Phases,[taskLibrary.DecomposeCraftItem(tool,1,state)[0]]);
         }
-
         actions.AddRange(taskLibrary.DecomposeGatherItem(spec, parameters, state));
         return new ActionPlan(goal.Name, goal.Phases, actions);
     }

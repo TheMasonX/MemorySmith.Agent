@@ -1,3 +1,4 @@
+import { saveReceipt, clearReceipt } from './shelterReceipt.js';
 import { Vec3 } from 'vec3';
 
 const up = new Vec3(0,1,0);
@@ -5,13 +6,32 @@ const shelters = new WeakMap();
 
 // Never infer ownership from the shape of someone else's build.
 export function rememberExit(bot, feet, underground) {
-  const cells = underground ? [feet.offset(0,2,0)] : [feet.offset(1,1,0), feet.offset(1,0,0)];
-  shelters.set(bot, { feet, underground, cells:cells.map(position=>({
-    position, name:bot.blockAt(position).name
-  })) });
+  saveReceipt(bot,feet,underground);
+  const snapshot = position => ({position,name:bot.blockAt(position)?.name});
+  const exits = underground ? [] : [[1,0],[0,1],[-1,0],[0,-1]].map(([x,z])=>({
+    surface:feet.offset(2*x,0,2*z),
+    cells:[snapshot(feet.offset(x,1,z)),snapshot(feet.offset(x,0,z))]
+  })).filter(exit=>exit.cells.every(c=>c.name && c.name !== 'air' && c.name !== 'crafting_table'));
+  shelters.set(bot,{feet,underground,exits,cells:underground ? [snapshot(feet.offset(0,2,0))] : []});
+}
+
+export function stationWall(bot) {
+  const record = shelters.get(bot);
+  if (!record || record.underground || !bot.entity.position.floored().equals(record.feet)) return null;
+  // Leave at least one usable exit. Prefer the wall facing an obstruction.
+  const blocked = record.exits.find(exit=>bot.blockAt(exit.surface)?.name !== 'air');
+  const exit = blocked ?? record.exits.at(-1);
+  if (!exit || record.exits.length < 2) return null;
+  const cell = exit.cells[1];
+  if (!cell.name.endsWith('_planks') && cell.name !== 'dirt') return null;
+  if (bot.blockAt(cell.position)?.name !== cell.name) return null;
+  const reference = bot.blockAt(cell.position.offset(0,-1,0));
+  if (reference?.boundingBox !== 'block') return null;
+  return {position:cell.position,reference};
 }
 
 export function forgetExit(bot) {
+  clearReceipt(bot);
   shelters.delete(bot);
 }
 
@@ -58,7 +78,7 @@ export async function leaveShelter(bot, stopped, hostiles, playerCommand = false
     }
   }
   if (!record) return;
-  const { feet, underground, cells } = record;
+  const { feet, underground } = record;
   if (!bot.entity.position.floored().equals(feet)) return forgetExit(bot);
   // A player travel request can use the navigator's bounded natural-block escape.
   // Leave the refuge intact when there is insufficient material for a pillar.
@@ -69,7 +89,11 @@ export async function leaveShelter(bot, stopped, hostiles, playerCommand = false
     const recoverable = capName === 'dirt' || capName === 'grass_block' ? 1 : 0;
     if (dirtCount + recoverable < 3) return forgetExit(bot);
   }
-  const surface = underground ? feet.offset(0,3,0) : feet.offset(2,0,0);
+  const exit = record.exits?.find(e=>e.cells.every(c=>bot.blockAt(c.position)?.name===c.name) &&
+    [e.surface,e.surface.plus(up)].every(p=>bot.blockAt(p)?.name==='air'));
+  if (!underground && !exit) throw new Error('Shelter exit changed or obstructed');
+  const surface = underground ? feet.offset(0,3,0) : exit.surface;
+  const cells = underground ? record.cells : exit.cells;
   const check = () => {
     if (stopped() || bot.health <= 0 || bot.game.gameMode !== 'survival')
       throw new Error('Shelter exit interrupted');

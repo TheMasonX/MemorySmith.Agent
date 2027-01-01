@@ -4,7 +4,7 @@
   "title": "Resolve recursive crafting prerequisites and tool tiers",
   "description": "## Scope\nUse version-aware recipe data for ingredient counts, variants, stations and placement. Plan sticks and table consumption, and ensure the correct mining tier before each resource. Recheck historical F1/F6\u2013F9 against current code.\n\n## Acceptance\nFrom empty inventory in birch and spruce fixtures, craft wood then stone pickaxes without missing ingredients or stations; cover iron/diamond tier prerequisites and unavailable recipes.\n\n## Dependencies\nNone\n\n## Audit references\nWP1. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
   "type": "Task",
-  "status": "Backlog",
+  "status": "InProgress",
   "priority": "Critical",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -17,16 +17,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-28aaa79e0e8a462e96d400f05ab7b9df",
+      "author": "anonymous",
+      "body": "Rechecked F1,F6-F9 at 91ca4e0. LAN 1.16.5 Survival 62677, no cheats. Leo crafted the table and sticks. First placement failed inside an enclosed shelter. After restart I restored the observed shelter record for 87 4 108 and the adapter fitted the table into his own wall. In-game craft a wooden pickaxe completed 19:47:24 and make me a stone pickaxe completed 19:47:32. Inventory verified both and 3 cobblestone left. Started with planks, cobblestone and an iron tool. Empty inventory birch and spruce are simulated in PickaxeProgressionTests, not live. Node uses versioned recipe checks for log options and runtime crafting. Planner quantities still standard, no generic resolution for other tools. Furnace and higher tiers remain to validate.",
+      "createdAtUtc": "2027-01-01T01:48:35.3935502Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T01:28:56.675266Z",
-  "updatedAtUtc": "2027-01-01T01:28:56.675266Z",
+  "updatedAtUtc": "2027-01-01T01:48:35.3935502Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0496-resolve-recursive-crafting-prerequisites-and-tool-tiers.json"
 }

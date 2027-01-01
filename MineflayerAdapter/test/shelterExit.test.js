@@ -53,3 +53,17 @@ test('two dirt blocks and a soil cap permit an explicit escape attempt', async()
     dig:async()=>{throw new Error('dig attempted');}};
   await assert.rejects(leaveShelter(bot,()=>false,new Set(),true),/dig attempted/);
 });
+
+test('choose another owned wall when the east side is blocked',async()=>{
+  const feet = new Vec3(0,4,0);
+  const dug = [];
+  const bot = {
+    entity:{position:feet}, game:{gameMode:'survival'}, health:20, entities:{},
+    blockAt:position=>({position,name:position.x===2?'stone':
+      Math.abs(position.x)+Math.abs(position.z)===1?'oak_planks':'air'}),
+    dig:async block=>dug.push(block.position)
+  };
+  rememberExit(bot,feet,false);
+  await leaveShelter(bot,()=>false,new Set());
+  assert.deepEqual(dug,[feet.offset(0,1,1),feet.offset(0,0,1)]);
+});
