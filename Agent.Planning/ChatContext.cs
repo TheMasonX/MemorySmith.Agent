@@ -14,6 +14,17 @@ public static class ChatContext
     public static readonly Regex AreaQuestion = new(
         @"(?i)\b(?:what(?:'s| is| are)? (?:blocks?|around|near|nearby|surrounding)|(?:what|anything) (?:do you )?(?:see|around)|surroundings|look(?:ing)? around|scan (?:the )?(?:area|around|surroundings)|ascii|legend|(?:any|is there|are there) (?:\w+ ){0,2}(?:nearby|near|around|close))\b");
 
+    /// <summary>"drop 3 oak logs" / "toss the cobblestone". Item resolution is checked by the caller.</summary>
+    public static readonly Regex DropItemRequest = new(
+        @"(?i)\b(?:drop|toss|throw (?:out|away))\s+(?:(?:my|your|the|some)\s+)?(?:(?<count>\d{1,3})\s+)?(?<item>[a-z][a-z_]*(?:\s[a-z_]+)?)\b");
+
+    /// <summary>
+    /// "pick up the dropped items". Death-recovery phrasing ("get your stuff", "pick up the drops") is excluded so
+    /// it stays with the death-site recovery path.
+    /// </summary>
+    public static readonly Regex PickUpRequest = new(
+        @"(?i)^(?!.*\b(?:stuff|tuff|gear|drops?|died|death)\b).*\b(?:pick up|grab)\b.*\b(?:dropped|nearby items?|on the ground|on the floor|loose items?|those items)\b");
+
     public static string Build(string bot, string message, Position origin, Position? player,
         WorldState state, int online, IReadOnlyList<ITool>? tools, string? history, bool commands,
         bool wiki = false, string? timeline = null, string? places = null)

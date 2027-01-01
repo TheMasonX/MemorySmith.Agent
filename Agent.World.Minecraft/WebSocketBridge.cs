@@ -477,6 +477,7 @@ public sealed class WebSocketBridge(string uri,
                 "blocksQueried" => ParseBlocksQueried(root, now),
                 "blocksScanned" => ParseBlocksScanned(root, now),
                 "areaScanned" => ParseAreaScanned(root, now),
+                "itemDropped" => ParseItemDropped(root, now),
 
                 "entitiesQueried" => ParseEntitiesQueried(root, now),
 
@@ -687,11 +688,33 @@ public sealed class WebSocketBridge(string uri,
                 blocks.Add(new AreaBlock(GetInt(b, "x"), GetInt(b, "y"), GetInt(b, "z"), GetString(b, "name") ?? "unknown"));
         }
 
+        var items = new List<AreaItem>();
+        if (root.TryGetProperty("items", out var itemsArr) && itemsArr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var i in itemsArr.EnumerateArray())
+                items.Add(new AreaItem(GetInt(i, "x"), GetInt(i, "y"), GetInt(i, "z"),
+                    GetString(i, "name") ?? "unknown", GetInt(i, "count", defaultValue: 1)));
+        }
+
         var center = root.TryGetProperty("center", out var c) ? c : root;
         return new AreaScannedEvent(
             Center: new Position(GetInt(center, "x"), GetInt(center, "y"), GetInt(center, "z")),
-            Radius: GetInt(root, "radius"),
+            RadiusX: GetInt(root, "rx"),
+            RadiusY: GetInt(root, "ry"),
+            RadiusZ: GetInt(root, "rz"),
             Blocks: blocks,
+            Items: items,
+            CorrelationId: GetString(root, "correlationId"),
+            Timestamp: now);
+    }
+
+    private static ItemDroppedEvent ParseItemDropped(JsonElement root, DateTimeOffset now)
+    {
+        var position = root.TryGetProperty("position", out var p) ? p : root;
+        return new ItemDroppedEvent(
+            Item: GetString(root, "item") ?? "unknown",
+            Count: GetInt(root, "count", defaultValue: 1),
+            Position: new Position(GetInt(position, "x"), GetInt(position, "y"), GetInt(position, "z")),
             CorrelationId: GetString(root, "correlationId"),
             Timestamp: now);
     }

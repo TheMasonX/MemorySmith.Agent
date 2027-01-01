@@ -48,6 +48,7 @@ public sealed class WorldStateProjector(Action<string>? logDebug = null)
         // A dig can produce no drops, or a drop that remains in the world.
         BlockMinedEvent e => StoreFacts(current, e, SourceFor(e)),
         ItemCollectedEvent e => ApplyItemCollected(current, e),
+        ItemDroppedEvent e => ApplyItemDropped(current, e),
         // Sprint 35 P0-B: MineCompleteEvent stored as facts; lifecycle handled by AgentBackgroundService.
         MineCompleteEvent e => StoreFacts(current, e),
         // Sprint 36 P1-B: ItemCraftedEvent now updates inventory (full wiring).
@@ -104,6 +105,16 @@ public sealed class WorldStateProjector(Action<string>? logDebug = null)
         // Normalize: strip minecraft: prefix if present (defensive; playerCollect typically returns bare names)
         var itemKey = e.Item.Contains(':') ? e.Item.Split(':', 2)[1] : e.Item;
         var result = current.With(b => b.AddInventoryItem(itemKey, e.Count));
+        return StoreFacts(result, e);
+    }
+
+    /// <summary>
+    /// A tossed item leaves the bot's inventory. The dropped entity is a world fact, not inventory.
+    /// </summary>
+    private static WorldState ApplyItemDropped(WorldState current, ItemDroppedEvent e)
+    {
+        var itemKey = e.Item.Contains(':') ? e.Item.Split(':', 2)[1] : e.Item;
+        var result = current.With(b => b.AddInventoryItem(itemKey, -e.Count));
         return StoreFacts(result, e);
     }
 

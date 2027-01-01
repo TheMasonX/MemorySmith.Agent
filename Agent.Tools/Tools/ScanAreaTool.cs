@@ -9,19 +9,27 @@ using System.Text.Json;
 /// </summary>
 public sealed class ScanAreaTool(IWorldAdapter worldAdapter) : ITool
 {
-    public const int DefaultRadius = 3;
-    public const int MaxRadius = 6;
+    public const int DefaultHorizontalRadius = 3;
+    public const int DefaultVerticalRadius = 3;
+    public const int MaxHorizontalRadius = 12;
+    public const int MaxVerticalRadius = 6;
+    public const int MaxOffset = 12;
 
     public string Name => "ScanArea";
     public string Description =>
-        "Scan a cube of blocks around the bot and describe what is nearby, with an ASCII grid and legend. " +
-        "Use 'radius' (default 3, max 6).";
+        "Scan a box of blocks and dropped items around the bot and describe what is nearby. " +
+        "Optional: 'rx' and 'rz' (horizontal half-widths, default 3, max 12), 'ry' (vertical half-height, default 3, max 6), " +
+        "'ahead' (shift the center N blocks in front of the bot, max 12), 'up' (shift the center N blocks vertically, max 12).";
 
     private static readonly JsonDocument _schemaDoc = JsonDocument.Parse("""
         {
           "type": "object",
           "properties": {
-            "radius": { "type": "integer", "description": "Half-width of the cube in blocks (default 3, max 6)" }
+            "rx": { "type": "integer", "description": "East-west half-width in blocks (default 3, max 12)" },
+            "ry": { "type": "integer", "description": "Vertical half-height in blocks (default 3, max 6)" },
+            "rz": { "type": "integer", "description": "North-south half-width in blocks (default 3, max 12)" },
+            "ahead": { "type": "integer", "description": "Shift the scan center this many blocks in front of the bot (max 12)" },
+            "up": { "type": "integer", "description": "Shift the scan center this many blocks vertically (max 12, may be negative)" }
           }
         }
         """);
@@ -31,15 +39,26 @@ public sealed class ScanAreaTool(IWorldAdapter worldAdapter) : ITool
     public async Task<ToolResult> ExecuteAsync(
         JsonElement arguments, CancellationToken cancellationToken = default)
     {
-        var radius = ToolLimits.ReadClamped(arguments, "radius", DefaultRadius, 1, MaxRadius);
+        var rx = ToolLimits.ReadClamped(arguments, "rx", DefaultHorizontalRadius, 1, MaxHorizontalRadius);
+        var rz = ToolLimits.ReadClamped(arguments, "rz", DefaultHorizontalRadius, 1, MaxHorizontalRadius);
+        var ry = ToolLimits.ReadClamped(arguments, "ry", DefaultVerticalRadius, 1, MaxVerticalRadius);
+        var ahead = ToolLimits.ReadClamped(arguments, "ahead", 0, -MaxOffset, MaxOffset);
+        var up = ToolLimits.ReadClamped(arguments, "up", 0, -MaxOffset, MaxOffset);
 
         var action = new ActionData
         {
             Tool = ActionProtocol.ScanArea,
-            Arguments = { ["radius"] = (object?)radius },
+            Arguments =
+            {
+                ["rx"] = (object?)rx,
+                ["ry"] = (object?)ry,
+                ["rz"] = (object?)rz,
+                ["ahead"] = (object?)ahead,
+                ["up"] = (object?)up,
+            },
         };
 
         await worldAdapter.SendActionAsync(action, cancellationToken);
-        return new ToolResult(true, $"ScanArea(radius={radius}) dispatched.");
+        return new ToolResult(true, $"ScanArea(rx={rx}, ry={ry}, rz={rz}, ahead={ahead}, up={up}) dispatched.");
     }
 }

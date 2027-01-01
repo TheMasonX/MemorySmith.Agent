@@ -194,15 +194,32 @@ public sealed record ScannedBlock(
     bool Harvestable,
     string? Reason);
 
-/// <summary>Every non-air block in a cube around the bot. <c>Center</c> is the bot's block.</summary>
+/// <summary>
+/// Every non-air block in a box around <c>Center</c>, with per-axis half-widths. <c>Center</c> is the scan center
+/// (the bot's block, offset by any requested ahead/up). <c>Items</c> are dropped item entities inside the box.
+/// </summary>
 public sealed record AreaScannedEvent(
     Position Center,
-    int Radius,
+    int RadiusX,
+    int RadiusY,
+    int RadiusZ,
     IReadOnlyList<AreaBlock> Blocks,
+    IReadOnlyList<AreaItem> Items,
     string? CorrelationId,
     DateTimeOffset Timestamp) : WorldEvent(Timestamp);
 
 public sealed record AreaBlock(int X, int Y, int Z, string Name);
+
+/// <summary>A dropped item entity seen by a scan.</summary>
+public sealed record AreaItem(int X, int Y, int Z, string Name, int Count);
+
+/// <summary>The bot tossed <paramref name="Count"/> of <paramref name="Item"/> from its inventory onto the ground.</summary>
+public sealed record ItemDroppedEvent(
+    string Item,
+    int Count,
+    Position Position,
+    string? CorrelationId,
+    DateTimeOffset Timestamp) : WorldEvent(Timestamp);
 
 public sealed record CraftCompleteEvent(string Item, int Count, DateTimeOffset Timestamp)
     : WorldEvent(Timestamp);

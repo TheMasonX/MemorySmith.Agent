@@ -60,9 +60,20 @@ export const SCAN_BLOCKS_CANDIDATE_LIMIT        = 32;
 export const SCAN_BLOCKS_MAX_RESULTS            = 8;
 
 // ── Area scan (scanArea) ─────────────────────────────────────────────────────
-// Reports every non-air block in a cube around the bot: (2r+1)^3 cells, so r=3 is 343 lookups.
+// Reports every non-air block in a box around a center point, plus dropped item entities inside it.
+// The box half-widths are rx, ry, rz (cells = (2rx+1)(2ry+1)(2rz+1)). The center is the bot's block,
+// optionally shifted `ahead` blocks along its facing and `up` blocks vertically.
 export const AREA_SCAN_DEFAULT_RADIUS           = 3;
-export const AREA_SCAN_MAX_RADIUS               = 6;
+export const AREA_SCAN_MAX_HORIZONTAL_RADIUS    = 12;
+export const AREA_SCAN_MAX_VERTICAL_RADIUS      = 6;
+export const AREA_SCAN_MAX_OFFSET               = 12;
+
+// ── Item drop and pickup (dropItem / pickUpItem) ─────────────────────────────
+export const ITEM_PICKUP_DEFAULT_RADIUS         = 8;
+export const ITEM_PICKUP_MAX_RADIUS             = 24;
+/** How long to wait for a targeted dropped item to disappear after walking to it. */
+export const ITEM_PICKUP_WAIT_MS                = 3000;
+export const ITEM_PICKUP_POLL_MS                = 250;
 
 // ── Entity observation (Sprint 55 Wave B) ─────────────────────────────────
 

@@ -60,4 +60,10 @@ public static class ActionProtocol
 
     /// <summary>Read-only cube scan around the bot. Node.js action: <c>scanArea</c>.</summary>
     public const string ScanArea = "scanArea";
+
+    /// <summary>Tosses items from the bot's inventory onto the ground. Node.js action: <c>dropItem</c>.</summary>
+    public const string DropItem = "dropItem";
+
+    /// <summary>Walks to a dropped item and waits for it to be collected. Node.js action: <c>pickUpItem</c>.</summary>
+    public const string PickUpItem = "pickUpItem";
 }

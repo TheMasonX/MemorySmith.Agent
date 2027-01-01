@@ -548,6 +548,55 @@ function botPos() {
   return { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) };
 }
 
+/** Clamps a numeric tool argument to an integer range; a missing or non-numeric value uses the fallback. */
+function clampInt(value, min, max, fallback) {
+  const n = Number.isFinite(value) ? Math.trunc(value) : fallback;
+  return Math.min(Math.max(min, n), max);
+}
+
+/** The bot's block shifted `ahead` blocks along its facing and `up` blocks vertically. Yaw 0 faces +Z. */
+function areaScanCenter(ahead, up) {
+  const base = botPos();
+  const yaw = bot.entity?.yaw ?? 0;
+  return {
+    x: base.x + Math.round(-Math.sin(yaw) * ahead),
+    y: base.y + up,
+    z: base.z + Math.round(Math.cos(yaw) * ahead),
+  };
+}
+
+/** Dropped item entities whose block lies within the box around `center`. */
+function droppedItemsInBox(center, rx, ry, rz) {
+  const items = [];
+  for (const entity of Object.values(bot.entities ?? {})) {
+    const drop = entity?.position ? entity.getDroppedItem?.() : null;
+    if (!drop) continue;
+    const x = Math.floor(entity.position.x), y = Math.floor(entity.position.y), z = Math.floor(entity.position.z);
+    const inBox = Math.abs(x - center.x) <= rx && Math.abs(y - center.y) <= ry && Math.abs(z - center.z) <= rz;
+    if (inBox) items.push({ x, y, z, name: drop.name, count: drop.count ?? 1 });
+  }
+  return items;
+}
+
+/** The nearest dropped item entity named `itemName` (any item when null) within `radius` of the bot. */
+function findDroppedItemEntity(itemName, radius) {
+  const origin = bot.entity?.position;
+  if (!origin) return null;
+  let nearest = null;
+  let nearestDistance = radius;
+  for (const entity of Object.values(bot.entities ?? {})) {
+    const drop = entity?.position ? entity.getDroppedItem?.() : null;
+    if (!drop || (itemName && drop.name !== itemName)) continue;
+    const distance = origin.distanceTo(entity.position);
+    if (distance <= nearestDistance) {
+      nearest = entity;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
+
 // Sprint 55 Wave C: find the surface Y at a given (x,z) by scanning downward
 // from y=128 until a solid block is found. Returns null if the chunk is not loaded.
 function findGroundY(x, z) {
@@ -2024,20 +2073,59 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
     }
 
     case 'scanArea': {
-      // Read-only: every non-air block in a cube around the bot. The harness renders the grid.
-      const radius = Math.min(Math.max(1, args.radius ?? C.AREA_SCAN_DEFAULT_RADIUS), C.AREA_SCAN_MAX_RADIUS);
-      const center = botPos();
+      // Read-only: every non-air block in a box around a center, plus dropped items inside it.
+      // `radius` sets all three half-widths; rx/ry/rz override per axis. ahead/up offset the center.
+      const rx = clampInt(args.rx ?? args.radius, 1, C.AREA_SCAN_MAX_HORIZONTAL_RADIUS, C.AREA_SCAN_DEFAULT_RADIUS);
+      const rz = clampInt(args.rz ?? args.radius, 1, C.AREA_SCAN_MAX_HORIZONTAL_RADIUS, C.AREA_SCAN_DEFAULT_RADIUS);
+      const ry = clampInt(args.ry ?? args.radius, 1, C.AREA_SCAN_MAX_VERTICAL_RADIUS, C.AREA_SCAN_DEFAULT_RADIUS);
+      const ahead = clampInt(args.ahead, -C.AREA_SCAN_MAX_OFFSET, C.AREA_SCAN_MAX_OFFSET, 0);
+      const up = clampInt(args.up, -C.AREA_SCAN_MAX_OFFSET, C.AREA_SCAN_MAX_OFFSET, 0);
+      const center = areaScanCenter(ahead, up);
       const blocks = [];
-      for (let dy = -radius; dy <= radius; dy++)
-        for (let dz = -radius; dz <= radius; dz++)
-          for (let dx = -radius; dx <= radius; dx++) {
+      for (let dy = -ry; dy <= ry; dy++)
+        for (let dz = -rz; dz <= rz; dz++)
+          for (let dx = -rx; dx <= rx; dx++) {
             const x = center.x + dx, y = center.y + dy, z = center.z + dz;
             const block = bot.blockAt(toVec3(x, y, z));
             if (!block || block.name === 'air' || block.name === 'cave_air' || block.name === 'void_air') continue;
             blocks.push({ x, y, z, name: block.name });
           }
-      logStructured('info', 'scanArea', 'result', { center, radius, found: blocks.length });
-      sendEvent('areaScanned', { center, radius, blocks, correlationId });
+      const items = droppedItemsInBox(center, rx, ry, rz);
+      logStructured('info', 'scanArea', 'result', { center, rx, ry, rz, ahead, up, found: blocks.length, items: items.length });
+      sendEvent('areaScanned', { center, rx, ry, rz, blocks, items, correlationId });
+      break;
+    }
+
+    case 'dropItem': {
+      // Tosses items from the bot's inventory onto the ground at its feet.
+      const itemName = args.item?.replace('minecraft:', '');
+      if (!itemName) throw new Error('dropItem requires item');
+      const held = bot.inventory.items().filter(i => i.name === itemName);
+      const total = held.reduce((sum, i) => sum + i.count, 0);
+      if (total === 0) throw new Error(`No ${itemName} in inventory to drop`);
+      const count = clampInt(args.count, 1, total, total);
+      await bot.toss(held[0].type, held[0].metadata, count);
+      const position = botPos();
+      logStructured('info', 'dropItem', 'result', { item: itemName, count, position });
+      sendEvent('itemDropped', { item: itemName, count, position, correlationId });
+      break;
+    }
+
+    case 'pickUpItem': {
+      // Walks to the nearest matching dropped item and waits for the server to collect it.
+      const itemName = args.item?.replace('minecraft:', '') ?? null;
+      const radius = clampInt(args.radius, 1, C.ITEM_PICKUP_MAX_RADIUS, C.ITEM_PICKUP_DEFAULT_RADIUS);
+      const target = findDroppedItemEntity(itemName, radius);
+      if (!target) throw new Error(`No dropped ${itemName ?? 'item'} within ${radius} blocks`);
+      const p = target.position;
+      await gotoOrEscape(bot, createMovements(bot),
+        new pfGoals.GoalNear(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z), 1), () => _stopRequested);
+      const deadline = Date.now() + C.ITEM_PICKUP_WAIT_MS;
+      while (bot.entities?.[target.id] === target && Date.now() < deadline && !_stopRequested)
+        await new Promise(resolve => setTimeout(resolve, C.ITEM_PICKUP_POLL_MS));
+      if (bot.entities?.[target.id] === target)
+        throw new Error(`Could not pick up ${target.getDroppedItem?.()?.name ?? 'item'} at ${Math.floor(p.x)}, ${Math.floor(p.y)}, ${Math.floor(p.z)}`);
+      logStructured('info', 'pickUpItem', 'result', { item: itemName, position: botPos() });
       break;
     }
 

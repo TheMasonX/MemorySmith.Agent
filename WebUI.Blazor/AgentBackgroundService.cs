@@ -1043,23 +1043,30 @@ public sealed class AgentBackgroundService(
 
                 case AreaScannedEvent ase:
                     {
-                        var summary = AreaScanRenderer.Summarize(ase.Center, ase.Radius, ase.Blocks);
-                        var grid = AreaScanRenderer.Render(ase.Center, ase.Radius, ase.Blocks);
-                        _lastAreaScan = (summary, grid, _timeProvider.UtcNow, ase.Blocks);
-                        logger.LogInformation("[scan] areaScanned radius={Radius} blocks={Count}\n{Grid}",
-                            ase.Radius, ase.Blocks.Count, grid);
+                        var summary = AreaScanRenderer.Summarize(ase.Center, ase.RadiusX, ase.RadiusY, ase.RadiusZ, ase.Blocks, ase.Items);
+                        var grid = AreaScanRenderer.Render(ase.Center, ase.RadiusX, ase.RadiusY, ase.RadiusZ, ase.Blocks, ase.Items);
+                        _lastAreaScan = (summary, grid, _timeProvider.UtcNow, ase.Center, ase.Blocks, ase.Items);
+                        logger.LogInformation("[scan] areaScanned rx={Rx} ry={Ry} rz={Rz} blocks={Count} items={Items}\n{Grid}",
+                            ase.RadiusX, ase.RadiusY, ase.RadiusZ, ase.Blocks.Count, ase.Items.Count, grid);
                         CompleteCorrelatedActionByTool(ActionProtocol.ScanArea);
                         if (_pendingAreaReply is { } areaDeadline)
                         {
                             _pendingAreaReply = null;
                             if (_timeProvider.UtcNow <= areaDeadline)
                             {
-                                foreach (var line in AreaScanRenderer.ChatMessages(ase.Center, ase.Radius, ase.Blocks))
+                                foreach (var line in AreaScanRenderer.ChatMessages(
+                                    ase.Center, ase.RadiusX, ase.RadiusY, ase.RadiusZ, ase.Blocks, ase.Items))
                                     _queue.Enqueue(ActionFactory.Create("Chat", ("message", line)));
                             }
                         }
                         break;
                     }
+
+                case ItemDroppedEvent ide:
+                    logger.LogInformation("[drop] dropped {Count} {Item} at ({X},{Y},{Z})",
+                        ide.Count, ide.Item, ide.Position.X, ide.Position.Y, ide.Position.Z);
+                    CompleteCorrelatedActionByTool(ActionProtocol.DropItem);
+                    break;
 
                 case EntitiesQueriedEvent eqe:
                     logger.LogInformation(
@@ -1342,7 +1349,7 @@ public sealed class AgentBackgroundService(
     private (BuildSnapshot Build, DateTimeOffset Deadline)? _pendingBuildCheck;
     private (Position Target, DateTimeOffset Deadline)? _pendingBlockReply;
     private DateTimeOffset? _pendingAreaReply;
-    private (string Summary, string Grid, DateTimeOffset At, IReadOnlyList<AreaBlock> Blocks)? _lastAreaScan;
+    private (string Summary, string Grid, DateTimeOffset At, Position Center, IReadOnlyList<AreaBlock> Blocks, IReadOnlyList<AreaItem> Items)? _lastAreaScan;
     private static readonly TimeSpan AreaScanReplyTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan LocatedBlockScanMaxAge = TimeSpan.FromMinutes(5);
 
@@ -1531,9 +1538,25 @@ public sealed class AgentBackgroundService(
         if (intent.Intent.Equals("scan_area", StringComparison.OrdinalIgnoreCase))
         {
             _pendingAreaReply = _timeProvider.UtcNow.Add(AreaScanReplyTimeout);
-            _queue.Enqueue(ActionFactory.Create("ScanArea", ("radius", ScanAreaTool.DefaultRadius)));
+            _queue.Enqueue(ActionFactory.Create("ScanArea", ("rx", ScanAreaTool.DefaultHorizontalRadius),
+                ("ry", ScanAreaTool.DefaultVerticalRadius), ("rz", ScanAreaTool.DefaultHorizontalRadius)));
             pendingResponse = "Scanning around me now.";
             logger.LogInformation("[scan] dispatched ScanArea from chat");
+        }
+
+        if (intent.Intent.Equals("drop_item", StringComparison.OrdinalIgnoreCase) && intent.Item is { Length: > 0 } dropItem)
+        {
+            var dropCount = intent.Count ?? 1;
+            _queue.Enqueue(ActionFactory.Create("DropItem", ("item", dropItem), ("count", dropCount)));
+            pendingResponse = $"Dropping {dropCount} {dropItem}.";
+            logger.LogInformation("[drop] dispatched DropItem from chat item={Item} count={Count}", dropItem, dropCount);
+        }
+
+        if (intent.Intent.Equals("pick_up_item", StringComparison.OrdinalIgnoreCase))
+        {
+            _queue.Enqueue(ActionFactory.Create("PickUpItem", ("radius", PickUpItemTool.DefaultRadius)));
+            pendingResponse = "Picking up the nearby items.";
+            logger.LogInformation("[drop] dispatched PickUpItem from chat radius={Radius}", PickUpItemTool.DefaultRadius);
         }
 
         chatInterpreter.RecordBotSpoke();
