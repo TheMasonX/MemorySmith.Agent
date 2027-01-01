@@ -243,13 +243,15 @@ if (agentEnabled)
         }
     });
 
-    // Sprint 52: ChatHistory uses configurable max turns (default 30).
+    // Sprint 52: ChatHistory keeps up to ChatHistoryMaxTurns turns (default 200) so the
+    // bot can answer "what did I say N minutes ago?" from the seeded log.
     // Future TSK-0169 will add character-length-based eviction.
+    builder.Services.AddSingleton<RecentPlaces>();
     builder.Services.AddSingleton<ChatHistory>(
         sp =>
         {
             var history = new ChatHistory(chatOpts.ChatHistoryMaxTurns);
-            foreach (var entry in sp.GetRequiredService<ActivityLog>().Query(ActivityKinds.ChatIn, limit:100))
+            foreach (var entry in sp.GetRequiredService<ActivityLog>().Query(ActivityKinds.ChatIn, limit: chatOpts.ChatHistoryMaxTurns))
             {
                 if (entry.Data is not { ValueKind: System.Text.Json.JsonValueKind.Object } data ||
                     !data.TryGetProperty("username", out var name) || !data.TryGetProperty("message", out var text) ||
@@ -319,7 +321,8 @@ if (agentEnabled)
             registeredTools: tools,
             intentManager: sp.GetRequiredService<IntentManager>(),
             contextLogger: sp.GetRequiredService<LlmContextLogger>(),
-            wiki: sp.GetService<IWikiSource>());
+            wiki: sp.GetService<IWikiSource>(),
+            places: sp.GetRequiredService<RecentPlaces>());
     });
 
     // ── Tools ──────────────────────────────────────────────────────────────────────────────────
@@ -493,6 +496,8 @@ if (agentEnabled)
             // Sprint 52: ChatHistory for recording bot responses so LLM has
             // conversational context across turns.
             chatHistory:              sp.GetRequiredService<ChatHistory>(),
+            // Recent places for "where were you last?" and the prompt's places section.
+            recentPlaces:             sp.GetRequiredService<RecentPlaces>(),
             // Sprint 54 (TSK-0203): IMemoryGateway for cross-session fact persistence.
             memoryGateway:            sp.GetService<IMemoryGateway>(),
             // Sprint 52: configurable max concurrent PlaceBlock dispatches.

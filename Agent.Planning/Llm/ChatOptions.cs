@@ -18,7 +18,7 @@ namespace Agent.Planning.Llm;
 ///     "MaxMessageLength": 1024,
 ///     "MaxResponseDistanceBlocks": 64.0,
 ///     "ChatMaxResponseLength": 500,
-///     "ChatHistoryMaxTurns": 30,
+///     "ChatHistoryMaxTurns": 200,
 ///     "ConversationWindowSeconds": 60,
 ///     "LlmConfidenceThreshold": 0.6
 ///   }
@@ -140,7 +140,7 @@ public sealed record ChatOptions
     /// eviction (TSK-0169) so short messages don't prematurely evict context.
     /// Default: 30.
     /// </summary>
-    public int ChatHistoryMaxTurns { get; init; } = 30;
+    public int ChatHistoryMaxTurns { get; init; } = 200;
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 

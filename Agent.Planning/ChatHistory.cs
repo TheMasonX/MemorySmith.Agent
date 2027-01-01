@@ -25,11 +25,13 @@ public sealed record ChatTurn(string Speaker, string Message, DateTimeOffset Tim
 public sealed class ChatHistory
 {
     /// <summary>
-    /// Default context window size (Sprint 52: increased from 5 to 30 — 5 turns
-    /// only covers ~30s of rapid chat, making the agent appear forgetful).
+    /// Default history size. Sprint 52 raised it from 5 to 30; it is now 200 so the
+    /// player can ask about earlier conversation. Only the newest few turns go into each prompt.
     /// Future: replace turn-count eviction with character-length-based eviction (TSK-0169).
     /// </summary>
-    public const int MaxTurnsDefault = 30;
+    public const int MaxTurnsDefault = 200;
+
+    private const int MaxFormattedMessageLength = 160;
 
     private readonly int _maxTurns;
 
@@ -122,6 +124,38 @@ public sealed class ChatHistory
         var current = Volatile.Read(ref _buffer);
         if (current.Length == 0) return null;
         return string.Join("\n", current.Select(t => $"[{t.Timestamp:HH:mm}] {t.Speaker}: {t.Message}"));
+    }
+
+    /// <summary>The newest <paramref name="count"/> turns, oldest first, with relative times. Null when empty.</summary>
+    public string? FormatTimeline(int count, DateTimeOffset now)
+    {
+        var recent = Volatile.Read(ref _buffer).TakeLast(Math.Max(0, count)).ToArray();
+        if (recent.Length == 0) return null;
+        return "Recent chat, oldest first:\n" + string.Join("\n", recent.Select(t => Format(t, now)));
+    }
+
+    /// <summary>Turns whose message contains <paramref name="term"/>, newest first.</summary>
+    public IReadOnlyList<ChatTurn> Search(string term, int count)
+    {
+        if (string.IsNullOrWhiteSpace(term)) return [];
+        var turns = Volatile.Read(ref _buffer);
+        return turns.Reverse()
+            .Where(t => t.Message.Contains(term.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Take(Math.Max(0, count)).ToArray();
+    }
+
+    /// <summary>Messages a player sent between two instants, oldest first.</summary>
+    public IReadOnlyList<ChatTurn> PlayerTurnsBetween(string speaker, DateTimeOffset from, DateTimeOffset to) =>
+        Volatile.Read(ref _buffer)
+            .Where(t => t.Listener is null && string.Equals(t.Speaker, speaker, StringComparison.OrdinalIgnoreCase)
+                && t.Timestamp >= from && t.Timestamp <= to)
+            .ToArray();
+
+    public static string Format(ChatTurn turn, DateTimeOffset now)
+    {
+        var message = turn.Message.ReplaceLineEndings(" ");
+        if (message.Length > MaxFormattedMessageLength) message = message[..MaxFormattedMessageLength] + "…";
+        return $"- {RecallFormat.Ago(now - turn.Timestamp)}, {turn.Speaker}: {message}";
     }
 
     public string? RelevantTo(string speaker, string bot, string message)

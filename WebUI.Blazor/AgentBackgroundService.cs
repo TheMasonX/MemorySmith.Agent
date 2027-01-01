@@ -58,6 +58,8 @@ public sealed class AgentBackgroundService(
     // Sprint 52: ChatHistory for recording bot responses so conversational context
     // flows into the LLM system prompt on subsequent turns.
     ChatHistory? chatHistory = null,
+    // Recent places the bot mined, placed, died at, or started a build at, for "where were you last?".
+    RecentPlaces? recentPlaces = null,
     // Sprint 54 (TSK-0203): IMemoryGateway for cross-session fact persistence and recall.
     IMemoryGateway? memoryGateway = null,
     // Sprint 52: max concurrent PlaceBlock dispatches per cycle (configurable via appsettings).
@@ -183,6 +185,7 @@ public sealed class AgentBackgroundService(
     private readonly IAgentJournal? _journal = journal;
     private readonly Logging.IChatLogger? _chatLogger = chatLogger;
     private readonly ChatHistory? _chatHistory = chatHistory;
+    private readonly RecentPlaces? _recentPlaces = recentPlaces;
     // Sprint 54 (TSK-0203): memory gateway for cross-session fact persistence.
     private readonly IMemoryGateway? _memoryGateway = memoryGateway;
     // Sprint 58 (TSK-0309): WorldModel for predict-before-dispatch.
@@ -343,7 +346,11 @@ public sealed class AgentBackgroundService(
 
         var resuming = ReferenceEquals(goal, _interrupted);
         _interrupted = null;
-        if (!resuming && goal is IBuildGoal build) _buildSite = BuildSnapshot.Capture(build, _worldState)?.From ?? _worldState.Position;
+        if (!resuming && goal is IBuildGoal build)
+        {
+            _buildSite = BuildSnapshot.Capture(build, _worldState)?.From ?? _worldState.Position;
+            _recentPlaces?.Record("build site", _buildSite, _timeProvider.UtcNow);
+        }
         _currentGoal = goal;
         _currentGoal.FailureReason = null;
         _queue.Clear();
@@ -760,6 +767,7 @@ public sealed class AgentBackgroundService(
 
                 case BlockMinedEvent e:
                     var itemKey = e.Block.Contains(':') ? e.Block.Split(':')[1] : e.Block;
+                    _recentPlaces?.Record($"mined {itemKey}", e.BlockPosition, e.Timestamp);
                     // Sprint 40 P0-B: include BOTH bot position and block target position
                     logger.LogInformation(
                         "Mined {Count} {Block} " +
@@ -876,6 +884,7 @@ public sealed class AgentBackgroundService(
                 case BlockPlacedEvent bpe:
                     logger.LogInformation("[place] CONFIRMED: {Block} placed @ ({X},{Y},{Z})",
                         bpe.Block, bpe.X, bpe.Y, bpe.Z);
+                    _recentPlaces?.Record($"placed {bpe.Block}", new Position(bpe.X, bpe.Y, bpe.Z), bpe.Timestamp);
                     _blocksPlacedThisCycle++;
                     // Sprint 58 (TSK-0317): increment PlaceBlockGoal.Dispatched on confirmed
                     // placement rather than pre-marking all as dispatched during decompose.
@@ -1111,6 +1120,7 @@ public sealed class AgentBackgroundService(
                 // Keep the objective and build checkpoint, discard the old execution plan.
                 case DeathEvent de:
                     _lastDeath = de.Pos;
+                    _recentPlaces?.Record("died", de.Pos, de.Timestamp);
                     _repeatDeath = _previousDeath is { } previous && _timeProvider.UtcNow - previous < TimeSpan.FromMinutes(2);
                     _previousDeath = _timeProvider.UtcNow;
                     _interrupted = _currentGoal is not null && !IsIdleOrWanderGoal(_currentGoal) ? _currentGoal : null;
