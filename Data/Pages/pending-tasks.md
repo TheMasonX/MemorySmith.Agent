@@ -74,3 +74,10 @@ Create as High, labels `domain:webui`, `type:feature`, then mark Done.
   dashboard Shut down button, adapter `shutdown` action and reconnect backoff fix,
   `Scripts/Deploy-Agent.ps1`.
 - Evidence: see the v0.65.0 commit. Not yet tried with the bot in a world.
+
+## New task: bounded inventory snapshot coalescing
+
+Create as Medium, labels `domain:adapter`, `type:bug`.
+- Changelog: continuous slot updates no longer postpone inventory snapshots indefinitely; publish at most once per 100 ms window by default.
+- Files: `MineflayerAdapter/inventorySync.js`, `MineflayerAdapter/test/inventorySync.test.js`.
+- Local isolated Node 22.16.0 validation: regression fails on original (0 instead of 2 publications), passes after fix; existing test also passes (2/2). Full adapter suite, lint and live Minecraft validation pending.

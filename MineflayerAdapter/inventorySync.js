@@ -3,8 +3,11 @@ export function watchInventory(player, publish, delayMs = 100) {
   const inventory = player.inventory;
   let refresh;
   const changed = () => {
-    clearTimeout(refresh);
-    refresh = setTimeout(() => publish(player), delayMs);
+    if (refresh !== undefined) return;
+    refresh = setTimeout(() => {
+      refresh = undefined;
+      publish(player);
+    }, delayMs);
   };
   inventory.on('updateSlot', changed);
   player.once('end', () => {

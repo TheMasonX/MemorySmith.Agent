@@ -19,3 +19,21 @@ test('inventory changes publish once per burst and stop on disconnect', async ()
   assert.equal(snapshots.length, 1);
   assert.equal(player.inventory.listenerCount('updateSlot'), 0);
 });
+
+test('continuous slot updates cannot postpone inventory publication', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const player = new EventEmitter();
+  player.inventory = new EventEmitter();
+  let published = 0;
+  watchInventory(player, actual => { assert.equal(actual, player); published++; });
+  for (let i = 0; i < 10; i++) {
+    player.inventory.emit('updateSlot');
+    t.mock.timers.tick(20);
+  }
+  assert.equal(published, 2);
+  player.inventory.emit('updateSlot');
+  player.emit('end');
+  t.mock.timers.tick(100);
+  assert.equal(published, 2);
+  assert.equal(player.inventory.listenerCount('updateSlot'), 0);
+});
