@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ "main", "master", "feature/**" ]
+    branches: [ "main", "master", "feature/**", "dev/**" ]
   pull_request:
     branches: [ "main", "master" ]
 
@@ -54,8 +54,15 @@ jobs:
         run: pwsh ./Scripts/Verify-AboutDeps.ps1
         shell: pwsh
 
-      - name: Lint Mineflayer adapter
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MineflayerAdapter/package-lock.json
+
+      - name: Test and lint Mineflayer adapter
         run: |
           npm ci
           npm run lint
+          node --test
         working-directory: MineflayerAdapter
