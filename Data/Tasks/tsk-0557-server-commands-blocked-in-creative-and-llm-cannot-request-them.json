@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-cd771f08424f4fcb997b628ce51746c9",
+      "author": "anonymous",
+      "body": "Evidence: commit d98d7f0. Creative allowlist now comes from Agent:Safety:CreativeAllowedCommands (default empty). The LLM gets the command intent only in creative mode. Survival refusal verified live (\u0022strike me with lightning\u0022 refused, gameMode=survival). Open: live creative summon check. .NET 988 passed.",
+      "createdAtUtc": "2027-01-01T04:49:22.9286621Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:40:26.4217299Z",
-  "updatedAtUtc": "2027-01-01T04:40:26.4217299Z",
+  "updatedAtUtc": "2027-01-01T04:49:22.9286621Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0557-server-commands-blocked-in-creative-and-llm-cannot-request-them.json"
 }

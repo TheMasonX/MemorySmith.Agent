@@ -17,16 +17,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-c73259f3a3614ce6a6049388c26f05f7",
+      "author": "anonymous",
+      "body": "Evidence: commits 056e8cf and 9002fe0. Wield/hold routing and reply verified live (PID 432552): \u0022Leo, wield your sword\u0022 replied \u0022I\u0027ll wield my best sword.\u0022 Leo has no sword in inventory, so the hand stays empty. Open: obtain a sword, then verify wield and combat auto-wield end to end. .NET 988 passed, node 57 passed.",
+      "createdAtUtc": "2027-01-01T04:49:22.8091153Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:40:26.293736Z",
-  "updatedAtUtc": "2027-01-01T04:40:26.293736Z",
+  "updatedAtUtc": "2027-01-01T04:49:22.8091153Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0556-leo-does-not-wield-a-sword-for-combat-eating-leaves-food-in-hand.json"
 }
