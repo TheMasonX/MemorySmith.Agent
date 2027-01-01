@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFood, edibleFood, equipArmor, gearUp, wieldBestSword } from '../survivalEquipment.js';
+import { consumeFood, edibleFood, equipArmor, equipmentSummary, gearUp, wieldBestSword } from '../survivalEquipment.js';
 
 test('eating re-wields the best sword afterwards', async()=>{
   const bread={name:'bread'}, sword={name:'iron_sword'};
@@ -27,6 +27,13 @@ test('gearUp counts the sword wielded after armor', async()=>{
   const bot={heldItem:null,inventory:{slots:[],items:()=>[sword]},
     equip:async item=>{ bot.heldItem=item; }};
   assert.equal(await gearUp(bot,()=>false),1);
+});
+
+test('equipment summary reports when no sword is carried', ()=>{
+  const bot={heldItem:{name:'oak_planks'},inventory:{slots:[],items:()=>[{name:'oak_planks'}]}};
+  assert.match(equipmentSummary(bot),/Hand: oak_planks\. Offhand: empty\. Sword: none$/);
+  bot.inventory.items=()=>[{name:'wooden_sword'}];
+  assert.match(equipmentSummary(bot),/Sword: wooden_sword$/);
 });
 
 test('eating excludes harmful items and confirms a survival consume', async()=>{

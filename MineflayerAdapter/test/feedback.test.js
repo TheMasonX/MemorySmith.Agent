@@ -18,7 +18,7 @@ test('best sword is held, not confused with worn armor',async()=>{
     else bot.inventory.slots[5]=item;
   }};
   assert.equal(await gearUp(bot,()=>false),2);
-  assert.equal(equipmentSummary(bot),'Worn: diamond_helmet. Hand: netherite_sword. Offhand: empty');
+  assert.equal(equipmentSummary(bot),'Worn: diamond_helmet. Hand: netherite_sword. Offhand: empty. Sword: iron_sword');
 });
 
 test('batch reacts to external gains and losses, unrelated items do not count',async()=>{

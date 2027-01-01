@@ -44,8 +44,10 @@ export async function equipArmor(bot, stopped) {
 
 export function equipmentSummary(bot) {
   const worn = armorSlots.map(({index}) => bot.inventory.slots[index]?.name).filter(Boolean);
+  const sword = bot.inventory.items().find(i => i.name.endsWith('_sword'));
   return 'Worn: ' + (worn.join(', ') || 'none') + '. Hand: ' + (bot.heldItem?.name || 'empty') +
-    '. Offhand: ' + (bot.inventory.slots[45]?.name || 'empty');
+    '. Offhand: ' + (bot.inventory.slots[45]?.name || 'empty') +
+    '. Sword: ' + (sword?.name || 'none');
 }
 
 const swordTiers = ['wooden','golden','stone','iron','diamond','netherite'];

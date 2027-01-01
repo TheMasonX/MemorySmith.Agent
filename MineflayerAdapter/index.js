@@ -753,6 +753,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         throw err;
       }
       sendBotStatus();
+      if (!consumed && !args.automatic && !_stopRequested) bot.chat("I'm already full.");
       sendEvent('consumeComplete', { consumed, correlationId });
       break;
     }
