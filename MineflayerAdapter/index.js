@@ -695,6 +695,7 @@ const SYSTEM_MESSAGE_PATTERNS = [
   /^Removed\s+\d+\s+items?\s+from\s+/i, // /clear response: "Removed 13 items from player Leo"
   /^Cleared\s+(?:\d+|\S+'s|the\s+inventory)/i, // /clear: "Cleared 64 items", "Cleared Leo's inventory", "Cleared the inventory of Leo"
   /^Gave\s+\S+\s+\d+\s+/i,             // /give alt: "Gave TheMasonX23 64 [Dirt]"
+  /^\[?Gamerule\s+\S+\s+is\s+now\s+set\s+to:/i, // /gamerule feedback: "Gamerule doInsomnia is now set to: false]"
 ];
 
 /**
