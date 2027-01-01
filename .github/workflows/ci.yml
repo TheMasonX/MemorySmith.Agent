@@ -4,7 +4,7 @@ on:
   push:
     branches: [ "main", "master", "feature/**", "dev/**" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "feature/**", "dev/**" ]
 
 jobs:
   build-and-test:
