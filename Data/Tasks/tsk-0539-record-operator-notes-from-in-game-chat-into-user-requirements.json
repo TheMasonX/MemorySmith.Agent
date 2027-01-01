@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0539-record-operator-notes-from-in-game-chat-into-user-requirements",
+  "key": "TSK-0539",
+  "title": "Record operator notes from in-game chat into user requirements",
+  "description": "Operator [DEBUG] notes typed in game chat are requirements for the agent (not log levels). Record them in Data/Pages/user-requirements.md with dates so regressions are caught: perception, spatial memory, recipes, line of sight, ASCII scan, honesty, placement reach.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Low",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "type:docs",
+    "domain:memory"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:18.517279Z",
+  "updatedAtUtc": "2027-01-01T04:11:18.517279Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

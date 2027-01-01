@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0525-gather-reports-no-oak-log-found-within-n-blocks-despite-logs-nearby",
+  "key": "TSK-0525",
+  "title": "Gather reports \u0022No oak_log found within N blocks\u0022 despite logs nearby",
+  "description": "Evidence: 28 WRN \u0022No oak_log found in range\u0022 in the 21:00-23:00 window on 12/31. User reports plenty of logs nearby, and the operator note \u0022there are plenty of logs nearby he could get without any tools\u0022. Suspects: findReachableBlock (MineflayerAdapter/index.js ~1792-1813) uses bot.findBlocks over loaded chunks only, capped by MINE_SEARCH_RADIUS_FAR; the bot may be outside the loaded area, or candidates are filtered. The gather goal also treats a failed search as a plan failure and does not widen the search. Confirm with a live probe in the Minecraft LAN world.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-53",
+    "domain:mineflayer",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:03:33.7417725Z",
+  "updatedAtUtc": "2027-01-01T04:03:33.7417725Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

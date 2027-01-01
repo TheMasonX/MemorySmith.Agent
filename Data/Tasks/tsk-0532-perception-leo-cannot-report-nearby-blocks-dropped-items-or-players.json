@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0532-perception-leo-cannot-report-nearby-blocks-dropped-items-or-players",
+  "key": "TSK-0532",
+  "title": "Perception: Leo cannot report nearby blocks, dropped items, or players",
+  "description": "Live LAN probe \u0022Leo, what can you see?\u0022 returned only his own position, held item and the tester. No nearby blocks (logs, ores, crafting tables, chests), no dropped items, no list of entities beyond players. The adapter has the world (bot.findBlocks, bot.entities, world items) but it is not exposed as an observation. Need a bounded nearby-observation snapshot (radius, block counts by type, nearest instances with coordinates, item entities) fed into the chat context and answerable by status/look tools.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:mineflayer",
+    "domain:chat",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:17.5603674Z",
+  "updatedAtUtc": "2027-01-01T04:11:17.5603674Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

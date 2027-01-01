@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0534-crafting-recipe-lookup-fails-for-common-items",
+  "key": "TSK-0534",
+  "title": "Crafting recipe lookup fails for common items",
+  "description": "Operator note in chat: \u0022the crafting recipe lookup is failing\u0022. Recipe lookup for requested crafts returns nothing or the wrong item, so crafts like planks, sticks or crafting tables are not planned. Reproduce with a craft request in the LAN probe, check the recipe source (mineflayer minecraft-data) and the item id normalisation (minecraft: prefix, plural names).",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:crafting",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:17.8159142Z",
+  "updatedAtUtc": "2027-01-01T04:11:17.8159142Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

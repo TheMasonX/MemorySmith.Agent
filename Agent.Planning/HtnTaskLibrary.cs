@@ -536,12 +536,16 @@ public sealed class HtnTaskLibrary
         // TSK-0121: NO MoveTo(origin) — adapter navigates to each target via pathfinder.goto() before placing
         // TSK-0125: per-block status filtering replaces linear checkpoint.
 
+        // Previously skipped cells are queued after untried cells. Otherwise an early
+        // occupied cell is retried first every cycle and the rest of the structure never starts.
+        var skippedPlaceActions = new List<ActionData>();
         for (int i = 0; i < blockActions.Count; i++)
         {
             // TSK-0125: skip blocks already marked as placed
             var statusKey = BuildFactKeys.BlockStatus(blueprint.Name, i);
-            if (state.Facts.TryGetValue(statusKey, out var statusVal) &&
-                statusVal?.ToString() == BuildFactKeys.BlockStatusPlaced)
+            state.Facts.TryGetValue(statusKey, out var statusVal);
+            var status = statusVal?.ToString();
+            if (status == BuildFactKeys.BlockStatusPlaced)
                 continue;
 
             var placeAction = blockActions[i];
@@ -550,8 +554,12 @@ public sealed class HtnTaskLibrary
             // leaves the final block permanently unreachable by the planner.
             placeAction.Context[BuildFactKeys.PlaceBlockProgressBlueprintId] = blueprint.Name;
             placeAction.Context[BuildFactKeys.PlaceBlockProgressBlockIndex]  = i;
-            actions.Add(placeAction);
+            if (status == BuildFactKeys.BlockStatusSkipped)
+                skippedPlaceActions.Add(placeAction);
+            else
+                actions.Add(placeAction);
         }
+        actions.AddRange(skippedPlaceActions);
 
         actions.Add(ActionFactory.Create("GetStatus"));
         return actions;

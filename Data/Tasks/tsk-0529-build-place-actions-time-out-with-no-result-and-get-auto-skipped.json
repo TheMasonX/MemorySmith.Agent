@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0529-build-place-actions-time-out-with-no-result-and-get-auto-skipped",
+  "key": "TSK-0529",
+  "title": "Build place actions time out with no result and get auto-skipped",
+  "description": "Live run 2026-12-31 ~22:08: PlaceBlock cobblestone -\u003E (142,6,223) from bot (139,4,223) timed out after 37s and 36s (\u0022no result event received\u0022). After 3 consecutive timeouts the build auto-skipped Small Survival House #0. The adapter action timeout (30s) and correlation timeout (37s) disagree, and the adapter has no bounded stance/scaffold step for a target 2 blocks above the bot. Evidence: artifacts/Agent/logs/memorysmith-agent-20261231.log lines 22:08:14, 22:08:52.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:mineflayer",
+    "type:bug",
+    "sprint-54"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:16.797734Z",
+  "updatedAtUtc": "2027-01-01T04:11:16.797734Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

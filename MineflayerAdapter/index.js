@@ -1008,8 +1008,15 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             digFailures.set(digKey, C.MAX_DIG_FAILURES);
             continue;
           }
-          if (bot.game.gameMode === "survival" && !fresh.canHarvest(bot.heldItem?.type ?? null))
-            throw new Error(`Held tool cannot harvest ${fresh.name}`);
+          const heldToolCannotHarvest = bot.game.gameMode === "survival" && !fresh.canHarvest(bot.heldItem?.type ?? null);
+          if (heldToolCannotHarvest) {
+            sendEvent('blockMineSkipped', {
+              block: fresh.name, x: targetPos.x, y: targetPos.y, z: targetPos.z,
+              reason: 'heldToolCannotHarvest', correlationId,
+            });
+            digFailures.set(digKey, C.MAX_DIG_FAILURES);
+            continue;
+          }
           if (batch.satisfied()) break;
           const beforeDig = batch.inventory();
           await bot.dig(fresh);

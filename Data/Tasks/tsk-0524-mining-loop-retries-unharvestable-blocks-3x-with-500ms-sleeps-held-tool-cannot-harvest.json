@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0524-mining-loop-retries-unharvestable-blocks-3x-with-500ms-sleeps-held-tool-cannot-harvest",
+  "key": "TSK-0524",
+  "title": "Mining loop retries unharvestable blocks 3x with 500ms sleeps (held tool cannot harvest)",
+  "description": "Evidence: artifacts/Agent/logs/memorysmith-agent-20261231.log 21:00-23:00 has 251 WRN \u0022[mine] dig failed: Held tool cannot harvest cobblestone\u0022. Cause: MineflayerAdapter/index.js threw inside the dig try-block in survival, so each cobble position retried up to MAX_DIG_FAILURES with a 500ms delay. Quick fix applied (index.js ~line 1011): unharvestable blocks are marked MAX failures and skipped with blockMineSkipped, matching the hazard path. Remaining: planner should stop scheduling cobblestone MineBlock when no pickaxe is held; verify at runtime.",
+  "type": "Bug",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-53",
+    "domain:mineflayer",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:03:33.6091349Z",
+  "updatedAtUtc": "2027-01-01T04:03:33.6091349Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

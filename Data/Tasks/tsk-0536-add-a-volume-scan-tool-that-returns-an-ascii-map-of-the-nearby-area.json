@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0536-add-a-volume-scan-tool-that-returns-an-ascii-map-of-the-nearby-area",
+  "key": "TSK-0536",
+  "title": "Add a volume scan tool that returns an ASCII map of the nearby area",
+  "description": "Operator note: \u0022ascii art map of the volume nearby; the agent requests it as a scan\u0022. The agent needs a scan action that returns a layered ASCII grid of blocks around a center (bounded radius and height, a legend, and coordinates of the origin) so it can choose flat ground and check for occupied cells before building. Blocks the build origin task (TSK-0526) and the occupied-cell checks.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:mineflayer",
+    "domain:planning",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:18.0991876Z",
+  "updatedAtUtc": "2027-01-01T04:11:18.0991876Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

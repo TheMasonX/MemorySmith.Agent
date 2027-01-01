@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0537-leo-states-actions-and-item-possession-that-he-did-not-perform",
+  "key": "TSK-0537",
+  "title": "Leo states actions and item possession that he did not perform",
+  "description": "Operator notes: \u0022about to say get oak_log which is at N,N,N\u0022 (announces a plan with no action taken), \u0022that was a lie, chestplate is inventory\u0022 (claims an item he does not hold), \u0022why not? this needs a command/tool\u0022 (refuses instead of using a tool). Chat replies need to be grounded in the inventory and action results, and a reply that promises an action should dispatch it or say it cannot.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:chat",
+    "domain:llm",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:18.2468768Z",
+  "updatedAtUtc": "2027-01-01T04:11:18.2468768Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

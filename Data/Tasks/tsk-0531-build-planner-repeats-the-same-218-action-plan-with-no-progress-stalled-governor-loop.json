@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0531-build-planner-repeats-the-same-218-action-plan-with-no-progress-stalled-governor-loop",
+  "key": "TSK-0531",
+  "title": "Build planner repeats the same 218-action plan with no progress (STALLED governor loop)",
+  "description": "Log shows [plan] Build:small-house: 218 actions [place x217 -\u003E GetStatus] every 2s while inventory is unchanged (oak_planks 61/70, cobblestone 115/63). [governor] marks STALLED, auto-retries after 30s, and the loop repeats. Root cause is the combination of timed-out placements (see the place timeout task) and skipped cells still being re-emitted. HtnTaskLibrary now queues skipped cells last (this session, test PlanAsync_BuildGoal_SkippedCell_IsQueuedAfterUntriedCells), but the live loop has not cleared. Needs a cap on repeated identical plans and a goal-level failure or replan path.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:planning",
+    "type:bug",
+    "sprint-54"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:17.4321192Z",
+  "updatedAtUtc": "2027-01-01T04:11:17.4321192Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0535-line-of-sight-leo-does-not-know-which-block-or-entity-the-player-is-looking-at",
+  "key": "TSK-0535",
+  "title": "Line of sight: Leo does not know which block or entity the player is looking at",
+  "description": "Operator note: the agent must know the player line of sight. Adapter has no raycast from the player position or yaw/pitch, so \u0022what am I looking at\u0022 or \u0022place it where I am looking\u0022 cannot be answered. The tester player is reported with position only. Needs player look target (bot.blockAtCursor for the bot; for players, a raycast from position plus yaw/pitch) exposed as an observation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:mineflayer",
+    "domain:chat",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:17.9777145Z",
+  "updatedAtUtc": "2027-01-01T04:11:17.9777145Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

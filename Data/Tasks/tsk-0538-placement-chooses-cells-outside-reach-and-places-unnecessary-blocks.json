@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0538-placement-chooses-cells-outside-reach-and-places-unnecessary-blocks",
+  "key": "TSK-0538",
+  "title": "Placement chooses cells outside reach and places unnecessary blocks",
+  "description": "Operator report: crafting table placed far away, cobblestone placed repeatedly, build started on the bot own stone instead of flat ground. Links to TSK-0526 (origin choice) and the spatial memory task. Need placement limited to a reach radius from the chosen stance, and duplicate place requests for the same cell suppressed.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:planning",
+    "domain:mineflayer",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:18.3840253Z",
+  "updatedAtUtc": "2027-01-01T04:11:18.3840253Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

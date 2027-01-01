@@ -27,7 +27,17 @@ Query the rolling daily log files under `WebUI.Blazor/logs/` to diagnose agent b
 | `chat` | `chat/chat-YYYY-MM-DD.log` | JSON-NDJSON chat transcript |
 | `llm` | `llm-context/llm-context-YYYY-MM-DD.log` | JSON-NDJSON LLM request/response pairs |
 
-**Log directory:** `WebUI.Blazor/logs/` (relative to repo root)
+**Log directories:** The script reads `WebUI.Blazor/logs/` by default, but the live build started from `artifacts\Agent\WebUI.Blazor.dll` writes to `artifacts\Agent\logs/`. Before concluding that a time window has no data, check which process is running (`Get-CimInstance Win32_Process` for `WebUI.Blazor.dll`, and its `--urls` port) and which `logs/` folder has the latest write time. Pass that folder to the script or query it directly.
+
+## Operator Notes (`[DEBUG]` lines in game chat)
+
+The user types notes to the agent fixing the code into the Minecraft chat, prefixed with `[DEBUG]`. These are requirements, observations, or questions for the fixing agent. They are not player feedback, log levels, or bot errors. They show in the agent log as `[player feedback] <name> [DEBUG] ...` under `AgentBackgroundService`. Find them with:
+
+```powershell
+Select-String -Path <agent log> -Pattern '\[DEBUG\]' -Encoding UTF8
+```
+
+Treat each note as a requirement. Check it against the logs and code, and record it in `Data/Pages/user-requirements.md` if it is durable.
 
 ## Using the Script
 

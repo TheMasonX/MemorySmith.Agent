@@ -77,6 +77,19 @@ public sealed class HtnPlannerBuildTests
     }
 
     [Test]
+    public async Task PlanAsync_BuildGoal_SkippedCell_IsQueuedAfterUntriedCells()
+    {
+        var bp = MakeBlueprintWithMaterials();
+        var state = new WorldState();
+        state.Facts[BuildFactKeys.BlockStatus(bp.Name, 0)] = BuildFactKeys.BlockStatusSkipped;
+        var plan  = await MakePlan(SmallFloor, state);
+        var place = plan.Actions.Where(a => a.Tool == "place").ToList();
+
+        Assert.That(place.Count, Is.EqualTo(SmallFloor.Count));
+        Assert.That(place[^1].Context[BuildFactKeys.PlaceBlockProgressBlockIndex], Is.EqualTo(0));
+    }
+
+    [Test]
     public async Task PlanAsync_BuildGoal_PlaceBlocks_HaveCorrectMaterial()
     {
         var plan  = await MakePlan(SmallFloor, new WorldState());

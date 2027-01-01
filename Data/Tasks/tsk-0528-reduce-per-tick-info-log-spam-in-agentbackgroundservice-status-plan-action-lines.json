@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0528-reduce-per-tick-info-log-spam-in-agentbackgroundservice-status-plan-action-lines",
+  "key": "TSK-0528",
+  "title": "Reduce per-tick INFO log spam in AgentBackgroundService (status, plan, action lines)",
+  "description": "Evidence: 21:00-23:00 window has about 1,000 INF lines from AgentBackgroundService. Top repeats: [status] received (217), [action] Chat OK (96), [action] PlaceBlock (79), [plan] Build (136). DBG World event EntityObservedEvent is about 8,000 per day. Unhandled event types (ErrorEvent, ItemCollectedEvent, GameModeChangedEvent, HealthEvent) log \u0022has no handler in ProcessEventsAsync\u0022 (AgentBackgroundService.cs ~1112). Demote per-tick status/plan/action lines to Debug, log each unhandled type once per process (Rule E-3 still requires a log), keep state transitions at Information. The user [DEBUG] chat lines are operator notes to the fixing agent, not log levels.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-53",
+    "domain:logging",
+    "type:refactor"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:03:34.1740462Z",
+  "updatedAtUtc": "2027-01-01T04:03:34.1740462Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

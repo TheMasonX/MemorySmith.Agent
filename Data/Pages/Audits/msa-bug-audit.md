@@ -497,6 +497,31 @@ Created as Backlog tasks with labels `audit` and `msa-bug-audit`. Each task desc
 
 Verified-OK items (RGW-3, MWC-1, LKR-1, BP-1, `_preDispatchSnapshot`) have no task.
 
+## Live in-game findings (2026-12-31 session, LAN world port 62677)
+
+Evidence: `artifacts/Agent/logs/memorysmith-agent-20261231.log` (21:00–23:00 window, 251 WRN "Held tool cannot harvest cobblestone", 28 WRN "No oak_log found within N blocks", about 1,000 INF AgentBackgroundService lines), plus the LAN probe run after the redeploy.
+
+| ID | Finding | Task |
+|----|---------|------|
+| LIVE-1 | Mining: held-tool-cannot-harvest retried in a loop. Fixed in `MineflayerAdapter/index.js` (skip with `heldToolCannotHarvest`). Not live-tested. | TSK-0524 |
+| LIVE-2 | Gather reports no oak_log nearby. Unknown whether `findBlocks` is limited to loaded chunks. | TSK-0525 |
+| LIVE-3 | Build origin is on the bot's own stone, not flat ground. | TSK-0526 |
+| LIVE-4 | Game mode flaps and inventory is stale. | TSK-0527 |
+| LIVE-5 | INFO log spam from AgentBackgroundService. | TSK-0528 |
+| LIVE-6 | PlaceBlock to (142,6,223) timed out after 37s and 36s with no result event. After 3 timeouts the cell was auto-skipped. | TSK-0529 |
+| LIVE-7 | Build goal is not resumed after a host restart. Status says Idle. The in-memory-store claim was not verified (see TSK-0530 comment). | TSK-0530 |
+| LIVE-8 | Build plan repeats 218 actions (`place×217 → GetStatus`) with no inventory progress. Governor STALLED. A skipped-cell ordering fix is in `Agent.Planning/HtnTaskLibrary.cs` with a regression test. | TSK-0531 |
+| LIVE-9 | Perception: no nearby blocks, dropped items, or entity list. Only own position, held item, and players. | TSK-0532 |
+| LIVE-10 | Spatial memory: crafting tables placed far away and locations forgotten. | TSK-0533 |
+| LIVE-11 | Crafting recipe lookup fails (operator note). | TSK-0534 |
+| LIVE-12 | No line-of-sight knowledge of the player. | TSK-0535 |
+| LIVE-13 | No ASCII volume scan tool. | TSK-0536 |
+| LIVE-14 | Claims not grounded in actions or inventory ("about to get oak_log at N,N,N", "chestplate is inventory"). | TSK-0537 |
+| LIVE-15 | Placement outside reach, and repeated cobblestone placement. | TSK-0538 |
+| LIVE-16 | Operator chat notes need recording in `Data/Pages/user-requirements.md`. | TSK-0539 |
+
+Open questions: the cause of the PlaceBlock timeouts (stance at (142,6,223), or a stuck adapter promise). Whether `findBlocks` is chunk-limited. The source of gamemode changes (`creativeProvider.js` or `/gamemode`). Leo's "No other players nearby" while the tester was about 125 blocks away (probably outside loaded range, not verified).
+
 ## Verification plan for the next agent
 
 1. Write targeted tests first: BUG-1 (retry reset), BUG-2 (clean close reconnects), BUG-3 (split UTF-8), BUG-7 (whitespace and namespace denied commands). Run them with `dotnet test --filter`. Expect failure before the fix.
@@ -528,4 +553,5 @@ Verified-OK items (RGW-3, MWC-1, LKR-1, BP-1, `_preDispatchSnapshot`) have no ta
 - **Round 6 correction:** SEC-3 in Round 5 was wrong. The live hub payload is `AgentStatusUpdate` and has no chat or journal fields. `DashboardSnapshot` is dead code. Corrected in place.
 - **Round 6 managers and scripts:** Read all six `Managers/*.cs` files and added ARCH-1, DS-1, DUP-5, MGR-1 through MGR-4. Read the World Wiki scripts and added SC-17 (service-name mismatch, Medium), SC-18, SC-19, the SC-15 extension, and SEC-5 (verify). Checked the test project: `Sprint57ExecutionContextTests` covers the managers in isolation, which changes ARCH-1 and MGR-1 wording.
 - **Task synthesis:** Grouped the findings into 18 MCP tasks, TSK-0473 to TSK-0490 (Backlog), listed in the Task mapping section. Created through the server's JSON-RPC endpoint, because the harness MCP client failed to initialise. No `Data/Tasks` JSON was hand-edited.
+- **Live in-game pass (2026-12-31):** Added LIVE-1 to LIVE-16 from the LAN world session and log window. Created TSK-0529 to TSK-0539 through the JSON-RPC route (the harness MCP client still fails to initialise). Added a correction comment to TSK-0530 because its in-memory-store claim was not verified. Code changes this session: held-tool skip in the adapter, skipped-cell ordering in `HtnTaskLibrary`, and one regression test.
 - **Round 7 (passes 1–5):** Added WS-1 to WS-5, MA-1 to MA-5, and ABS-R1 and ABS-R2 for the world adapter. Added LLM-1 to LLM-10, EV-1 to EV-5, SMELL-LLM-1 and SMELL-LLM-2, and ARCH-2 for LLM evaluation and chat parsing. Confirmed Rule A-1 holds. Added PROJ-1 to PROJ-3, WM-1 to WM-6, and DIFF-1 to DIFF-5 for the world-state core. Added PLAN-1 to PLAN-8 and DUP-6 for planning and aliases. Added MSR-1, RGW-2, RGW-3, WIKI-1, WIKI-2, MWC-1, MWC-2, LKR-1, BP-1, and WOPT-1 for memory and blueprints. Verified-OK items are recorded so the next agent does not re-audit them. The repo was not modified.

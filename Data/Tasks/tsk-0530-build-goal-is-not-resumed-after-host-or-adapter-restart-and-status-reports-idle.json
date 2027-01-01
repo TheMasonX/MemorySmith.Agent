@@ -1,0 +1,40 @@
+﻿{
+  "id": "tsk-0530-build-goal-is-not-resumed-after-host-or-adapter-restart-and-status-reports-idle",
+  "key": "TSK-0530",
+  "title": "Build goal is not resumed after host or adapter restart and status reports Idle",
+  "description": "After Deploy-Agent restart (PID 351940, 22:09) Leo reported \u0022Idle\u0022 with 9/217 style build progress not resumed. No [plan] lines follow the restart, so the Build:small-house goal is lost. Progress is stored as in-memory facts, so the build must be re-requested by hand. Status reply also says Idle while a build is incomplete. Fix: persist the active goal and block statuses, resume on connect, and make the status reply reflect the active goal.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:chat",
+    "domain:mineflayer",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-d87a0bae884c4ad49faa21a2adce2152",
+      "author": "anonymous",
+      "body": "Correction to the description: the statement that progress is stored as in-memory facts was not verified against code. Verify with grep for the build goal store in AgentBackgroundService before fixing. The observed fact is only that no build goal was active after the 22:09 restart (no [plan] lines after reconnect).",
+      "createdAtUtc": "2027-01-01T04:11:28.9067276Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:16.947407Z",
+  "updatedAtUtc": "2027-01-01T04:11:28.9067276Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0530-build-goal-is-not-resumed-after-host-or-adapter-restart-and-status-reports-idle.json"
+}

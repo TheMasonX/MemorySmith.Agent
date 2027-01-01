@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0527-game-mode-flaps-between-survival-and-creative-and-inventory-stays-stale",
+  "key": "TSK-0527",
+  "title": "Game mode flaps between survival and creative and inventory stays stale",
+  "description": "Evidence: 21:00-23:00 log has 138 \u0022[status] received: gameMode=survival\u0022 and 79 \u0022gameMode=creative\u0022 lines, alternating, with inventoryStale flapping. Survival-only rules (harvest checks, crafting) apply inconsistently, and IsComplete deferrals \u0022inventory stale (awaiting GetStatus)\u0022 repeat. Find what switches the game mode (likely creativeProvider.js or an in-game /gamemode) and whether stale inventory refreshes after a mode switch.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-53",
+    "domain:mineflayer",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:03:34.0395191Z",
+  "updatedAtUtc": "2027-01-01T04:03:34.0395191Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0526-build-small-house-stalls-on-occupiedby-oak-planks-and-builds-on-the-bot-own-stone",
+  "key": "TSK-0526",
+  "title": "Build:small-house stalls on occupiedBy_oak_planks and builds on the bot own stone",
+  "description": "Evidence: user screenshots and 21:00-23:00 log. Chat shows \u0022I am stuck on Build:small-house - no progress. 9/217 placed, 1 skipped. Skip reasons: occupiedBy_oak_planks\u0022 repeating with backoff 5s/10s/20s. Build started on the cobblestone the bot stood on instead of flat ground. Log has 79 PlaceBlock cobblestone actions in creative and plan restarts (73 place-led, 36 Wander-led, 27 Mine-led). Suspects: build origin defaults to the bot position (Agent.Planning/ChatConstruction.cs CreateLayout ~28-54) with no ground-level or flat-area check; occupied tiles are skipped but never cleared or re-planned. Also crafting tables placed far from the bot.",
+  "type": "Bug",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-53",
+    "domain:planning",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:03:33.8762804Z",
+  "updatedAtUtc": "2027-01-01T04:03:33.8762804Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

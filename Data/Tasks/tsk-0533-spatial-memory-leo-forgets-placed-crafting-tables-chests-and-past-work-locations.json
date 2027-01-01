@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0533-spatial-memory-leo-forgets-placed-crafting-tables-chests-and-past-work-locations",
+  "key": "TSK-0533",
+  "title": "Spatial memory: Leo forgets placed crafting tables, chests and past work locations",
+  "description": "Operator reports: crafting tables placed far out of the way, and Leo ran off without remembering where he was. No durable record of locations he placed or visited (crafting tables, chests, build origins, last gather site). Need a location registry (kind, coordinates, placed-by action, timestamp) persisted in session memory and used for \u0022go back to the table\u0022 and for choosing placement within reach.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:memory",
+    "domain:planning",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:11:17.6839645Z",
+  "updatedAtUtc": "2027-01-01T04:11:17.6839645Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}
