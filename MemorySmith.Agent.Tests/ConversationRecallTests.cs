@@ -132,6 +132,57 @@ public sealed class ConversationRecallTests
     }
 
     [Test]
+    public async Task ContextIntent_AnswersFromTheRequestedTopicOnASecondPass()
+    {
+        var prompts = new List<string>();
+        var replies = new Queue<string>(
+        [
+            """{"addressed":"yes","intent":"context","item":"inventory","confidence":1,"response":"Checking."}""",
+            "You have 3 oak logs.",
+        ]);
+        var state = new WorldState();
+        state.Inventory["oak_log"] = 3;
+        var interpreter = CreateInterpreter(prompts, replies);
+
+        var result = await interpreter.InterpretAsync("Steve", "Leo, how loaded are you right now?", "Leo", 1,
+            new Position(0, 64, 0), null, state);
+
+        Assert.That(prompts, Has.Count.EqualTo(2));
+        Assert.That(prompts[1], Does.Contain("oak_log:3"));
+        Assert.That(result!.Intent, Is.EqualTo("conversation"));
+        Assert.That(result.Response, Is.EqualTo("You have 3 oak logs."));
+    }
+
+    [Test]
+    public async Task ContextIntent_UnknownTopicListsTheTopicsWithoutASecondPass()
+    {
+        var prompts = new List<string>();
+        var replies = new Queue<string>(
+        [
+            """{"addressed":"yes","intent":"context","item":"weather_report","confidence":1,"response":"Checking."}""",
+        ]);
+        var interpreter = CreateInterpreter(prompts, replies);
+
+        var result = await interpreter.InterpretAsync("Steve", "Leo, what is the weather report?", "Leo", 1,
+            new Position(0, 64, 0), null, new WorldState());
+
+        Assert.That(prompts, Has.Count.EqualTo(1));
+        Assert.That(result!.Response, Does.Contain("last_scan"));
+        Assert.That(result.Response, Does.Contain("tools"));
+    }
+
+    [Test]
+    public void ChatContext_PromptListsTheContextTopicsSoTheModelKnowsTheyExist()
+    {
+        var prompt = ChatContext.Build("Leo", "hello", new Position(0, 64, 0), null, new WorldState(),
+            1, null, null, commands: false);
+
+        Assert.That(prompt, Does.Contain("|context"));
+        Assert.That(prompt, Does.Contain("last_scan"));
+        Assert.That(prompt, Does.Contain("tools"));
+    }
+
+    [Test]
     public void ChatContext_PromptAlwaysIncludesTimelineAndPlaces()
     {
         var prompt = ChatContext.Build("Leo", "hello", new Position(0, 64, 0), null, new WorldState(),

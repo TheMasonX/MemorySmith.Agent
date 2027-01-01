@@ -22,11 +22,13 @@ public class ChatContextTests
         Assert.That(Build("survival"), Does.Not.Contain("|command"));
     }
 
+    private const int GreetingPromptBudget = 1200;
+
     [Test]
     public void GreetingDoesNotSendUnrelatedData()
     {
         var context = Prompt("hello");
-        Assert.That(context.Length, Is.LessThan(900));
+        Assert.That(context.Length, Is.LessThan(GreetingPromptBudget));
         Assert.That(context, Does.Not.Contain("cobblestone").And.Not.Contain("slime").And.Not.Contain("small-house"));
     }
 

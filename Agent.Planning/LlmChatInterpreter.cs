@@ -225,6 +225,9 @@ public sealed class LlmChatInterpreter(
             return await AnswerFromWikiAsync(llmResult, username, effective, botName, ct);
         if (llmResult?.Intent == "recall")
             return await AnswerFromRecordsAsync(llmResult, username, effective, botName, timeline, places, now, ct);
+        if (llmResult?.Intent == "context")
+            return await AnswerFromContextAsync(llmResult, username, effective, botName, state, botPosition,
+                playerPosition, registeredTools, timeline, places, now, ct);
         if (llmResult is not null)
             llmResult = WithExplicitGatherCoordinates(llmResult, effective);
         return llmResult is null ? quick : ChatConstruction.PreferNamedPrefab(llmResult, effective, botName);
@@ -256,12 +259,6 @@ public sealed class LlmChatInterpreter(
         IntentDraft draft, string username, string message, string botName, string? timeline,
         RecentPlaces? recentPlaces, DateTimeOffset now, CancellationToken ct)
     {
-        IntentDraft Reply(string text) => draft with
-        {
-            Intent = "conversation", Item = null, Blueprint = null, Count = null,
-            X = null, Y = null, Z = null, NextSteps = null, ClarificationQuestion = null, Response = text,
-        };
-
         var topic = draft.Item?.Trim() ?? "";
         var wantsPlaces = topic.Length == 0 || topic.Equals("places", StringComparison.OrdinalIgnoreCase);
         var sections = new List<string>();
@@ -275,7 +272,27 @@ public sealed class LlmChatInterpreter(
         }
         var placeText = recentPlaces?.FormatForPrompt(PromptPlaces, now);
         if (!string.IsNullOrEmpty(placeText)) sections.Add(placeText);
-        if (sections.Count == 0) return Reply("I don't have a record of that.");
+        return await AnswerFromSectionsAsync(draft, username, message, botName, sections, ct);
+    }
+
+    // On-demand context (intent=context): the model names a topic from the list in ChatContext; unknown topics get the list back.
+    private async Task<IntentDraft> AnswerFromContextAsync(
+        IntentDraft draft, string username, string message, string botName, WorldState state,
+        Position botPosition, Position? playerPosition, IReadOnlyList<ITool>? tools,
+        string? timeline, RecentPlaces? recentPlaces, DateTimeOffset now, CancellationToken ct)
+    {
+        var inputs = new ContextTopics.Inputs(state, botPosition, playerPosition, tools, timeline,
+            recentPlaces?.FormatForPrompt(PromptPlaces, now));
+        if (!ContextTopics.TryRender(draft.Item ?? "", inputs, out var text))
+            return ReplyOnly(draft, $"I can check: {ContextTopics.Menu}. Which one do you want?");
+        return await AnswerFromSectionsAsync(draft, username, message, botName, [text], ct);
+    }
+
+    private async Task<IntentDraft> AnswerFromSectionsAsync(
+        IntentDraft draft, string username, string message, string botName, List<string> sections,
+        CancellationToken ct)
+    {
+        if (sections.Count == 0) return ReplyOnly(draft, "I don't have a record of that.");
 
         var systemPrompt =
             $"You are {botName}, a Minecraft companion. Answer the player's question using only the records below. " +
@@ -291,8 +308,14 @@ public sealed class LlmChatInterpreter(
         contextLogger?.LogResponse(provider.ProviderName, options.LlmModel, raw, timer.Elapsed);
 
         var answer = CleanAnswer(raw);
-        return Reply(answer.Length > 0 ? answer : "I don't have a record of that.");
+        return ReplyOnly(draft, answer.Length > 0 ? answer : "I don't have a record of that.");
     }
+
+    private static IntentDraft ReplyOnly(IntentDraft draft, string text) => draft with
+    {
+        Intent = "conversation", Item = null, Blueprint = null, Count = null,
+        X = null, Y = null, Z = null, NextSteps = null, ClarificationQuestion = null, Response = text,
+    };
 
     // The article is untrusted, so this turn can only ever produce a chat reply, never an action.
     private async Task<IntentDraft> AnswerFromWikiAsync(
