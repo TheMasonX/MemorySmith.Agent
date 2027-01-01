@@ -578,6 +578,11 @@ function droppedItemsInBox(center, rx, ry, rz) {
   return items;
 }
 
+/** Total count of `itemName` the bot is carrying. */
+function carriedCount(itemName) {
+  return (bot.inventory?.items() ?? []).filter(i => i.name === itemName).reduce((sum, i) => sum + i.count, 0);
+}
+
 /** The nearest dropped item entity named `itemName` (any item when null) within `radius` of the bot. */
 function findDroppedItemEntity(itemName, radius) {
   const origin = bot.entity?.position;
@@ -2121,13 +2126,20 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       const target = findDroppedItemEntity(itemName, radius);
       if (!target) throw new Error(`No dropped ${itemName ?? 'item'} within ${radius} blocks`);
       const p = target.position;
+      const droppedName = target.getDroppedItem?.()?.name ?? itemName;
+      const carriedBefore = droppedName ? carriedCount(droppedName) : 0;
       await gotoOrEscape(bot, createMovements(bot),
         new pfGoals.GoalNear(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z), 1), () => _stopRequested);
       const deadline = Date.now() + C.ITEM_PICKUP_WAIT_MS;
       while (bot.entities?.[target.id] === target && Date.now() < deadline && !_stopRequested)
         await new Promise(resolve => setTimeout(resolve, C.ITEM_PICKUP_POLL_MS));
-      if (bot.entities?.[target.id] === target)
-        throw new Error(`Could not pick up ${target.getDroppedItem?.()?.name ?? 'item'} at ${Math.floor(p.x)}, ${Math.floor(p.y)}, ${Math.floor(p.z)}`);
+      if (bot.entities?.[target.id] === target) {
+        // A stale entity can linger after its stack was already collected; the inventory is the truth.
+        const collected = droppedName ? carriedCount(droppedName) > carriedBefore : false;
+        if (!collected)
+          throw new Error(`Could not pick up ${droppedName ?? 'item'} at ${Math.floor(p.x)}, ${Math.floor(p.y)}, ${Math.floor(p.z)}`);
+        logStructured('info', 'pickUpItem', 'stale_entity_collected', { item: droppedName, position: botPos() });
+      }
       logStructured('info', 'pickUpItem', 'result', { item: itemName, position: botPos() });
       break;
     }
