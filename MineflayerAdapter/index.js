@@ -1766,7 +1766,14 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       // Planner counts are requested output units. Mineflayer counts batches.
       const batches = Math.ceil(count / (recipe.result.count || 1));
+      const countBefore = bot.inventory.count(itemEntry.id, null);
       await bot.craft(recipe, batches, craftingTable);
+      const producedCount = bot.inventory.count(itemEntry.id, null) - countBefore;
+      if (producedCount < count) {
+        const message = `Craft of ${itemName} reported success but produced ${producedCount}/${count} in inventory`;
+        logStructured('warn', 'craft', message, { item: itemName, count, producedCount, correlationId });
+        throw new Error(message);
+      }
       sendEvent('craftComplete', { item: itemName, count, prerequisites: prerequisiteSummary, correlationId });
       console.log(`[craft] crafted ${count}x ${itemName}`);
       sendBotStatus(); // Sprint 35 P0-A: refresh inventory after crafting (no craftedItem event yet)
