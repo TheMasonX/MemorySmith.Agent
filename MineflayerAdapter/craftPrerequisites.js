@@ -25,7 +25,6 @@ export async function craftMissingPrerequisites(bot, itemId, count, maxDepth) {
 }
 
 async function ensureItem(bot, itemId, count, depth, maxDepth, steps) {
-  if (bot.inventory.count(itemId, null) >= count) return true;
   if (depth > maxDepth) return false;
 
   for (const recipe of bot.recipesAll(itemId, null, false)) {

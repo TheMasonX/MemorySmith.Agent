@@ -38,6 +38,15 @@ test('crafts planks from logs and sticks from planks for a table recipe', async 
   assert.ok(bot.recipesFor(PICKAXE, null, 1, true).length > 0, 'expected the pickaxe recipe to be satisfiable');
 });
 
+test('crafts the missing intermediate when some of it is already held', async () => {
+  const bot = makeBot({ [LOG]: 2, [STICK]: 1 });
+  const steps = await craftMissingPrerequisites(bot, PICKAXE, 1, 3);
+
+  assert.ok(steps, 'expected the missing stick to be crafted');
+  assert.ok(steps.some(step => step.itemId === STICK), 'expected a stick craft for the shortfall');
+  assert.ok(bot.recipesFor(PICKAXE, null, 1, true).length > 0);
+});
+
 test('crafts nothing and returns null when no material chain exists', async () => {
   const bot = makeBot({});
   const steps = await craftMissingPrerequisites(bot, PICKAXE, 1, 3);
