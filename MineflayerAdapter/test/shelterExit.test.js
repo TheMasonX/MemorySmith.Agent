@@ -43,3 +43,13 @@ test('explicit player travel leaves an underground refuge intact without enough 
   await leaveShelter(bot,()=>false,new Set(['slime']),true);
   assert.deepEqual(dug,[]);
 });
+
+test('two dirt blocks and a soil cap permit an explicit escape attempt', async()=>{
+  const feet=new Vec3(0,1,0);
+  const bot={entity:{position:feet},game:{gameMode:'survival'},health:20,
+    inventory:{items:()=>[{name:'dirt',count:2}]},
+    blockAt:p=>({position:p,name:p.y===0?'bedrock':p.y>=4?'air':
+      p.x===0 && p.z===0 && p.y<3?'air':'dirt'}),
+    dig:async()=>{throw new Error('dig attempted');}};
+  await assert.rejects(leaveShelter(bot,()=>false,new Set(),true),/dig attempted/);
+});

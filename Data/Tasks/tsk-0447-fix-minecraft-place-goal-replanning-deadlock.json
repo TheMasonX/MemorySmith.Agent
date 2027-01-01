@@ -19,16 +19,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-73d5279ee8d54862bec427dce66d341d",
+      "author": "anonymous",
+      "body": "LAN survival acceptance: Oak Arch 7/7 and Oak Footbridge 10/10 confirmed placed. Mining stone initially stalled because the goal expected stone; corrected chat mapping to cobblestone and verified 5/5 completion with an iron pickaxe. Test fixture used creative provisioning and daytime; Leo stayed survival.",
+      "createdAtUtc": "2027-01-01T00:00:38.2624665Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-08-11T03:23:56.7504778Z",
-  "updatedAtUtc": "2026-08-11T03:23:56.7504778Z",
+  "updatedAtUtc": "2027-01-01T00:00:38.2624665Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0447-fix-minecraft-place-goal-replanning-deadlock.json"
 }

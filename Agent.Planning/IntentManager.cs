@@ -48,7 +48,13 @@ public sealed class IntentManager
         {
             case "gather":
                 if (draft.Item is not null)
-                    return new GatherGoalRequest(ResolveItem(draft.Item), draft.Count ?? 10);
+                {
+                    var item = ResolveItem(draft.Item);
+                    // Mining ordinary stone yields cobblestone without Silk Touch.
+                    // Explicit crafting and smelting requests retain their own item IDs.
+                    if (string.Equals(item, "stone", StringComparison.OrdinalIgnoreCase)) item = "cobblestone";
+                    return new GatherGoalRequest(item, draft.Count ?? 10);
+                }
                 break;
             case "place":
                 // Sprint 54: single/multi block placement without a blueprint.

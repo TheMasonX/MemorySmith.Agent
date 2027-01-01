@@ -280,7 +280,7 @@ public class Sprint44Tests
     }
 
     [Test]
-    public void IntentManager_BuildGoalRequest_GatherStone_Passthrough()
+    public void IntentManager_BuildGoalRequest_GatherStone_UsesMiningDrop()
     {
         var mgr = new IntentManager();
         var draft = new IntentDraft("yes", "gather",
@@ -290,7 +290,7 @@ public class Sprint44Tests
         var req = mgr.BuildGoalRequest(draft);
         Assert.That(req, Is.Not.Null);
         var gatherReq = (GatherGoalRequest)req!;
-        Assert.That(gatherReq.Item, Is.EqualTo("stone"));
+        Assert.That(gatherReq.Item, Is.EqualTo("cobblestone"));
     }
 
     // ── TSK-0087: BuildGoalRequest origin axis validation ──────────────────────

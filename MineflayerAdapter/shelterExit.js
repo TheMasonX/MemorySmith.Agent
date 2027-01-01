@@ -64,7 +64,10 @@ export async function leaveShelter(bot, stopped, hostiles, playerCommand = false
   // Leave the refuge intact when there is insufficient material for a pillar.
   if (playerCommand && underground) {
     const dirtCount = bot.inventory.items().filter(i=>i.name==='dirt').reduce((n,i)=>n+i.count,0);
-    if (dirtCount < 3) return forgetExit(bot);
+    // A soil cap can supply the third block after it is dug and collected.
+    const capName = bot.blockAt(feet.offset(0,2,0))?.name;
+    const recoverable = capName === 'dirt' || capName === 'grass_block' ? 1 : 0;
+    if (dirtCount + recoverable < 3) return forgetExit(bot);
   }
   const surface = underground ? feet.offset(0,3,0) : feet.offset(2,0,0);
   const check = () => {
