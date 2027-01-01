@@ -332,7 +332,7 @@ wss.on('connection', (ws) => {
 
     // Observations and ordinary replies can run during long actions.
     // Slash commands must remain serialized with other world changes.
-    if (msg.action === 'status' || msg.action === 'queryBlocks' || msg.action === 'queryEntities' || msg.action === 'scanBlocks' ||
+    if (msg.action === 'status' || msg.action === 'queryBlocks' || msg.action === 'queryEntities' || msg.action === 'scanBlocks' || msg.action === 'scanArea' ||
         (msg.action === 'chat' && typeof msg.arguments?.message === 'string' &&
           !msg.arguments.message.trimStart().startsWith('/'))) {
       dispatch(msg).catch(error => sendEvent('actionFailed', {
@@ -2020,6 +2020,24 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         block: shortName, found: blocks.length, harvestable: blocks.filter(b => b.harvestable).length,
       });
       sendEvent('blocksScanned', { block: shortName, radius, blocks, correlationId });
+      break;
+    }
+
+    case 'scanArea': {
+      // Read-only: every non-air block in a cube around the bot. The harness renders the grid.
+      const radius = Math.min(Math.max(1, args.radius ?? C.AREA_SCAN_DEFAULT_RADIUS), C.AREA_SCAN_MAX_RADIUS);
+      const center = botPos();
+      const blocks = [];
+      for (let dy = -radius; dy <= radius; dy++)
+        for (let dz = -radius; dz <= radius; dz++)
+          for (let dx = -radius; dx <= radius; dx++) {
+            const x = center.x + dx, y = center.y + dy, z = center.z + dz;
+            const block = bot.blockAt(toVec3(x, y, z));
+            if (!block || block.name === 'air' || block.name === 'cave_air' || block.name === 'void_air') continue;
+            blocks.push({ x, y, z, name: block.name });
+          }
+      logStructured('info', 'scanArea', 'result', { center, radius, found: blocks.length });
+      sendEvent('areaScanned', { center, radius, blocks, correlationId });
       break;
     }
 

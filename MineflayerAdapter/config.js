@@ -59,6 +59,11 @@ export const REACHABLE_BLOCK_GOTO_TOLERANCE     = 2;
 export const SCAN_BLOCKS_CANDIDATE_LIMIT        = 32;
 export const SCAN_BLOCKS_MAX_RESULTS            = 8;
 
+// ── Area scan (scanArea) ─────────────────────────────────────────────────────
+// Reports every non-air block in a cube around the bot: (2r+1)^3 cells, so r=3 is 343 lookups.
+export const AREA_SCAN_DEFAULT_RADIUS           = 3;
+export const AREA_SCAN_MAX_RADIUS               = 6;
+
 // ── Entity observation (Sprint 55 Wave B) ─────────────────────────────────
 
 /** Radius (blocks) within which hostile entities are reported. */

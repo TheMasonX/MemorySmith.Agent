@@ -430,6 +430,7 @@ public sealed class WorldStateProjector(Action<string>? logDebug = null)
             case StopCompleteEvent:
             case ReachableBlockFoundEvent:
             case BlocksQueriedEvent:
+            case AreaScannedEvent:
             case EntitiesQueriedEvent:
             case EntityObservedEvent:
             case BlockBelowChangedEvent:

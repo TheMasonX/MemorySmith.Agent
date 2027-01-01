@@ -57,4 +57,7 @@ public static class ActionProtocol
     /// <summary>Spatial block scan: lists nearest matching blocks with a harvest verdict
     /// so an explicit mine can target one of them. Node.js action: <c>scanBlocks</c>.</summary>
     public const string ScanBlocks = "scanBlocks";
+
+    /// <summary>Read-only cube scan around the bot. Node.js action: <c>scanArea</c>.</summary>
+    public const string ScanArea = "scanArea";
 }

@@ -1041,6 +1041,26 @@ public sealed class AgentBackgroundService(
                     }
                     break;
 
+                case AreaScannedEvent ase:
+                    {
+                        var summary = AreaScanRenderer.Summarize(ase.Center, ase.Radius, ase.Blocks);
+                        var grid = AreaScanRenderer.Render(ase.Center, ase.Radius, ase.Blocks);
+                        _lastAreaScan = (summary, grid, _timeProvider.UtcNow);
+                        logger.LogInformation("[scan] areaScanned radius={Radius} blocks={Count}\n{Grid}",
+                            ase.Radius, ase.Blocks.Count, grid);
+                        CompleteCorrelatedActionByTool(ActionProtocol.ScanArea);
+                        if (_pendingAreaReply is { } areaDeadline)
+                        {
+                            _pendingAreaReply = null;
+                            if (_timeProvider.UtcNow <= areaDeadline)
+                            {
+                                foreach (var line in AreaScanRenderer.ChatMessages(ase.Center, ase.Radius, ase.Blocks))
+                                    _queue.Enqueue(ActionFactory.Create("Chat", ("message", line)));
+                            }
+                        }
+                        break;
+                    }
+
                 case EntitiesQueriedEvent eqe:
                     logger.LogInformation(
                         "[query] entitiesQueried: {Count} entities within {Radius} blocks (filter={Filter})",
@@ -1321,6 +1341,9 @@ public sealed class AgentBackgroundService(
     private (BuildSnapshot Build, string Result, DateTimeOffset At)? _lastBuildScan;
     private (BuildSnapshot Build, DateTimeOffset Deadline)? _pendingBuildCheck;
     private (Position Target, DateTimeOffset Deadline)? _pendingBlockReply;
+    private DateTimeOffset? _pendingAreaReply;
+    private (string Summary, string Grid, DateTimeOffset At)? _lastAreaScan;
+    private static readonly TimeSpan AreaScanReplyTimeout = TimeSpan.FromSeconds(15);
 
     private async Task HandleChatEventAsync(WorldEvent worldEvent, CancellationToken ct)
     {
@@ -1374,6 +1397,8 @@ public sealed class AgentBackgroundService(
                 b.SetFact("buildScan", $"{scan.At:HH:mm:ss} UTC: {scan.Result}", FactSource.Observed);
             if (_lastFailureReason is { } failure)
                 b.SetFact("lastFailure", failure.ToString(), FactSource.Observed);
+            if (_lastAreaScan is { } area)
+                b.SetFact("areaScan", $"{area.At:HH:mm:ss} UTC: {area.Summary}\n{area.Grid}", FactSource.Observed);
         });
         if (_lastDeath is not null) chatState.Facts["deathSite"] = _lastDeath;
         if (_buildSite is not null) chatState.Facts["buildSite"] = _buildSite;
@@ -1479,6 +1504,14 @@ public sealed class AgentBackgroundService(
             logger.LogInformation(
                 "[query] dispatched QueryBlocks from chat nextSteps at ({X},{Y},{Z})",
                 queryPosition.X, queryPosition.Y, queryPosition.Z);
+        }
+
+        if (intent.Intent.Equals("scan_area", StringComparison.OrdinalIgnoreCase))
+        {
+            _pendingAreaReply = _timeProvider.UtcNow.Add(AreaScanReplyTimeout);
+            _queue.Enqueue(new ActionData { Tool = ActionProtocol.ScanArea });
+            pendingResponse = "Scanning around me now.";
+            logger.LogInformation("[scan] dispatched ScanArea from chat");
         }
 
         chatInterpreter.RecordBotSpoke();

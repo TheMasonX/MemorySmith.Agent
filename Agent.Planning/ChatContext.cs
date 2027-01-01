@@ -10,6 +10,10 @@ public static class ChatContext
     public static readonly Regex BlockQuestion = new(
         @"(?i)\bwhat(?:'s| is| block is| block) (?:at|located at) +(-?\d{1,8})[, ]+(-?\d{1,5})[, ]+(-?\d{1,8})\b");
 
+    /// <summary>Surroundings questions answered from a live cube scan, never from the wiki.</summary>
+    public static readonly Regex AreaQuestion = new(
+        @"(?i)\b(?:what(?:'s| is| are)? (?:blocks?|around|near|nearby|surrounding)|(?:what|anything) (?:do you )?(?:see|around)|surroundings|look(?:ing)? around|scan (?:the )?(?:area|around|surroundings)|ascii|legend|(?:any|is there|are there) (?:\w+ ){0,2}(?:nearby|near|around|close))\b");
+
     public static string Build(string bot, string message, Position origin, Position? player,
         WorldState state, int online, IReadOnlyList<ITool>? tools, string? history, bool commands,
         bool wiki = false, string? timeline = null, string? places = null)
@@ -71,6 +75,8 @@ public static class ChatContext
             if (state.Facts.TryGetValue("blockBelow", out var below))
                 prompt.AppendLine().Append("Standing on: ").Append(below);
         }
+        if (AreaQuestion.IsMatch(message) && state.Facts.GetValueOrDefault("areaScan") is string area)
+            prompt.AppendLine().Append("Last live area scan: ").Append(area);
         var survival = Mentions("night|tonight|dark|morning|daylight|time|clock|sunset|sunrise|shelter|sheltered|safe|safety|survive|dusk|dawn");
         if (survival)
         {

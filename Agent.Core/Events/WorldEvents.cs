@@ -194,6 +194,16 @@ public sealed record ScannedBlock(
     bool Harvestable,
     string? Reason);
 
+/// <summary>Every non-air block in a cube around the bot. <c>Center</c> is the bot's block.</summary>
+public sealed record AreaScannedEvent(
+    Position Center,
+    int Radius,
+    IReadOnlyList<AreaBlock> Blocks,
+    string? CorrelationId,
+    DateTimeOffset Timestamp) : WorldEvent(Timestamp);
+
+public sealed record AreaBlock(int X, int Y, int Z, string Name);
+
 public sealed record CraftCompleteEvent(string Item, int Count, DateTimeOffset Timestamp)
     : WorldEvent(Timestamp);
 

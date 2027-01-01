@@ -476,6 +476,7 @@ public sealed class WebSocketBridge(string uri,
                 // Sprint 55 Wave B: environment query results.
                 "blocksQueried" => ParseBlocksQueried(root, now),
                 "blocksScanned" => ParseBlocksScanned(root, now),
+                "areaScanned" => ParseAreaScanned(root, now),
 
                 "entitiesQueried" => ParseEntitiesQueried(root, now),
 
@@ -671,6 +672,24 @@ public sealed class WebSocketBridge(string uri,
 
         return new BlocksScannedEvent(
             Block: GetString(root, "block") ?? "unknown",
+            Radius: GetInt(root, "radius"),
+            Blocks: blocks,
+            CorrelationId: GetString(root, "correlationId"),
+            Timestamp: now);
+    }
+
+    private static AreaScannedEvent ParseAreaScanned(JsonElement root, DateTimeOffset now)
+    {
+        var blocks = new List<AreaBlock>();
+        if (root.TryGetProperty("blocks", out var blocksArr) && blocksArr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var b in blocksArr.EnumerateArray())
+                blocks.Add(new AreaBlock(GetInt(b, "x"), GetInt(b, "y"), GetInt(b, "z"), GetString(b, "name") ?? "unknown"));
+        }
+
+        var center = root.TryGetProperty("center", out var c) ? c : root;
+        return new AreaScannedEvent(
+            Center: new Position(GetInt(center, "x"), GetInt(center, "y"), GetInt(center, "z")),
             Radius: GetInt(root, "radius"),
             Blocks: blocks,
             CorrelationId: GetString(root, "correlationId"),
