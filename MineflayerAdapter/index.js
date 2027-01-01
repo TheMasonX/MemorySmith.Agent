@@ -32,7 +32,7 @@ import { shelterActivity } from './shelterActivity.js';
 
 import { createCompanion } from './companion.js';
 import { describeMissingRecipe } from './craftDiagnostics.js';
-import { craftMissingPrerequisites } from './craftPrerequisites.js';
+import { craftMissingPrerequisites, waitForInventoryGain } from './craftPrerequisites.js';
 import { overheadHazard, selectHarvestTarget, harvestBatch, waitForPickup } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
@@ -1768,7 +1768,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       const batches = Math.ceil(count / (recipe.result.count || 1));
       const countBefore = bot.inventory.count(itemEntry.id, null);
       await bot.craft(recipe, batches, craftingTable);
-      const producedCount = bot.inventory.count(itemEntry.id, null) - countBefore;
+      const producedCount = await waitForInventoryGain(bot, itemEntry.id, countBefore, count);
       if (producedCount < count) {
         const message = `Craft of ${itemName} reported success but produced ${producedCount}/${count} in inventory`;
         logStructured('warn', 'craft', message, { item: itemName, count, producedCount, correlationId });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { craftMissingPrerequisites } from '../craftPrerequisites.js';
+import { craftMissingPrerequisites, waitForInventoryGain } from '../craftPrerequisites.js';
 
 const LOG = 6;
 const PLANKS = 5;
@@ -53,4 +53,22 @@ test('crafts nothing and returns null when no material chain exists', async () =
 
   assert.equal(steps, null);
   assert.deepEqual(bot.held, {});
+});
+
+test('waitForInventoryGain returns once a delayed craft result lands', async () => {
+  const bot = { held: { [STICK]: 0 }, inventory: { count: (id) => bot.held[id] ?? 0 } };
+  setTimeout(() => { bot.held[STICK] = 2; }, 150);
+
+  const started = Date.now();
+  const gain = await waitForInventoryGain(bot, STICK, 0, 2);
+
+  assert.equal(gain, 2);
+  assert.ok(Date.now() - started < 1500, 'should stop polling as soon as the gain is seen');
+});
+
+test('waitForInventoryGain reports the real shortfall when nothing lands', async () => {
+  const bot = { inventory: { count: () => 0 } };
+  const gain = await waitForInventoryGain(bot, STICK, 0, 1);
+
+  assert.equal(gain, 0);
 });

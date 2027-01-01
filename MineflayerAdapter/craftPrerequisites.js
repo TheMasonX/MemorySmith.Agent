@@ -1,3 +1,21 @@
+import * as C from './config.js';
+
+/**
+ * Polls the inventory until `itemId` grows by `expectedCount` over `countBefore`, or the
+ * settle timeout elapses. bot.craft can resolve before the server confirms the window
+ * transaction, so reading the count immediately can miss a craft that did land.
+ * Returns the observed gain.
+ */
+export async function waitForInventoryGain(bot, itemId, countBefore, expectedCount) {
+  const deadline = Date.now() + C.CRAFT_RESULT_SETTLE_TIMEOUT_MS;
+  let gain = bot.inventory.count(itemId, null) - countBefore;
+  while (gain < expectedCount && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, C.CRAFT_RESULT_POLL_INTERVAL_MS));
+    gain = bot.inventory.count(itemId, null) - countBefore;
+  }
+  return gain;
+}
+
 /**
  * Crafts the intermediate ingredients needed for `itemId` from materials already held,
  * e.g. sticks from planks, or planks from logs. Returns the crafted steps, or null when
@@ -41,7 +59,9 @@ async function ensureItem(bot, itemId, count, depth, maxDepth, steps) {
     const batches = Math.ceil(count / (recipe.result.count || 1));
     const craftable = bot.recipesFor(itemId, null, count, false).length > 0;
     if (!craftable) continue;
+    const countBefore = bot.inventory.count(itemId, null);
     await bot.craft(recipe, batches, null);
+    if (await waitForInventoryGain(bot, itemId, countBefore, count) < count) return false;
     steps.push({ itemId, batches });
     return true;
   }

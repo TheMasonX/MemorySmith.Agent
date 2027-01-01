@@ -65,6 +65,9 @@ export const ENTITY_SCAN_COOLDOWN_MS     = 3000;
 export const CRAFT_TABLE_SEARCH_RADIUS  = 8;
 export const CRAFT_TABLE_REACH_DISTANCE = 2;
 export const CRAFT_PREREQUISITE_MAX_DEPTH = 3; // nested intermediate crafts, e.g. log -> planks -> sticks
+/** How long to wait for the server to confirm a craft result in the inventory before failing. */
+export const CRAFT_RESULT_SETTLE_TIMEOUT_MS = 2000;
+export const CRAFT_RESULT_POLL_INTERVAL_MS  = 100;
 export const FURNACE_SEARCH_RADIUS      = 16;
 export const FURNACE_REACH_DISTANCE     = 2;
 /** Total timeout for smelt operations (all items). */
