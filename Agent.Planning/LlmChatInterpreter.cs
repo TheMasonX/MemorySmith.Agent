@@ -3,6 +3,7 @@ namespace Agent.Planning;
 using Agent.Core;
 using Agent.Planning.Llm;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -225,7 +226,28 @@ public sealed class LlmChatInterpreter(
             return await AnswerFromWikiAsync(llmResult, username, effective, botName, ct);
         if (llmResult?.Intent == "recall")
             return await AnswerFromRecordsAsync(llmResult, username, effective, botName, timeline, places, now, ct);
+        if (llmResult is not null)
+            llmResult = WithExplicitGatherCoordinates(llmResult, effective);
         return llmResult is null ? quick : ChatConstruction.PreferNamedPrefab(llmResult, effective, botName);
+    }
+
+    /// <summary>
+    /// A gather that names coordinates must mine them. The model sometimes writes the coordinates into
+    /// its reply and leaves x/y/z null, which sends the request down the count-based path.
+    /// </summary>
+    private static IntentDraft WithExplicitGatherCoordinates(IntentDraft draft, string message)
+    {
+        if (draft.Intent != "gather" || draft.X is not null || draft.Y is not null || draft.Z is not null)
+            return draft;
+        var match = ChatContext.ExplicitCoordinates.Match(message);
+        if (!match.Success)
+            return draft;
+        return draft with
+        {
+            X = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture),
+            Y = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
+            Z = int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
+        };
     }
 
     public void RecordBotSpoke() => patternFallback.RecordBotSpoke();

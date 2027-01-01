@@ -14,6 +14,10 @@ public static class ChatContext
     public static readonly Regex AreaQuestion = new(
         @"(?i)\b(?:what(?:'s| is| are)? (?:blocks?|around|near|nearby|surrounding)|(?:what|anything) (?:do you )?(?:see|around)|surroundings|look(?:ing)? around|scan (?:the )?(?:area|around|surroundings)|ascii|legend|(?:any|is there|are there) (?:\w+ ){0,2}(?:nearby|near|around|close))\b");
 
+    /// <summary>Explicit "x y z" in a gather or mine request, used when the model drops the coordinates.</summary>
+    public static readonly Regex ExplicitCoordinates = new(
+        @"(?<![\w.])(-?\d{1,8})[, ]+(-?\d{1,5})[, ]+(-?\d{1,8})(?![\w.])");
+
     /// <summary>"drop 3 oak logs" / "toss the cobblestone". Item resolution is checked by the caller.</summary>
     public static readonly Regex DropItemRequest = new(
         @"(?i)\b(?:drop|toss|throw (?:out|away))\s+(?:(?:my|your|the|some)\s+)?(?:(?<count>\d{1,3})\s+)?(?<item>[a-z][a-z_]*(?:\s[a-z_]+)?)\b");

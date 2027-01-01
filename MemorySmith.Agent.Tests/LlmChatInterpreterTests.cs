@@ -69,6 +69,19 @@ public sealed class LlmChatInterpreterTests
     }
 
     [Test]
+    public async Task GatherWithCoordinatesInMessageKeepsThemWhenModelOmitsThem()
+    {
+        var llmOpts = DefaultOpts with { LlmEnabled = true };
+        var json = """{"addressed":"yes","intent":"gather","item":"oak_log","count":3,"confidence":0.9,"response":"Heading to 105,4,169."}""";
+        var interp = new LlmChatInterpreter(new FixedLlmProvider(json), new ChatInterpreter(llmOpts),
+            new ChatRateLimiter(llmOpts), llmOpts);
+        var result = await interp.InterpretAsync("Alex", "Leo, mine the 3 oak logs at 105 4 169", BotName, 1,
+            BotAtOrigin, PlayerNear, EmptyState);
+        Assert.That(result!.Intent, Is.EqualTo("gather"));
+        Assert.That((result.X, result.Y, result.Z), Is.EqualTo((105, 4, 169)));
+    }
+
+    [Test]
     public async Task FarPlayer_MultiPlayer_NotAddressed_IsIgnored()
     {
         var interp = MakeInterpreter(null);
