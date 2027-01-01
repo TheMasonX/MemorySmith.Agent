@@ -95,6 +95,8 @@ public sealed class ChatInterpreterTests
     [TestCase("wear it", "equip_armor")]
     [TestCase("put it on", "equip_armor")]
     [TestCase("AgentBot, put them on", "equip_armor")]
+    [TestCase("AgentBot, wield your sword", "equip_armor")]
+    [TestCase("hold my weapon", "equip_armor")]
     public async Task SurvivalEquipmentRequestsUseDirectIntent(string message, string intent)
     {
         var result = await Interpret(new ChatInterpreter(Opts), message);

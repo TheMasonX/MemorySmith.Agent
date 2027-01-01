@@ -1,6 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFood, edibleFood, equipArmor } from '../survivalEquipment.js';
+import { consumeFood, edibleFood, equipArmor, gearUp, wieldBestSword } from '../survivalEquipment.js';
+
+test('eating re-wields the best sword afterwards', async()=>{
+  const bread={name:'bread'}, sword={name:'iron_sword'};
+  const calls=[];
+  const bot={game:{gameMode:'survival'},food:12,heldItem:bread,
+    inventory:{items:()=>[bread,sword]},
+    equip:async (item,slot)=>{ calls.push([item.name,slot]); bot.heldItem=item; },
+    consume:async()=>{ calls.push('consume'); bot.heldItem=null; }};
+  assert.equal(await consumeFood(bot,()=>false),true);
+  assert.deepEqual(calls,[['bread','hand'],'consume',['iron_sword','hand']]);
+});
+
+test('wieldBestSword prefers the higher tier and skips when already held', async()=>{
+  const wooden={name:'wooden_sword'}, diamond={name:'diamond_sword'};
+  const bot={heldItem:wooden,inventory:{items:()=>[wooden,diamond]},
+    equip:async item=>{ bot.heldItem=item; }};
+  assert.equal(await wieldBestSword(bot,()=>false),true);
+  assert.equal(bot.heldItem,diamond);
+  assert.equal(await wieldBestSword(bot,()=>false),false);
+});
+
+test('gearUp counts the sword wielded after armor', async()=>{
+  const sword={name:'stone_sword'};
+  const bot={heldItem:null,inventory:{slots:[],items:()=>[sword]},
+    equip:async item=>{ bot.heldItem=item; }};
+  assert.equal(await gearUp(bot,()=>false),1);
+});
 
 test('eating excludes harmful items and confirms a survival consume', async()=>{
   const bread={name:'bread'};

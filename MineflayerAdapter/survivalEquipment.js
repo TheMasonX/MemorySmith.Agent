@@ -19,6 +19,7 @@ export async function consumeFood(bot, stopped) {
   await bot.equip(food,'hand');
   if (stopped()) throw new Error('Eating stopped');
   await bot.consume();
+  if (!stopped()) await wieldBestSword(bot, stopped);
   return true;
 }
 
@@ -47,14 +48,20 @@ export function equipmentSummary(bot) {
     '. Offhand: ' + (bot.inventory.slots[45]?.name || 'empty');
 }
 
-export async function gearUp(bot, stopped) {
-  const changed = await equipArmor(bot, stopped);
-  const tiers = ['wooden','golden','stone','iron','diamond','netherite'];
-  const score = item => tiers.indexOf(item.name.split('_')[0]);
+const swordTiers = ['wooden','golden','stone','iron','diamond','netherite'];
+
+// Returns true when a sword was newly held in hand.
+export async function wieldBestSword(bot, stopped) {
+  const swordScore = item => swordTiers.indexOf(item.name.split('_')[0]);
   const sword = bot.inventory.items().filter(i => i.name.endsWith('_sword'))
-    .sort((a,b) => score(b)-score(a))[0];
-  if (!sword || bot.heldItem?.name === sword.name || stopped()) return changed;
+    .sort((a,b) => swordScore(b)-swordScore(a))[0];
+  if (!sword || bot.heldItem?.name === sword.name || stopped()) return false;
   await bot.equip(sword,'hand');
   if (bot.heldItem?.name !== sword.name) throw new Error('Sword equip not confirmed');
-  return changed + 1;
+  return true;
+}
+
+export async function gearUp(bot, stopped) {
+  const changed = await equipArmor(bot, stopped);
+  return (await wieldBestSword(bot, stopped)) ? changed + 1 : changed;
 }
