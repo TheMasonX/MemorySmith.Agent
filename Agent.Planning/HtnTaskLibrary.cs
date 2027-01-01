@@ -54,29 +54,9 @@ public sealed class HtnTaskLibrary
 
     // ── Crafting constants ────────────────────────────────────────────────────
 
-    /// <summary>Vanilla: 1 stick + 1 coal -> 4 torches.</summary>
-    private const int TorchesPerCraft = 4;
-
-    /// <summary>Vanilla: 1 log -> 4 planks.</summary>
-    private const int PlanksPerLog = 4;
-
-    /// <summary>
-    /// Maps plank item IDs to their source log item IDs for raw-material prerequisite
-    /// gathering before crafting. Used by <see cref="EmitCraftIfNeeded"/> to ensure
-    /// logs are mined before planks are crafted in the build crafting chain.
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> PlankToLogMap =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["oak_planks"]       = "oak_log",
-        ["birch_planks"]     = "birch_log",
-        ["spruce_planks"]    = "spruce_log",
-        ["dark_oak_planks"]  = "dark_oak_log",
-        ["jungle_planks"]    = "jungle_log",
-        ["acacia_planks"]    = "acacia_log",
-        ["mangrove_planks"]  = "mangrove_log",
-        ["cherry_planks"]    = "cherry_log",
-    };
+    private const int TorchesPerCraft = CommonMinecraftBlocks.TorchesPerCraft;
+    private const int PlanksPerLog = CommonMinecraftBlocks.PlanksPerLog;
+    private static IReadOnlyDictionary<string, string> PlankToLogMap => CommonMinecraftBlocks.PlankToLogMap;
 
     /// <summary>Radius passed to FindFlatArea when DecomposeBuild has no origin set.</summary>
     private const int PreflightFlatAreaRadius = 30;
