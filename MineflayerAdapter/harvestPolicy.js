@@ -2,10 +2,12 @@ const construction = /(?:_planks|_slab|_stairs|_fence|_door|_trapdoor|_pane|_bri
 
 // Verify again at dig time. The terrain or the bot's footing may have changed
 // while the pathfinder was running.
-export function canHarvest(bot, pos) {
+export function canHarvest(bot, pos, salvage = false) {
   const feet = bot.entity.position.floored();
   if (feet.x === pos.x && feet.z === pos.z && pos.y < feet.y) return false;
   const name = bot.blockAt(pos)?.name;
+  if (salvage && name && (name.endsWith('_planks') || name.endsWith('_log') ||
+      name.endsWith('_stem') || name==='cobblestone')) return true;
   if (!name || construction.test(name)) return false;
   if (name === 'dirt' || name === 'grass_block') {
     return bot.blockAt(pos.offset(0, 1, 0))?.boundingBox === 'empty';

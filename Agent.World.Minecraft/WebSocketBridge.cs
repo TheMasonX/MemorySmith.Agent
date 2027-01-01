@@ -102,6 +102,7 @@ public sealed class WebSocketBridge(string uri,
 
         writer.WriteStartObject();
         writer.WriteString("action", action.Tool); // wire name set by the tool via ActionProtocol
+        if (ActionDispatchScope.Current is { } id) writer.WriteString("correlationId", id);
         writer.WritePropertyName("arguments");
         writer.WriteStartObject();
         foreach (var kv in action.Arguments)

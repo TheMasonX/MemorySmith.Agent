@@ -239,7 +239,8 @@ public sealed class AgentBackgroundService(
     // Sprint 42 (TSK-0075): PlaceBlock build context by correlationId.
     // Stores the blueprint ID and block index so the BlockPlacedEvent handler can
     // advance the build checkpoint on confirmed placement (not on fire-and-forget dispatch).
-    private const string PlaceBlockToolName = "PlaceBlock";
+    private const string PlaceBlockToolName = "place";
+    private (IBuildGoal Goal, BuildSnapshot Site, DateTimeOffset Deadline)? _siteSurvey;
     private readonly ConcurrentDictionary<Guid, (string BlueprintId, int BlockIndex)> _placeBlockContexts = new();
 
     // Sprint 38 P3 / Sprint 39 D-S38-04: accumulate ActionOutcomes per dispatch cycle for
@@ -317,10 +318,8 @@ public sealed class AgentBackgroundService(
     // or when a new goal is set.
     private int _consecutiveZeroAreaScans;
 
-    // Sprint 54 (TSK-0221): tracks consecutive GetStatus timeouts.
-    // After 2 consecutive timeouts, IsInventoryStale is cleared so the agent
-    // proceeds instead of blocking indefinitely on an unresponsive adapter.
-    private int _consecutiveGetStatusTimeouts;
+    private IGoal? _chatGoal;
+    private IBuildGoal? _verifiedBuild;
     private DateTimeOffset _nextAutonomousShelterAt = DateTimeOffset.MinValue;
     private DateTimeOffset _playerPriorityUntil = DateTimeOffset.MinValue;
 
@@ -415,13 +414,19 @@ public sealed class AgentBackgroundService(
         // Old build facts (from a previous goal) are also cleaned up here
         // by their blueprint ID prefix when CancelGoal was called.
         if (!resuming) ClearBuildFacts(goal);
+        _verifiedBuild = null;
+        _siteSurvey = null;
+        if (goal is IBuildGoal { HasExplicitOrigin: true } project &&
+            BuildSnapshot.Capture(project, _worldState) is { FitsQuery: true } site)
+        {
+            _siteSurvey = (project, site, _timeProvider.UtcNow.AddSeconds(15));
+            _queue.Enqueue(site.Query());
+        }
         // Sprint 39 D-S38-01: clear cycle outcomes so the ILlmEvaluator only sees outcomes
         // from the active goal, not carry-over from a previous one.
         _cycleOutcomes.Clear();
         // Sprint 37: reset zero-area scan counter for new goal.
         _consecutiveZeroAreaScans = 0;
-        // Sprint 54 (TSK-0221): reset GetStatus timeout gate.
-        _consecutiveGetStatusTimeouts = 0;
         // Sprint 54 (TSK-0226): reset per-block timeout counters for new goal.
         _blockTimeoutCounts.Clear();
         // TSK-0021: report task-relevant inventory instead of generic top-5 summary.
@@ -762,8 +767,6 @@ public sealed class AgentBackgroundService(
                     // Sprint 25 P0-D: GetStatus/Status result received.
                     CompleteCorrelatedActionByTool("GetStatus");
                     CompleteCorrelatedActionByTool("Status");
-                    // Sprint 54 (TSK-0221): reset timeout gate on successful GetStatus.
-                    _consecutiveGetStatusTimeouts = 0;
                     // Sprint 56: log game mode and inventory for diagnostics.
                     if (_awaitingInventory && !_worldState.IsInventoryStale && _lastDeath is { } death)
                     {
@@ -922,7 +925,8 @@ public sealed class AgentBackgroundService(
                     // TSK-0128: use event's CorrelationId for direct context lookup.
                     // TSK-0125: SetBlockStatus writes per-block status instead of linear checkpoint.
                     AdvanceBuildCheckpoint("place", bpe.CorrelationId);
-                    CompleteCorrelatedActionByTool("place");
+                    if (bpe.CorrelationId is { } placedId) CompleteCorrelatedActionById(placedId);
+                    else CompleteCorrelatedActionByTool(PlaceBlockToolName);
                     LogBuildProgress();
                     break;
 
@@ -949,7 +953,7 @@ public sealed class AgentBackgroundService(
                         bps.X, bps.Y, bps.Z, skipReason, bps.Block, bps.ExistingBlock);
                     // TSK-0125: write per-block "skipped" status via the first matching context.
                     // Sprint 54 (TSK-0218): also store skip reason as world fact.
-                    MarkSkippedBlock(skipReason);
+                    MarkSkippedBlock(skipReason, bps.CorrelationId);
                     if (bps.CorrelationId is { } skipCorrelation)
                         CompleteCorrelatedActionById(skipCorrelation);
                     else
@@ -1004,9 +1008,9 @@ public sealed class AgentBackgroundService(
                     // Complete the correlated action — terminal failure state.
                     if (!string.IsNullOrWhiteSpace(afe.CorrelationId)
                         && Guid.TryParse(afe.CorrelationId, out var afCorrId))
-                        CompleteCorrelatedActionById(afCorrId);
+                        TransitionCorrelatedAction(afCorrId, ActionLifecycle.Failed);
                     else
-                        CompleteCorrelatedActionByTool(afe.Action);
+                        FailCorrelatedActionByTool(afe.Action);
                     break;
 
                 case ActionCompletedEvent ace:
@@ -1036,6 +1040,24 @@ public sealed class AgentBackgroundService(
                         bqe.Blocks.Count, bqe.From.X, bqe.From.Y, bqe.From.Z,
                         bqe.To.X, bqe.To.Y, bqe.To.Z);
                     CompleteCorrelatedActionByTool(ActionProtocol.QueryBlocks);
+                    if (_siteSurvey is { } survey && ReferenceEquals(_currentGoal, survey.Goal) &&
+                        bqe.From == survey.Site.From && bqe.To == survey.Site.To)
+                    {
+                        var confirmed = survey.Site.ConfirmedIndices(bqe).ToHashSet();
+                        _verifiedBuild = confirmed.Count == survey.Site.Cells.Count ? survey.Goal : null;
+                        _worldState = _worldState.With(builder =>
+                        {
+                            for (int index=0; index<survey.Site.Cells.Count; index++)
+                            {
+                                var key = BuildFactKeys.BlockStatus(survey.Site.Name,index);
+                                if (confirmed.Contains(index)) builder.SetFact(key, BuildFactKeys.BlockStatusPlaced, FactSource.Observed);
+                                else if (_worldState.Facts.GetValueOrDefault(key)?.ToString()==BuildFactKeys.BlockStatusPlaced)
+                                    builder.SetFact(key, BuildFactKeys.BlockStatusSkipped, FactSource.Observed);
+                            }
+                        });
+                        logger.LogInformation("[build] survey confirmed {Count} existing cells", confirmed.Count);
+                        _siteSurvey = null;
+                    }
                     if (_pendingBuildCheck is { } check && bqe.From == check.Build.From && bqe.To == check.Build.To)
                     {
                         _pendingBuildCheck = null;
@@ -1585,17 +1607,17 @@ public sealed class AgentBackgroundService(
 
         if (intent.Intent.Equals("pick_up_item", StringComparison.OrdinalIgnoreCase))
         {
-            _queue.Enqueue(ActionFactory.Create("PickUpItem", ("radius", PickUpItemTool.DefaultRadius)));
+            _queue.Enqueue(ActionFactory.Create("PickUpItem", ("radius", PickUpItemTool.MaxRadius),
+                ("item", intent.Item)));
             pendingResponse = "Picking up the nearby items.";
             logger.LogInformation("[drop] dispatched PickUpItem from chat radius={Radius}", PickUpItemTool.DefaultRadius);
         }
 
-        chatInterpreter.RecordBotSpoke();
-
-        // Sprint 52: record the bot's response in chat history so the LLM
-        // maintains conversational context across turns.
-        if (pendingResponse is not null)
-            _chatHistory?.Record(botName, pendingResponse, chat.Username);
+        void Reply(string response)
+        {
+            EnqueueReply(botName, response);
+            _chatHistory?.Record(botName, response, chat.Username);
+        }
 
         if (intent.Intent is "cancel" or "navigate" or "take_shelter" or "survive_night" or "patrol"
             or "gather" or "build" or "craft" or "place" or "smelt")
@@ -1629,17 +1651,7 @@ public sealed class AgentBackgroundService(
                         // Sprint 57 Wave D: enqueue the LLM's response so the player knows
                         // the command was refused, rather than receiving silence.
                         // Falls back to a terse explanation if no LLM response was generated.
-                        var blockedMsg = pendingResponse ?? "Command was blocked by safety policy.";
-                        _queue.Enqueue(new ActionData
-                        {
-                            Tool = "Chat",
-                            Arguments = { ["message"] = blockedMsg }
-                        });
-                        _ = PushChatToDashboardAsync("bot", botName, blockedMsg);
-                        if (pendingResponse is not null)
-                            _chatHistory?.Record(botName, pendingResponse, chat.Username);
-                        else
-                            _chatHistory?.Record(botName, blockedMsg, chat.Username);
+                        pendingResponse = "Command blocked by safety policy.";
                         break;
                     }
 
@@ -1662,11 +1674,11 @@ public sealed class AgentBackgroundService(
                         Arguments = { ["message"] = intent.Item }
                     });
                     _ = PushChatToDashboardAsync("bot", botName, intent.Item);
-                    if (pendingResponse is not null)
-                        _chatHistory?.Record(botName, pendingResponse, chat.Username);
+                    pendingResponse = null;
                 }
                 else
                 {
+                    pendingResponse = "I did not receive a valid command.";
                     logger.LogWarning("[command] missing item or no leading slash: '{Item}'", intent.Item);
                 }
                 break;
@@ -1709,18 +1721,32 @@ public sealed class AgentBackgroundService(
                     logger.LogInformation("[chat] bot: {Response}", pendingResponse);
                 break;
 
+            case "salvage":
+                if (string.IsNullOrWhiteSpace(intent.Item) || intent.Count is null or < 1 or > 64)
+                {
+                    pendingResponse = "Which material and how many blocks should I reclaim (1-64)?";
+                    break;
+                }
+                var reclaim = ActionFactory.Create("MineBlock", ("block", intent.Item),
+                    ("count", intent.Count.Value), ("salvage", true));
+                if (intent.X is not null || intent.Y is not null || intent.Z is not null)
+                {
+                    if (intent.X is not int sx || intent.Y is not int sy || intent.Z is not int sz || intent.Count != 1)
+                    {
+                        pendingResponse = "For a specific salvage block I need one location and a count of one.";
+                        break;
+                    }
+                    reclaim.Arguments["x"] = sx;
+                    reclaim.Arguments["y"] = sy;
+                    reclaim.Arguments["z"] = sz;
+                }
+                _queue.Enqueue(reclaim);
+                pendingResponse = $"Queued salvage of {intent.Count} {intent.Item}.";
+                break;
             case "survive_night" or "gather" or "build" or "craft" or "smelt" or "place":
-                if (pendingResponse is not null)
-                    logger.LogInformation("[chat] bot: {Response}", pendingResponse);
+                pendingResponse = "I couldn't start that task. Please specify the item or blueprint.";
                 if (_intentManager is not null)
                 {
-                    // Sprint 41: log intent draft fields so failures are visible in logs
-                    logger.LogDebug(
-                        "[intent] {Intent} draft: item={Item}, blueprint={Blueprint}, " +
-                        "count={Count}, x={X}, y={Y}, z={Z}, confidence={Confidence}",
-                        intent.Intent, intent.Item, intent.Blueprint,
-                        intent.Count, intent.X, intent.Y, intent.Z, intent.Confidence);
-
                     // A gather that names a location must mine that location. Count-based
                     // goals complete from inventory already held and never move Leo.
                     if (intent.Intent == "gather" && intent.Item is not null
@@ -1728,6 +1754,7 @@ public sealed class AgentBackgroundService(
                     {
                         var locatedCount = intent.Count ?? LocatedGatherDefaultCount;
                         var locatedBlock = ResolveLocatedBlockName(intent.Item, lx, ly, lz);
+                        pendingResponse = $"Queued a search for {locatedBlock} at ({lx},{ly},{lz}).";
                         logger.LogInformation(
                             "[intent] gather {Item} at ({X},{Y},{Z}) — mining the named location (count={Count}).",
                             locatedBlock, lx, ly, lz, locatedCount);
@@ -1743,60 +1770,11 @@ public sealed class AgentBackgroundService(
                             "[intent] {Intent} -> goal request: {GoalName}",
                             intent.Intent, goalRequest.GoalName);
 
-                        if (goalRequest is PlaceGoalRequest first && intent.NextSteps is { Count: > 0 } cells
-                            && cells.All(step => step.StartsWith("place ", StringComparison.OrdinalIgnoreCase)))
+                        var accepted = await TryCreateGoalFromChatAsync(goalRequest, ct, intent.NextSteps);
+                        if (accepted is not null)
                         {
-                            var layout = ChatConstruction.CreateLayout(first, cells);
-                            if (layout is null)
-                                pendingResponse = "I need a distinct location for each block. What layout should I use?";
-                            else
-                                SetGoal(layout);
-                            break;
-                        }
-
-                        // Sprint 54 (TSK-0205): multi-step chaining via nextSteps.
-                        // When the LLM returns subsequent commands, create a
-                        // TaskSequenceGoal that executes them in order.
-                        if (intent.NextSteps is { Count: > 0 } && goalFactory is not null)
-                        {
-                            var allSteps = new List<IGoal>();
-                            var firstGoal = await goalFactory.CreateAsync(
-                                goalRequest.GoalName, goalRequest.Parameters, ct);
-                            if (firstGoal is not null)
-                                allSteps.Add(firstGoal);
-
-                            foreach (var stepCmd in intent.NextSteps.Take(
-                                TaskSequenceGoal.MaxSteps - 1))
-                            {
-                                var stepRequest = IntentManager.ParseCommandString(stepCmd);
-                                if (stepRequest is null)
-                                    logger.LogWarning("[chain] skipping step that could not be parsed: '{Step}'", stepCmd);
-                                else
-                                {
-                                    var stepGoal = await goalFactory.CreateAsync(
-                                        stepRequest.GoalName, stepRequest.Parameters, ct);
-                                    if (stepGoal is not null)
-                                        allSteps.Add(stepGoal);
-                                }
-                            }
-
-                            if (allSteps.Count > 1)
-                            {
-                                var sequence = new TaskSequenceGoal(allSteps);
-                                logger.LogInformation(
-                                    "[intent] created sequence: {Count} steps [{Steps}]",
-                                    allSteps.Count,
-                                    string.Join(" → ", allSteps.Select(g => g.Name)));
-                                SetGoal(sequence);
-                            }
-                            else if (allSteps.Count == 1)
-                            {
-                                SetGoal(allSteps[0]);
-                            }
-                        }
-                        else
-                        {
-                            await TryCreateGoalFromChatAsync(goalRequest, ct);
+                            _chatGoal = accepted;
+                            pendingResponse = $"Started {accepted.Name}.";
                         }
                     }
                     else
@@ -1812,8 +1790,7 @@ public sealed class AgentBackgroundService(
                 break;
 
             case "consume" or "equip_armor":
-                if (_currentGoal is not null) CancelGoal();
-                EnqueueReply(botName, pendingResponse ?? (intent.Intent == "consume"
+                Reply(pendingResponse ?? (intent.Intent == "consume"
                     ? "I'll check my food." : "I'll equip my best available armor."));
                 pendingResponse = null;
                 _queue.Enqueue(ActionFactory.Create(intent.Intent == "consume" ? "Consume" : "EquipArmor"));
@@ -1821,7 +1798,7 @@ public sealed class AgentBackgroundService(
 
             case "take_shelter":
                 if (_currentGoal is not null) CancelGoal();
-                EnqueueReply(botName, pendingResponse ?? "I'll find or make shelter here.");
+                Reply(pendingResponse ?? "I'll find or make shelter here.");
                 pendingResponse = null;
                 _queue.Enqueue(ActionFactory.Create("BuildShelter", ("digRefuge", true)));
                 break;
@@ -1861,7 +1838,7 @@ public sealed class AgentBackgroundService(
 
                 if (pendingResponse is not null)
                 {
-                    EnqueueReply(botName, pendingResponse);
+                    Reply(pendingResponse);
                     pendingResponse = null;
                 }
 
@@ -1974,6 +1951,11 @@ public sealed class AgentBackgroundService(
                 }
                 break;
 
+            case "scan_area" or "pick_up_item" or "drop_item":
+                break;
+            default:
+                pendingResponse = "I couldn't match that request to a supported action.";
+                break;
             case "conversation":
                 logger.LogInformation("[chat] conversational response for <{Username}>: '{Response}'",
                     chat.Username, pendingResponse?.Length > 80 ? pendingResponse[..80] : pendingResponse);
@@ -1983,7 +1965,7 @@ public sealed class AgentBackgroundService(
                 break;
         }
 
-        if (pendingResponse is not null) EnqueueReply(botName, pendingResponse);
+        if (pendingResponse is not null) Reply(pendingResponse);
     }
 
     private void ReplacePendingPlan(IEnumerable<ActionData> actions)
@@ -1999,6 +1981,7 @@ public sealed class AgentBackgroundService(
 
     private void EnqueueReply(string botName, string response)
     {
+        chatInterpreter?.RecordBotSpoke();
         // A slash at the beginning of any chunk must stay conversational.
         foreach (var chunk in SplitResponse(response, _chatMaxResponseLength))
         {
@@ -2008,10 +1991,20 @@ public sealed class AgentBackgroundService(
         }
     }
 
+    private bool NeedsBuildVerification()
+    {
+        if (_currentGoal is not IBuildGoal build || ReferenceEquals(build, _verifiedBuild)) return false;
+        if (_siteSurvey is { } pending && ReferenceEquals(pending.Goal,build)) return true;
+        if (BuildSnapshot.Capture(build, _worldState) is not { FitsQuery: true } site) return false;
+        _siteSurvey = (build,site,_timeProvider.UtcNow.AddSeconds(15));
+        _queue.Enqueue(site.Query());
+        return true;
+    }
+
     private void TryCompleteCurrentGoalFromWorldUpdate()
     {
         if (_currentGoal is null) return;
-        if (!_currentGoal.IsComplete(_worldState)) return;
+        if (!_currentGoal.IsComplete(_worldState) || NeedsBuildVerification()) return;
 
         // Sprint 56 (TSK-0274): TaskSequenceGoal may report complete when the current
         // step finishes but more steps remain. Advance instead of nullifying.
@@ -2042,7 +2035,11 @@ public sealed class AgentBackgroundService(
                 _worldState.Position.X, _worldState.Position.Y, _worldState.Position.Z);
 
         if (_currentGoal is IBuildGoal finishedBuild)
+        {
             _lastCompletedBuild = BuildSnapshot.Capture(finishedBuild, _worldState);
+            if (ReferenceEquals(_verifiedBuild, finishedBuild) && ReferenceEquals(_chatGoal,finishedBuild))
+                EnqueueReply(botName, $"I checked {finishedBuild.Blueprint.Name}. All {finishedBuild.Blocks.Count} planned blocks match.");
+        }
         logger.LogInformation("[goal] completed: {Goal} | inventory: [{Inventory}]",
             _currentGoal.Name, SummarizeTaskRelevantInventory(_currentGoal));
         _currentGoal = null;
@@ -2061,33 +2058,30 @@ public sealed class AgentBackgroundService(
     }
 
     // Sprint 39 P1-C: accepts GoalRequest (was ChatInterpretation) — caller resolves via IntentManager.
-    private async Task TryCreateGoalFromChatAsync(GoalRequest goalRequest, CancellationToken ct)
+    private async Task<IGoal?> TryCreateGoalFromChatAsync(GoalRequest request, CancellationToken ct,
+        IReadOnlyList<string>? next = null)
     {
-        if (goalFactory is null) return;
-
+        if (goalFactory is null) return null;
         try
         {
-            var goal = await goalFactory.CreateAsync(goalRequest.GoalName, goalRequest.Parameters, ct);
-            if (goal is not null)
-            {
-                SetGoal(goal);
-                logger.LogInformation("Chat created goal: {Goal}", goal.Name);
-            }
-            else
-            {
-                logger.LogWarning("Chat goal '{Name}' could not be created.", goalRequest.GoalName);
-                _queue.Enqueue(new ActionData
-                {
-                    Tool = "Chat",
-                    Arguments = { ["message"] = "Sorry, I don't know how to do that yet." }
-                });
-                chatInterpreter?.RecordBotSpoke();
-            }
+            var goal = await ChatGoalAdmission.ResolveAsync(goalFactory, request, next, ct);
+            if (goal is null) return null;
+            ct.ThrowIfCancellationRequested();
+            SetGoal(goal);
+            return goal;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Error creating goal from chat: {Name}", goalRequest.GoalName);
+            logger.LogError(ex, "Could not start goal {Name}", request.GoalName);
+            return null;
         }
+    }
+
+    private void ReportChatGoalFailure(string reason)
+    {
+        if (_chatGoal is null || !ReferenceEquals(_chatGoal, _currentGoal)) return;
+        EnqueueReply(botName, $"Stopped {_chatGoal.Name}. {reason}");
+        _chatGoal = null;
     }
 
     /// <summary>
@@ -2254,6 +2248,16 @@ public sealed class AgentBackgroundService(
                 logger.LogInformation("[shelter] Starting autonomous safety goal");
                 SetGoal(new SurviveNightGoal());
             }
+            if (_queue.IsEmpty && _siteSurvey is { } survey && ReferenceEquals(survey.Goal, _currentGoal))
+            {
+                if (_timeProvider.UtcNow < survey.Deadline)
+                {
+                    await Task.Delay(50, ct);
+                    continue;
+                }
+                logger.LogWarning("[build] site survey expired without observations");
+                _siteSurvey = null;
+            }
             if (_queue.IsEmpty && _currentGoal is not null && !_actionDispatchedThisCycle)
             {
                 // Intermediate placement snapshots spend dirt before the roof seals.
@@ -2277,7 +2281,7 @@ public sealed class AgentBackgroundService(
                         "[goal] {Goal}: IsComplete deferred — inventory stale (awaiting GetStatus)",
                         _currentGoal.Name);
 
-             if (_currentGoal.IsComplete(_worldState))
+                if (_currentGoal.IsComplete(_worldState) && !NeedsBuildVerification())
                 {
                     // Sprint 37: diagnostic logging for gather goal completion — log game mode,
                     // stale flag, and actual inventory so we can debug why goals complete early.
@@ -2338,6 +2342,7 @@ public sealed class AgentBackgroundService(
                         _timeProvider.UtcNow, JournalEntryType.ReplanTriggered, _currentGoal.Name));
                     logger.LogWarning("[goal] failed: {Goal} (failures={FailureCount}, reason={Reason}) | inventory: [{Inventory}]",
                         _currentGoal.Name, _consecutiveFailures, reason, SummarizeTaskRelevantInventory(_currentGoal));
+                    ReportChatGoalFailure(reason);
                     _currentGoal = null; _consecutiveFailures = 0; _lastFailureReason = null;
                     planContext.Clear();
                     lock (_pendingLock) _pendingActions.Clear();
@@ -2536,30 +2541,27 @@ public sealed class AgentBackgroundService(
                 {
                     if (_currentGoal is not null)
                         _currentGoal.FailureReason = FailureReason.NoValidActions.ToString();
+                    ReportChatGoalFailure("I couldn't produce a plan.");
                     logger.LogWarning(ex, "Planning failed for goal '{Goal}'.", _currentGoal?.Name);
                     _currentGoal = null;
                     _lastFailureReason = null;
                 }
             }
 
-            var action = _queue.Dequeue();
+            // Backpressure belongs before dequeue. Losing the tail forced a full
+            // replan per block and repeatedly selected the same obstructed cell.
+            var nextAction = _queue.Peek();
+            var waiting = nextAction is not null && IsFireAndForgetTool(nextAction.Tool)
+                && PendingCountOfTool(nextAction.Tool) >= MaxConcurrentForTool(nextAction.Tool);
+            var action = waiting ? _queue.DequeueChat() : _queue.Dequeue();
+            if (waiting && action is null)
+            {
+                SweepTimedOutActions();
+                await Task.Delay(50, ct);
+                continue;
+            }
             if (action is not null)
             {
-                // Sprint 36: skip dispatching a MineBlock action when there is already
-                // one in-flight (Dispatched state). Under fire-and-forget dispatch, the
-                // C# planner replans every 2s and re-pushes the same MineBlock actions,
-                // flooding the Node.js command queue faster than the bot can dig.
-                // This prevents redundant commands while still allowing the in-flight
-                // action to report progress via blockMined events.
-                if (IsFireAndForgetTool(action.Tool) && PendingCountOfTool(action.Tool) >= MaxConcurrentForTool(action.Tool))
-                {
-                    // Sprint 52: reduce "skipped - already in-flight" log spam.
-                    // PlaceBlock is dispatched ~200 times per cycle; only the first
-                    // one actually flies. Log at Trace so it's invisible by default.
-                    logger.LogTrace("[dispatch] {Tool} skipped — already in-flight", action.Tool);
-                    continue;
-                }
-
                 _actionDispatchedThisCycle = true;
                 // Sprint 15 P1: record dispatch time for stall detection
                 _lastActionDispatchedAt = _timeProvider.UtcNow;
@@ -2647,6 +2649,7 @@ public sealed class AgentBackgroundService(
                     // fire-and-forget tools (MineBlock, PlaceBlock, Wander) whose
                     // ActionOutcome.Effects are never populated.
                     _preDispatchPrediction = _worldModel?.Predict(action.Tool, action.Arguments);
+                    using var dispatchScope = new ActionDispatchScope(correlationId);
                     var (result, outcome) = await toolCaller.CallWithOutcomeAsync(
                         _currentGoal?.Id ?? Guid.Empty, action.Tool, argsElement, linkedCts.Token);
                     sw.Stop();
@@ -3034,6 +3037,7 @@ public sealed class AgentBackgroundService(
             return;
         }
 
+        if (correlationId.HasValue) return; // Late confirmation for an older plan.
         // Legacy: scan for first Dispatched action
         foreach (var kv in _correlatedActions)
         {
@@ -3102,11 +3106,11 @@ public sealed class AgentBackgroundService(
     /// Sprint 54 (TSK-0218): Now also stores the skip reason as a world fact
     /// so BuildStallDetail() and LlmEvaluatorImpl can report WHY blocks were skipped.
     /// </summary>
-    private void MarkSkippedBlock(string? skipReason = null)
+    private void MarkSkippedBlock(string? skipReason = null, Guid? id = null)
     {
         foreach (var kv in _correlatedActions)
         {
-            if (kv.Value.State == ActionLifecycle.Dispatched &&
+            if ((!id.HasValue || kv.Key == id.Value) && kv.Value.State == ActionLifecycle.Dispatched &&
                 kv.Value.ToolName.Equals(PlaceBlockToolName, StringComparison.OrdinalIgnoreCase))
             {
                 if (_placeBlockContexts.TryGetValue(kv.Key, out var ctx))
@@ -3275,22 +3279,8 @@ public sealed class AgentBackgroundService(
                         kv.Value.ToolName, kv.Key.ToString()[..8],
                         (_timeProvider.UtcNow - kv.Value.DispatchedAt).TotalSeconds);
 
-                    // Sprint 54 (TSK-0221): track consecutive GetStatus timeouts.
-                    // After 2 consecutive failures, clear IsInventoryStale so the
-                    // agent proceeds instead of blocking indefinitely on the adapter.
-                    if (kv.Value.ToolName.Equals("GetStatus", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _consecutiveGetStatusTimeouts++;
-                        if (_consecutiveGetStatusTimeouts >= 2 && _worldState.IsInventoryStale)
-                        {
-                            logger.LogWarning(
-                                "[correlation] GetStatus timed out {Count} consecutive times — " +
-                                "clearing IsInventoryStale to prevent indefinite blocking",
-                                _consecutiveGetStatusTimeouts);
-                            _worldState = _worldState.With(b => b.SetInventoryStale(false));
-                            _consecutiveGetStatusTimeouts = 0;
-                        }
-                    }
+                    // Only fresh observations can clear stale inventory.
+                    if (_currentGoal is not null) _consecutiveFailures++;
 
                     // Sprint 54 (TSK-0226): auto-skip blocks after N consecutive timeouts.
                     // Prevents the planner from retrying the same unreachable block forever.

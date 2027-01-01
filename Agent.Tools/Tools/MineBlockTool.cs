@@ -17,6 +17,7 @@ public sealed class MineBlockTool(IWorldAdapter worldAdapter) : ITool
           "type": "object",
           "properties": {
             "block": { "type": "string", "description": "Block name to mine, e.g. minecraft:oak_log" },
+            "salvage": { "type": "boolean", "description": "Allow requested structural salvage" },
             "count": { "type": "integer", "description": "Number of blocks to mine (default: 1)" },
             "forShelter": { "type": "boolean" },
             "x": { "type": "integer", "description": "Exact block X to mine (optional; requires y and z)" },
@@ -46,6 +47,8 @@ public sealed class MineBlockTool(IWorldAdapter worldAdapter) : ITool
         if (arguments.TryGetProperty("forShelter", out var shelter) && shelter.ValueKind == JsonValueKind.True)
             action.Arguments["forShelter"] = true;
 
+        if (arguments.TryGetProperty("salvage", out var salvage) && salvage.ValueKind == JsonValueKind.True)
+            action.Arguments["salvage"] = true;
         bool hasX = arguments.TryGetProperty("x", out var xEl);
         bool hasY = arguments.TryGetProperty("y", out var yEl);
         bool hasZ = arguments.TryGetProperty("z", out var zEl);

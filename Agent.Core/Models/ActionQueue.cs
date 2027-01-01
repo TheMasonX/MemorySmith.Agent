@@ -64,6 +64,22 @@ public sealed class ActionQueue
         }
     }
 
+    /// <summary>While waiting for a physical action, let chat pass without discarding plan steps.</summary>
+    public ActionData? DequeueChat()
+    {
+        lock (_lock)
+        {
+            ActionData? chat = null;
+            for (int left = _queue.Count; left > 0; left--)
+            {
+                var action = _queue.Dequeue();
+                if (chat is null && action.Tool == "Chat") chat = action;
+                else _queue.Enqueue(action);
+            }
+            return chat;
+        }
+    }
+
     public ActionData? Dequeue()
     {
         lock (_lock)

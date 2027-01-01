@@ -30,3 +30,7 @@ Use the 1.16.5 LAN instance with the current Open to LAN port. Try DeepSeek firs
 4. Keep wiki tasks current with decisions and reproducible live results. Reduce duplicate logic and split large methods while preserving working behavior.
 5. Resolve predictable requests locally. Use progressive disclosure for model context and preserve active work across unrelated questions. Handle simple obstacle courses and provide repeatable player-driven probes.
 6. Commit milestones locally without pushing.
+
+## Small-house acceptance
+
+Build the furnished small-house blueprint in both Survival and Creative. Wall torches must attach to walls. Verify what is standing in the world. Player-authorized staging may spawn test resources for Leo to mine. Keep survival execution free of cheats and effects. When commands cannot manage the test session, use Computer Use to select the test world and open it to LAN. Prefer structured tool requests and observation-driven plans over phrase matching.

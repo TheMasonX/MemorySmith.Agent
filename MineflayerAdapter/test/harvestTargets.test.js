@@ -105,3 +105,13 @@ test('dirt collection does not chase a drop into a deeper layer',()=>{
   };
   assert.equal(selectHarvestTarget(bot,[1],new Map(),3).y,3);
 });
+
+test('salvage opts in to structural timber while preserving hazard and footing checks',()=>{
+  const bot=scanBot(new Map([['2,3,0','oak_log'],['2,3,1','oak_planks']]));
+  const pos=new Vec3(2,3,0);
+  const ids=[TYPE_OF.oak_log];
+  assert.match(explicitTargetRefusal(bot,ids,pos,new Map()),/structure/);
+  assert.equal(explicitTargetRefusal(bot,ids,pos,new Map(),true),null);
+  bot.entity.position=pos.offset(0,1,0);
+  assert.ok(explicitTargetRefusal(bot,ids,pos,new Map(),true));
+});

@@ -28,7 +28,9 @@ public sealed record BuildSnapshot(string Name, string Summary,
         {
             var block = goal.Blocks[i];
             var pos = new Position(origin.X + block.X, origin.Y + block.Y, origin.Z + block.Z);
-            if (!cells.TryAdd(pos, block.BlockId.Replace("minecraft:", ""))) return null;
+            var expected = block.BlockId.Replace("minecraft:", "");
+            if (expected == "torch" && block.Facing is "east" or "west" or "north" or "south") expected = "wall_torch";
+            if (!cells.TryAdd(pos, expected)) return null;
             if (state.Facts.GetValueOrDefault(BuildFactKeys.BlockStatus(name, i))?.ToString()
                 != BuildFactKeys.BlockStatusPlaced && remaining.Count < 3)
                 remaining.Add($"{block.BlockId} at ({pos.X},{pos.Y},{pos.Z})");
@@ -49,6 +51,18 @@ public sealed record BuildSnapshot(string Name, string Summary,
         Arguments = { ["x"] = From.X, ["y"] = From.Y, ["z"] = From.Z,
             ["x2"] = To.X, ["y2"] = To.Y, ["z2"] = To.Z }
     };
+
+    public IReadOnlyList<int> ConfirmedIndices(BlocksQueriedEvent observation)
+    {
+        if (observation.From != From || observation.To != To) return [];
+        var seen = new Dictionary<Position,string>();
+        foreach (var b in observation.Blocks) seen[new Position(b.X,b.Y,b.Z)] = b.Name;
+        // Use the same ordering as BlueprintExecutor, independent of scan order.
+        return Cells.OrderBy(c=>c.Key.Y).ThenBy(c=>c.Key.Z).ThenBy(c=>c.Key.X)
+            .Select((cell,index)=>(cell,index))
+            .Where(pair=>seen.GetValueOrDefault(pair.cell.Key)==pair.cell.Value)
+            .Select(pair=>pair.index).ToArray();
+    }
 
     public string Compare(BlocksQueriedEvent observation)
     {

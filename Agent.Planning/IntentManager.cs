@@ -88,7 +88,11 @@ public sealed class IntentManager
     /// </summary>
     private static GoalRequest? TryBuildGoal(IntentDraft draft)
     {
-        var resolved = ResolveBlueprint(draft.Blueprint);
+        // Providers sometimes put a prefab ID in the general item field.
+        // The blueprint repository remains authoritative for both built-ins and custom IDs.
+        var id = string.IsNullOrWhiteSpace(draft.Blueprint) ? draft.Item : draft.Blueprint;
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        var resolved = ResolveBlueprint(id.Trim());
         if (resolved is not null)
             return new BuildGoalRequest(resolved, BuildOrigin.FromNullable(draft.X, draft.Y, draft.Z));
         return null;

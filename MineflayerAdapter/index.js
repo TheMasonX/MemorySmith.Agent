@@ -35,6 +35,7 @@ import { describeMissingRecipe } from './craftDiagnostics.js';
 import { craftMissingPrerequisites, waitForInventoryGain } from './craftPrerequisites.js';
 import { overheadHazard, selectHarvestTarget, diagnoseMissingHarvest, harvestBatch, waitForPickup, acceptableBlockIds, scanHarvestCandidates, explicitTargetRefusal } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
+import { collectSupplies } from './collectSupplies.js';
 import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
 import { enterNearbyRoom } from './rooms.js';
@@ -971,6 +972,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         break;
       }
       const batch = harvestBatch(bot,shortName,count);
+      const salvageOrigin = args.salvage ? bot.entity.position.clone() : null;
       let mined = 0;
       let pathFailures = 0;
 
@@ -986,6 +988,10 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // A scan-then-mine names one exact block. It is consumed by the first iteration.
       let explicitPos = [args.x, args.y, args.z].every(Number.isInteger) ? toVec3(args.x, args.y, args.z) : null;
 
+      if (!explicitPos && bot.game.gameMode==='survival' && !args.forShelter) {
+        await collectSupplies(bot,batch,()=>_stopRequested);
+        sendBotStatus();
+      }
       while (mined < count && !batch.satisfied()) {
         // Sprint 18: check stop flag at start of each iteration
         if (_stopRequested) {
@@ -998,12 +1004,12 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
         let targetPos;
         if (explicitPos) {
-          const refusal = explicitTargetRefusal(bot, acceptableIds, explicitPos, digFailures);
+          const refusal = explicitTargetRefusal(bot, acceptableIds, explicitPos, digFailures, !!salvageOrigin);
           if (refusal) throw new Error(`${shortName} at (${explicitPos.x},${explicitPos.y},${explicitPos.z}) ${refusal}`);
           targetPos = { ...explicitPos, blockName: bot.blockAt(explicitPos).name };
           explicitPos = null;
         } else {
-          targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY);
+          targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY, salvageOrigin);
         }
         if (!targetPos) {
           console.log(`[mine] no ${shortName} found (mined ${mined}/${count})`);
@@ -1100,7 +1106,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         try {
           if (_stopRequested) return;
           const hazard = overheadHazard(bot, fresh.position);
-          if (hazard || !canHarvest(bot, fresh.position)) {
+          if (hazard || !canHarvest(bot, fresh.position, !!salvageOrigin)) {
             sendEvent('blockMineSkipped', {
               block: fresh.name, x: targetPos.x, y: targetPos.y, z: targetPos.z,
               reason: hazard ?? 'protected', correlationId,
@@ -1229,9 +1235,11 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       const targetPos = toVec3(x, y, z);
       const targetBlock = bot.blockAt(targetPos);
       const shortMat = material.replace('minecraft:', '');
+      const wallTorch = shortMat==='torch' && ['east','west','north','south'].includes(args.facing);
+      const expectedName = wallTorch ? 'wall_torch' : shortMat;
       if (targetBlock && targetBlock.type !== 0) {
         const targetBlockName = targetBlock.name;
-        if (targetBlockName === shortMat) {
+        if (targetBlockName === expectedName && (!wallTorch || targetBlock.getProperties().facing===args.facing)) {
           logStructured('info', 'place', 'already placed', { material: shortMat, x, y, z });
           sendEvent('blockPlaced', { x, y, z, block: shortMat, correlationId });
           break;
@@ -1313,6 +1321,18 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       }
 
       // GoalNear can end with feet or head occupying the requested block.
+      // Minecraft refuses placement even when only the edge of a player's hitbox overlaps.
+      const blocker = Object.values(bot.players).find(player=>{
+        const e = player.entity;
+        if (!e || e===bot.entity || player.gamemode===3) return false;
+        const r = (e.width ?? 0.6)/2;
+        const p = e.position;
+        return p.x+r>x && p.x-r<x+1 && p.z+r>z && p.z-r<z+1 && p.y<y+1 && p.y+e.height>y;
+      });
+      if (blocker) {
+        sendEvent('blockPlaceSkipped',{x,y,z,block:shortMat,correlationId,reason:'playerOccupied',existingBlock:blocker.username});
+        break;
+      }
       // Leave interaction range for partial arrival and avoid extra scaffolds.
       bot.pathfinder.setMovements(createMovements(bot));
       const stance = new pfGoals.GoalPlaceBlock(targetPos, bot.world, { range: 3.75, LOS: false });
@@ -1320,7 +1340,18 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         sendEvent('blockPlaceSkipped', { x, y, z, block: shortMat, correlationId, reason: 'noReference' });
         break;
       }
-      await gotoOrEscape(bot,createMovements(bot),stance,()=>_stopRequested);
+      // Don't dig a path through completed cells to place another one.
+      // GoalPlaceBlock uses a grid-centred eye approximation. Check actual
+      // reach when pathfinder finishes fractionally short of that grid cell.
+      try {
+        await verifiedGoto(bot,stance,()=>_stopRequested);
+      } catch (error) {
+        if (_stopRequested || error.name!=='NoPath') throw error;
+        const eye = bot.entity.position.offset(0,bot.entity.eyeHeight ?? 1.62,0);
+        const reachable = new pfGoals.GoalPlaceBlock(targetPos,bot.world,{range:4.25,LOS:false});
+        if (!reachable.getFaceAndRef(eye) || reachable.isStandingIn(bot.entity.position.floored()))
+          throw error;
+      }
       if (_stopRequested) break;
 
       let item = bot.inventory.items().find(i => i.name === shortMat || i.name === material);
@@ -1362,7 +1393,9 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       // Sprint 54 Wave C: when facing is specified, try that face vector first.
       const preferredFace = args.facing ? FACING_VECTORS[args.facing] : null;
-      const faceOrder = preferredFace
+      const faceOrder = wallTorch
+        ? refFaces.filter(f=>f.fx===({east:1,west:-1}[args.facing]??0) && f.fz===({north:-1,south:1}[args.facing]??0))
+        : preferredFace
         ? [preferredFace, ...refFaces.filter(f =>
             f.rx !== preferredFace.rx || f.ry !== preferredFace.ry || f.rz !== preferredFace.rz)]
         : refFaces;
@@ -1395,7 +1428,15 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           });
           // Sprint 41: use toVec3 for the face vector to match the Vec3 type
           // contract.
-          await bot.placeBlock(ref, toVec3(fx, fy, fz));
+          if (shortMat.endsWith('_bed') && args.facing) {
+            const yaw = { north:0, south:Math.PI, east:-Math.PI/2, west:Math.PI/2 }[args.facing];
+            if (yaw == null || fy !== 1) continue;
+            await bot.look(yaw, 0, true);
+            await bot.waitForTicks(2);
+            await bot._placeBlockWithOptions(ref,toVec3(fx,fy,fz),{forceLook:'ignore',swingArm:'right'});
+          } else {
+            await bot.placeBlock(ref, toVec3(fx, fy, fz));
+          }
           placed = true;
           logStructured('info', 'place', 'success', {
             material: shortMat, x, y, z, refBlock: ref.name,
@@ -1419,8 +1460,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         sendEvent('blockPlaceSkipped', { x, y, z, block: shortMat, correlationId, reason: 'noReference' });
         break;
       }
-      const verifiedBlock = await verifyPlacement(targetPos, shortMat);
-      if (verifiedBlock?.name !== shortMat) {
+      const verifiedBlock = await verifyPlacement(targetPos, expectedName);
+      if (verifiedBlock?.name !== expectedName || (wallTorch && verifiedBlock.getProperties().facing!==args.facing)) {
         const observedBlock = verifiedBlock?.name ?? 'air';
         logStructured('error', 'place', 'verification mismatch', {
           target: { x, y, z }, material: shortMat, observedBlock, correlationId,

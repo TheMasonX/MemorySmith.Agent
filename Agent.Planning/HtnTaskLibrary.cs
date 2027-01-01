@@ -483,7 +483,6 @@ public sealed class HtnTaskLibrary
                 var have   = state.Inventory.GetValueOrDefault(block);
                 var needed = quantity - have;
                 if (needed <= 0) continue;
-                actions.Add(ActionFactory.Create("Wander", ("radius", (object?)30), ("maxDistanceFromSpawn", (object?)150)));
                 actions.Add(ActionFactory.Create("MineBlock", ("block", block), ("count", (object?)needed)));
             }
 

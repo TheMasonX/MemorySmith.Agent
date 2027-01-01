@@ -23,7 +23,7 @@ public sealed class PlaceBlockTool(IWorldAdapter worldAdapter) : ITool
         "(e.g. 'cobblestone', 'oak_planks').";
 
     public JsonElement InputSchema => JsonDocument.Parse(
-        "{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"integer\"},\"y\":{\"type\":\"integer\"},\"z\":{\"type\":\"integer\"},\"material\":{\"type\":\"string\",\"description\":\"Block name (with or without minecraft: prefix)\"},\"block\":{\"type\":\"string\",\"description\":\"Alias for material\"},\"count\":{\"type\":\"integer\",\"description\":\"Number of blocks to place (informational, ignored by adapter)\"}},\"required\":[\"x\",\"y\",\"z\"]}"
+        "{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"integer\"},\"y\":{\"type\":\"integer\"},\"z\":{\"type\":\"integer\"},\"material\":{\"type\":\"string\",\"description\":\"Block name (with or without minecraft: prefix)\"},\"block\":{\"type\":\"string\",\"description\":\"Alias for material\"},\"facing\":{\"type\":\"string\",\"enum\":[\"north\",\"south\",\"east\",\"west\",\"up\",\"down\"]},\"count\":{\"type\":\"integer\",\"description\":\"Number of blocks to place (informational, ignored by adapter)\"}},\"required\":[\"x\",\"y\",\"z\"]}"
     ).RootElement;
 
     public async Task<ToolResult> ExecuteAsync(
@@ -47,6 +47,8 @@ public sealed class PlaceBlockTool(IWorldAdapter worldAdapter) : ITool
             Arguments = { ["x"] = (object?)x, ["y"] = (object?)y, ["z"] = (object?)z, ["material"] = material }
         };
 
+        if (arguments.TryGetProperty("facing", out var facing) && facing.ValueKind == JsonValueKind.String)
+            action.Arguments["facing"] = facing.GetString();
         await worldAdapter.SendActionAsync(action, cancellationToken);
         return new ToolResult(true, $"PlaceBlock({material} @ {x},{y},{z}) dispatched.");
     }

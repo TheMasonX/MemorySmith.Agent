@@ -21,7 +21,7 @@ export function overheadHazard(bot, position) {
 
 // Search once per radius. A failed route is local to this action, so a future
 // gather can retry that location after the terrain or the bot's position changes.
-export function selectHarvestTarget(bot, matching, failures, minY = -Infinity) {
+export function selectHarvestTarget(bot, matching, failures, minY = -Infinity, salvageOrigin = null) {
   const feet = bot.entity.position.floored();
   const score = p => Math.hypot(p.x - feet.x, p.z - feet.z) +
     Math.abs(p.y - feet.y + 1) * C.MINE_Y_PENALTY_WEIGHT;
@@ -33,9 +33,9 @@ export function selectHarvestTarget(bot, matching, failures, minY = -Infinity) {
     candidates.sort((a,b) => score(a) - score(b));
     for (const pos of candidates) {
       const { x, y, z } = pos;
-      if (y < minY) continue;
+      if (y < minY || (salvageOrigin && pos.distanceTo(salvageOrigin)>C.ITEM_PICKUP_MAX_RADIUS)) continue;
       if ((failures.get([x,y,z].join()) ?? 0) >= C.MAX_DIG_FAILURES) continue;
-      if (!canHarvest(bot, pos) || overheadHazard(bot, pos)) continue;
+      if (!canHarvest(bot, pos, !!salvageOrigin) || overheadHazard(bot, pos)) continue;
       const block = bot.blockAt(pos);
       if (block && matching.includes(block.type)) return { x, y, z, blockName: block.name };
     }
@@ -44,11 +44,11 @@ export function selectHarvestTarget(bot, matching, failures, minY = -Infinity) {
 }
 
 // Returns why an explicitly named block cannot be mined, or null when it can.
-export function explicitTargetRefusal(bot, matching, pos, failures) {
+export function explicitTargetRefusal(bot, matching, pos, failures, salvage = false) {
   const block = bot.blockAt(pos);
   if (!block || !matching.includes(block.type)) return 'is not a matching block';
   if ((failures.get([pos.x, pos.y, pos.z].join()) ?? 0) >= C.MAX_DIG_FAILURES) return 'already failed to dig';
-  if (!canHarvest(bot, pos)) return 'is in a built structure';
+  if (!canHarvest(bot, pos, salvage)) return 'is in a built structure';
   const hazard = overheadHazard(bot, pos);
   return hazard ? `has a hazard above (${hazard})` : null;
 }
@@ -92,10 +92,10 @@ export function diagnoseMissingHarvest(bot, matching, substituteIds, maxDistance
 
 export function harvestBatch(bot, block, count) {
   const drop = ({grass_block:'dirt',stone:'cobblestone'})[block] ?? block;
-  const inventory = () => bot.inventory.items().reduce((n,i)=>n+
-    ((drop==='#logs' ? /_(log|stem)$/.test(i.name) : i.name===drop) ? i.count : 0),0);
+  const matches = name=>drop==='#logs' ? name?.endsWith('_log') || name?.endsWith('_stem') : name===drop;
+  const inventory = () => bot.inventory.items().reduce((n,i)=>n+(matches(i.name) ? i.count : 0),0);
   const target = inventory()+count;
-  return { inventory, satisfied:()=>inventory()>=target };
+  return { matches, inventory, satisfied:()=>inventory()>=target };
 }
 
 export async function waitForPickup(batch, before, stopped, timeout) {
