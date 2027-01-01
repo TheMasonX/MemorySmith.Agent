@@ -298,6 +298,9 @@ public sealed class ChatInterpreter : IChatInterpreter
         if (IsDirectCommand(message, botName, @"(?:eat|eat something|have some food)"))
             return new IntentDraft("yes", "consume", null, null, null, null, null, null,
                 1.0, null, "I'll check my food.");
+        if (IsDirectCommand(message, botName, @"(?:wield|hold|equip) (?:your |my |the )?(?:sword|weapon)s?(?: +\(this should be a tool\))?"))
+            return new IntentDraft("yes", "equip_armor", null, null, null, null, null, null,
+                1.0, null, "I'll wield my best sword.");
         if (IsDirectCommand(message, botName, @"(?:equip (?:your |my )?(?:armor|stuff|gear|sword)|(?:equip|wear|put on) (?:it|them)|put (?:it|them) on|(?:put on|wear) (?:your |my )?(?:armor|stuff|gear|sword)|(?:wield|hold|equip) (?:your |my |the )?(?:sword|weapon)s?)(?: and (?:equip )?(?:your |the )?sword)?(?: +\(this should be a tool\))?"))
             return new IntentDraft("yes", "equip_armor", null, null, null, null, null, null,
                 1.0, null, "I'll equip my best available armor.");

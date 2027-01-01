@@ -95,12 +95,20 @@ public sealed class ChatInterpreterTests
     [TestCase("wear it", "equip_armor")]
     [TestCase("put it on", "equip_armor")]
     [TestCase("AgentBot, put them on", "equip_armor")]
-    [TestCase("AgentBot, wield your sword", "equip_armor")]
-    [TestCase("hold my weapon", "equip_armor")]
     public async Task SurvivalEquipmentRequestsUseDirectIntent(string message, string intent)
     {
         var result = await Interpret(new ChatInterpreter(Opts), message);
         Assert.That(result?.Intent, Is.EqualTo(intent));
+    }
+
+    [TestCase("AgentBot, wield your sword", "I'll wield my best sword.")]
+    [TestCase("hold my weapon", "I'll wield my best sword.")]
+    [TestCase("wear it", "I'll equip my best available armor.")]
+    public async Task WieldRequestsReplyWithTheirOwnAction(string message, string reply)
+    {
+        var result = await Interpret(new ChatInterpreter(Opts), message);
+        Assert.That(result?.Intent, Is.EqualTo("equip_armor"));
+        Assert.That(result?.Response, Is.EqualTo(reply));
     }
 
     [TestCase("AgentBot, craft a wooden pickaxe","wooden_pickaxe")]
