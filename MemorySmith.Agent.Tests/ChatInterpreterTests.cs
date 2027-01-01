@@ -239,6 +239,22 @@ public sealed class ChatInterpreterTests
         Assert.That(result!.Intent, Is.EqualTo("navigate").Or.EqualTo("status"));
     }
 
+    [Test]
+    public async Task InventoryReport_ListsLowCountItemsAndNamesOmittedTypes()
+    {
+        var inventory = new Dictionary<string, int>();
+        for (var i = 0; i < 11; i++) inventory[$"block_{i}"] = 20 + i;
+        inventory["wooden_shovel"] = 1;
+        var state = new WorldState { Inventory = inventory };
+
+        var result = await Interpret(new ChatInterpreter(Opts), "show me your inventory", state: state);
+
+        Assert.That(result!.Response, Does.Not.Contain("wooden_shovel").And.Contain("+2 more types"));
+        var tenTypesOnly = await Interpret(new ChatInterpreter(Opts), "show me your inventory",
+            state: new WorldState { Inventory = new Dictionary<string, int>(inventory.Where(kv => kv.Key != "block_0" && kv.Key != "wooden_shovel")) });
+        Assert.That(tenTypesOnly!.Response, Does.Not.Contain("more types"));
+    }
+
     [TestCase("will a wolf follow me?")]
     [TestCase("do cats come to me if I hold fish?")]
     [TestCase("what items do pandas drop?")]

@@ -31,6 +31,8 @@ public sealed class ChatInterpreter : IChatInterpreter
     // GoToRegex is preserved for deterministic coordinate navigation.
 
     /// <summary>Matches explicit coordinate navigation commands.</summary>
+    private const int InventoryReportMaxItemTypes = 10;
+
     private static readonly Regex GoToRegex = new(
         @"\b(go\s+to|goto|move\s+to|walk\s+to|navigate\s+to|teleport\s+to|tp\s+to)\b\s+(?<x>-?\d{1,8})[, ]+(?<y>-?\d{1,5})[, ]+(?<z>-?\d{1,8})\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -247,12 +249,16 @@ public sealed class ChatInterpreter : IChatInterpreter
             @"|what +do +you +have(?: +on +you| +in +your +inventory)?" +
             @"|what +are +you +carrying", allowQuestion: true))
         {
-            var inv = state.Inventory.Count == 0
+            var rankedInventory = state.Inventory
+                .OrderByDescending(kv => kv.Value)
+                .ToList();
+            var omittedTypes = Math.Max(0, rankedInventory.Count - InventoryReportMaxItemTypes);
+            var inv = rankedInventory.Count == 0
                 ? "empty"
-                : string.Join(", ", state.Inventory
-                    .OrderByDescending(kv => kv.Value)
-                    .Take(10)
-                    .Select(kv => $"{kv.Value}x {kv.Key}"));
+                : string.Join(", ", rankedInventory
+                    .Take(InventoryReportMaxItemTypes)
+                    .Select(kv => $"{kv.Value}x {kv.Key}"))
+                  + (omittedTypes > 0 ? $", +{omittedTypes} more types" : "");
             var goal = state.Facts.TryGetValue("currentGoal", out var cg) && cg is string s
                 && !s.Equals("idle", StringComparison.OrdinalIgnoreCase)
                 ? $" (Working on: {s})" : "";
