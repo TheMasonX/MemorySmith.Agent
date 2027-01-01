@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0502-navigate-with-safe-staircase-mining-and-return-routes",
+  "key": "TSK-0502",
+  "title": "Navigate with safe staircase mining and return routes",
+  "description": "## Scope\nExtend movement with bounded staircase excavation, footing and headroom checks, hazards and protected structures. Remember return waypoints and refuse unsafe downward digs.\n\n## Acceptance\nReach diamond depth, collect three diamonds and return in 8/10 seeded trials; test lava, gravel, water and protected floors.\n\n## Dependencies\nTSK-0464, TSK-0465, TSK-0496, TSK-0497\n\n## Audit references\nWP3. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:planning",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:01.4343012Z",
+  "updatedAtUtc": "2027-01-01T01:29:01.4343012Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

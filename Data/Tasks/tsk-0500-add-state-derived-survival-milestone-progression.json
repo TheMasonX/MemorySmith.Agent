@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0500-add-state-derived-survival-milestone-progression",
+  "key": "TSK-0500",
+  "title": "Add state-derived Survival milestone progression",
+  "description": "## Scope\nDefine a versioned milestone dependency graph from wood through dragon. Derive readiness from inventory and observed world state, persist campaign checkpoints, and roll back when required resources are lost.\n\n## Acceptance\nRestart after stone tools selects the next unmet milestone; losing tools causes targeted rebuilding without repeating satisfied prerequisites.\n\n## Dependencies\nTSK-0499, TSK-0498, TSK-0497\n\n## Audit references\nWP6. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:planning",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:28:59.8273862Z",
+  "updatedAtUtc": "2027-01-01T01:28:59.8273862Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

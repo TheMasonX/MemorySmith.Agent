@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0506-persist-dimension-aware-place-and-exploration-memory",
+  "key": "TSK-0506",
+  "title": "Persist dimension-aware place and exploration memory",
+  "description": "## Scope\nStore timestamped workstations, chests, beds, portals, hazards, depleted sources and visited sectors. Revalidate remembered locations before use and select unexplored sectors deliberately.\n\n## Acceptance\nAfter restart and leaving the area, return to a remembered furnace and verify it; stale or depleted entries do not cause repeated travel.\n\n## Dependencies\nTSK-0499, TSK-0505. Coordinate durable writes with TSK-0153.\n\n## Audit references\nWP10. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:world",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:04.4908966Z",
+  "updatedAtUtc": "2027-01-01T01:31:12.9352888Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0506-persist-dimension-aware-place-and-exploration-memory.json"
+}

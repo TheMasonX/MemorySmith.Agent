@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0517-expand-deterministic-in-world-skill-regression-coverage",
+  "key": "TSK-0517",
+  "title": "Expand deterministic in-world skill regression coverage",
+  "description": "## Scope\nCreate LLM-free skill fixtures for movement, mining, crafting, placement, storage and safety. Separate fixture provisioning from scored Survival runs and vary layouts.\n\n## Acceptance\nOne command runs skill fixtures and reports individual outcomes; regressions fail CI and sampled live trials verify fixture assumptions.\n\n## Dependencies\nTSK-0495, TSK-0444\n\n## Audit references\nWP0 / field guide. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:testing",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:12.9208604Z",
+  "updatedAtUtc": "2027-01-01T01:29:12.9208604Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

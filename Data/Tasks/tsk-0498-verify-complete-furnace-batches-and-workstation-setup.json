@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0498-verify-complete-furnace-batches-and-workstation-setup",
+  "key": "TSK-0498",
+  "title": "Verify complete furnace batches and workstation setup",
+  "description": "## Scope\nResolve smelt inputs and fuel, craft/place a furnace when absent, wait for the requested batch, and reconcile real output. Recheck F2\u2013F4 in the current adapter.\n\n## Acceptance\nA fresh-inventory Survival run reaches an iron pickaxe in at least 8/10 seeded trials; partial output, missing fuel, cancellation and timeouts report actual counts.\n\n## Dependencies\nTSK-0496, TSK-0497, TSK-0117\n\n## Audit references\nWP2. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:inventory",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:28:58.2149054Z",
+  "updatedAtUtc": "2027-01-01T01:28:58.2149054Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

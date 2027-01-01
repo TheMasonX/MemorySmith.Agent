@@ -1,8 +1,8 @@
-﻿{
+{
   "id": "tsk-0492-survivenight-live-acceptance-and-shelter-on-easy-without-commands-or-effects",
   "key": "TSK-0492",
   "title": "SurviveNight live acceptance and shelter on Easy without commands or effects",
-  "description": "v0.66.0 LAN 57759. Host launched with port 4242, dashboard falsely connected. Local relay restored Leo. SurviveNight plan returned GetStatus only. Stale ECONNREFUSED events exhausted the first goal after reconnect. DeepSeek identified missing clock, shelter scan, food and defense. Verify in actual survival.",
+  "description": "v0.66.0 LAN 57759. Host launched with port 4242, dashboard falsely connected. Local relay restored Leo. SurviveNight plan returned GetStatus only. Stale ECONNREFUSED events exhausted the first goal after reconnect. DeepSeek identified missing clock, shelter scan, food and defense. Verify in actual survival.\n\n## Survival audit acceptance\nUse scored Survival trials with no operator commands or creative provisioning. Target three consecutive nights in at least 8/10 trials, recording seeds, deaths and failure causes. TSK-0501 covers hunger and environmental reflexes; TSK-0493 covers useful work after securing shelter.",
   "type": "Task",
   "status": "InProgress",
   "priority": "High",
@@ -38,9 +38,9 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:27:24.6765243Z",
-  "updatedAtUtc": "2026-12-31T23:34:33.8458969Z",
+  "updatedAtUtc": "2027-01-01T01:30:03.9401226Z",
   "completedAtUtc": null,
-  "revision": 7,
+  "revision": 8,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

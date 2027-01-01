@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0503-support-bounded-bridging-and-pillaring-in-navigation",
+  "key": "TSK-0503",
+  "title": "Support bounded bridging and pillaring in navigation",
+  "description": "## Scope\nPlan valid support placement for gaps and vertical obstacles, account for available blocks, and avoid trapping the bot or modifying protected structures.\n\n## Acceptance\nObstacle-course trials cross gaps and climb supported steps; no materials or unsafe placement produces a bounded actionable failure.\n\n## Dependencies\nTSK-0502\n\n## Audit references\nWP3. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:planning",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:02.1793567Z",
+  "updatedAtUtc": "2027-01-01T01:29:02.1793567Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

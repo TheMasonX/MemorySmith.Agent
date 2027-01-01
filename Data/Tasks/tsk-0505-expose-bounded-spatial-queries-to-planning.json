@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0505-expose-bounded-spatial-queries-to-planning",
+  "key": "TSK-0505",
+  "title": "Expose bounded spatial queries to planning",
+  "description": "## Scope\nAdd on-demand queries for safe resource sources, nearby hazards, flat sites and route risk. Return compact evidence and uncertainty; keep through-wall searches configurable and enabled by default.\n\n## Acceptance\nPlanner chooses a safe source over a nearer hazardous one; tests cover unloaded chunks, disabled through-wall search and bounded query costs.\n\n## Dependencies\nTSK-0462, TSK-0482\n\n## Audit references\nWP10 / field guide. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:world",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:03.718816Z",
+  "updatedAtUtc": "2027-01-01T01:29:03.718816Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

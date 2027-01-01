@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0501-add-deterministic-hunger-and-environmental-safety-reflexes",
+  "key": "TSK-0501",
+  "title": "Add deterministic hunger and environmental safety reflexes",
+  "description": "## Scope\nInterrupt work for hunger, sustained damage, fire, water and dangerous falls using bounded recovery. Reuse existing food and shelter tools; arbitrate with explicit player commands and avoid endless fleeing.\n\n## Acceptance\nIn controlled Survival trials the agent eats or seeks food, escapes hazards and resumes work; low-health retreat terminates at safety or reports failure.\n\n## Dependencies\nNone. Coordinate with TSK-0458 and TSK-0492.\n\n## Audit references\nWP4. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:planning",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:00.6941819Z",
+  "updatedAtUtc": "2027-01-01T01:31:11.4923495Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0501-add-deterministic-hunger-and-environmental-safety-reflexes.json"
+}

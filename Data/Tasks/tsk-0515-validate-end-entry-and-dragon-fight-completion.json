@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0515-validate-end-entry-and-dragon-fight-completion",
+  "key": "TSK-0515",
+  "title": "Validate End entry and dragon-fight completion",
+  "description": "## Scope\nImplement safe End entry, crystal detection and destruction, dragon encounter actions and void-risk handling. Record encounter outcomes and bounded recovery.\n\n## Acceptance\nA scored Survival run kills the dragon; failure logs identify the last milestone and cause. Track this as a stretch gate until repeatable.\n\n## Dependencies\nTSK-0514, TSK-0501, TSK-0510\n\n## Audit references\nWP8. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:progression",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:11.4440549Z",
+  "updatedAtUtc": "2027-01-01T01:29:11.4440549Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

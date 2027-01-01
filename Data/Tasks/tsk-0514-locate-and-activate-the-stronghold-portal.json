@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0514-locate-and-activate-the-stronghold-portal",
+  "key": "TSK-0514",
+  "title": "Locate and activate the stronghold portal",
+  "description": "## Scope\nCraft eyes, track throws and triangulate the stronghold, excavate safely and activate the portal. Handle missing eyes and uncertain bearings.\n\n## Acceptance\nA seeded Survival run reaches and activates the correct portal with no teleport or operator assistance.\n\n## Dependencies\nTSK-0513, TSK-0497, TSK-0502\n\n## Audit references\nWP8. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:progression",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:10.5805814Z",
+  "updatedAtUtc": "2027-01-01T01:29:10.5805814Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

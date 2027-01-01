@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0513-gather-blaze-rods-and-ender-pearls-with-safe-return-routes",
+  "key": "TSK-0513",
+  "title": "Gather blaze rods and ender pearls with safe return routes",
+  "description": "## Scope\nExplore for fortresses using safe waypoints, collect rods and acquire pearls through valid gameplay. Bank valuables and retreat on low supplies.\n\n## Acceptance\nRepeated trials report rods, pearls, deaths and travel time; one successful trial returns with enough resources for the configured eye target.\n\n## Dependencies\nTSK-0512, TSK-0506, TSK-0510, TSK-0507\n\n## Audit references\nWP7. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:progression",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:09.8453269Z",
+  "updatedAtUtc": "2027-01-01T01:29:09.8453269Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

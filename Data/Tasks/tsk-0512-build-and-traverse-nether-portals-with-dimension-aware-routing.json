@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0512-build-and-traverse-nether-portals-with-dimension-aware-routing",
+  "key": "TSK-0512",
+  "title": "Build and traverse Nether portals with dimension-aware routing",
+  "description": "## Scope\nPlan obsidian or bucket-based portal construction and ignition, validate safe placement, track linked portals and return routes across dimensions. Gate dangerous trips on a stocked reserve.\n\n## Acceptance\nSurvival trial enters the Nether and returns through a verified portal without operator commands; failed links or unsafe exits trigger bounded recovery.\n\n## Dependencies\nTSK-0502, TSK-0501, TSK-0511, TSK-0500\n\n## Audit references\nWP7. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:progression",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:09.1771528Z",
+  "updatedAtUtc": "2027-01-01T01:29:09.1771528Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

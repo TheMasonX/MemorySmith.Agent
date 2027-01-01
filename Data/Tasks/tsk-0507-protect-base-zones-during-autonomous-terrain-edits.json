@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0507-protect-base-zones-during-autonomous-terrain-edits",
+  "key": "TSK-0507",
+  "title": "Protect base zones during autonomous terrain edits",
+  "description": "## Scope\nRepresent protected structures and base bounds, including player-owned areas. Validate dig and place actions against ownership and explicit overrides; stage multi-floor builds floor by floor.\n\n## Acceptance\nMining and building preserve protected floors and neighboring houses; authorized edits and blueprint construction remain possible.\n\n## Dependencies\nTSK-0460, TSK-0505\n\n## Audit references\nfield guide / WP3. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:world",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:05.532394Z",
+  "updatedAtUtc": "2027-01-01T01:29:05.532394Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0509-support-bed-placement-sleep-and-respawn-registration",
+  "key": "TSK-0509",
+  "title": "Support bed placement, sleep and respawn registration",
+  "description": "## Scope\nCraft or locate an authorized bed, place it safely at base, sleep when permitted and verify the respawn point. Handle occupied beds and dimensions where beds explode.\n\n## Acceptance\nSurvival harness verifies respawn at a safe base bed after death; invalid dimensions and unsafe placement are rejected.\n\n## Dependencies\nTSK-0496, TSK-0506. Coordinate live shelter acceptance with TSK-0492.\n\n## Audit references\nWP5 / WP12. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:inventory",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:06.9925766Z",
+  "updatedAtUtc": "2027-01-01T01:31:14.9016033Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0509-support-bed-placement-sleep-and-respawn-registration.json"
+}

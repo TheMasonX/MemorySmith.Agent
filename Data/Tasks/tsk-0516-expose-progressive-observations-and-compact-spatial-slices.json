@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0516-expose-progressive-observations-and-compact-spatial-slices",
+  "key": "TSK-0516",
+  "title": "Expose progressive observations and compact spatial slices",
+  "description": "## Scope\nProvide on-demand compact block layers, inventory/health deltas and relevant entity observations. Keep routine prompts small and surface tool results only when needed.\n\n## Acceptance\nContext tests show unrelated world data omitted, while a bot in a hole can request a local slice and choose a valid exit.\n\n## Dependencies\nTSK-0505, TSK-0506, TSK-0463\n\n## Audit references\nfield guide / P4\u2013P5. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:world",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:12.1778154Z",
+  "updatedAtUtc": "2027-01-01T01:29:12.1778154Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

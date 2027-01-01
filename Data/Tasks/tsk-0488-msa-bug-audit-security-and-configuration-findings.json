@@ -1,8 +1,8 @@
-﻿{
+{
   "id": "tsk-0488-msa-bug-audit-security-and-configuration-findings",
   "key": "TSK-0488",
   "title": "MSA bug audit: security and configuration findings",
-  "description": "IDs: SEC-1, SEC-2, SEC-3 (live hub payload is AgentStatusUpdate; DashboardSnapshot is dead code; severity depends on loopback-only deployment), SEC-5 (World Wiki bind address, verify), DEP-1 (ApiKeyMiddleware, verified against code), WH-2 (dashboard fetches in wwwroot/index.html ~578-697 do not send X-Api-Key, 401 when a key is set; verify whether intentional). Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.",
+  "description": "IDs: SEC-1, SEC-2, SEC-3 (live hub payload is AgentStatusUpdate; DashboardSnapshot is dead code; severity depends on loopback-only deployment), SEC-5 (World Wiki bind address, verify), DEP-1 (ApiKeyMiddleware, verified against code), WH-2 (dashboard fetches in wwwroot/index.html ~578-697 do not send X-Api-Key, 401 when a key is set; verify whether intentional). Source: Data/Pages/Audits/msa-bug-audit.md (findings and file:line refs there). Acceptance: first verify each claim marked Verify or Sweep, since the audit was read-only and nothing has been run yet. Add a regression test that fails before the fix where feasible. Follow AGENTS.md: Rule E-3 (log on silent catches and default branches), no magic numbers, dotnet build with TreatWarningsAsErrors. Do not hand-edit Data/Tasks JSON.\n\n## Audit synthesis\nSurvival audit verification: Check the /agent-hub authorization boundary and command paths at the current head. Separate Survival harness command restrictions from deployment authentication. Record evidence for findings that no longer reproduce; TSK-0495 owns fair-play run enforcement.",
   "type": "Bug",
   "status": "Backlog",
   "priority": "Medium",
@@ -24,11 +24,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:09:24.4857531Z",
-  "updatedAtUtc": "2026-12-31T20:09:24.4857531Z",
+  "updatedAtUtc": "2027-01-01T01:30:40.0849419Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0488-msa-bug-audit-security-and-configuration-findings.json"
 }

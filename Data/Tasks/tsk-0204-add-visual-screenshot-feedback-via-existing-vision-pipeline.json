@@ -1,8 +1,8 @@
-﻿{
+{
   "id": "tsk-0204-add-visual-screenshot-feedback-via-existing-vision-pipeline",
   "key": "TSK-0204",
   "title": "Add visual screenshot feedback via existing vision pipeline",
-  "description": "## Problem\nThe agent can see the Minecraft world (Agent.Vision exists) but has no way to share what it sees with the player via chat. A \u0022show me\u0022 command would let the player request a screenshot of the bot\u0027s current view.\n\n## Agent Request\nFrom session log: the agent\u0027s responses often describe what it sees (\u0022there\u0027s a creeper 20 blocks away\u0022), but the player can\u0027t see the bot\u0027s perspective without switching screens.\n\n## Scope\n- Add a \u0060ShowMe\u0060 / \u0060Look\u0060 / \u0060WhatDoYouSee\u0060 chat command\n- Uses existing Agent.Vision pipeline to capture a screenshot from the Mineflayer adapter\n- For now, just describe the scene via LLM (\u0022I see a forest with oak trees to the north and a mountain to the east\u0022)\n- Future: send actual screenshot data through the dashboard/WebSocket for display in a browser UI\n\n## Implementation sketch\n1. Add a Vision capture action protocol to the Mineflayer adapter (screenshot via \u0060bot.screenshot\u0060 or similar)\n2. Add \u0060DescribeViewTool\u0060 in \u0060Agent.Tools\u0060 that captures \u2192 LLM summarizes \u2192 returns description\n3. Wire into chat interpreter: \u0022show me\u0022, \u0022look around\u0022, \u0022what do you see\u0022 route to this tool\n4. LLM system prompt updated to mention the capability\n\n## Complexity\nMedium. Requires Mineflayer screenshot capability \u002B LLM vision analysis \u002B chat response.\n\n## Priority\nLow \u2014 nice-to-have immersion feature.",
+  "description": "## Problem\nThe agent can see the Minecraft world (Agent.Vision exists) but has no way to share what it sees with the player via chat. A \"show me\" command would let the player request a screenshot of the bot's current view.\n\n## Agent Request\nFrom session log: the agent's responses often describe what it sees (\"there's a creeper 20 blocks away\"), but the player can't see the bot's perspective without switching screens.\n\n## Scope\n- Add a `ShowMe` / `Look` / `WhatDoYouSee` chat command\n- Uses existing Agent.Vision pipeline to capture a screenshot from the Mineflayer adapter\n- For now, just describe the scene via LLM (\"I see a forest with oak trees to the north and a mountain to the east\")\n- Future: send actual screenshot data through the dashboard/WebSocket for display in a browser UI\n\n## Implementation sketch\n1. Add a Vision capture action protocol to the Mineflayer adapter (screenshot via `bot.screenshot` or similar)\n2. Add `DescribeViewTool` in `Agent.Tools` that captures → LLM summarizes → returns description\n3. Wire into chat interpreter: \"show me\", \"look around\", \"what do you see\" route to this tool\n4. LLM system prompt updated to mention the capability\n\n## Complexity\nMedium. Requires Mineflayer screenshot capability + LLM vision analysis + chat response.\n\n## Priority\nLow — nice-to-have immersion feature.\n\n## Audit synthesis\nAudit disposition: Defer screenshot-based planning until structured observations and compact slices (TSK-0516) are proven. Keep vision optional and diagnostic. If revisited, compare task success and context cost against text-only observations before making it a dependency.",
   "type": "Task",
   "status": "Backlog",
   "priority": "Low",
@@ -23,11 +23,11 @@
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-06-27T15:26:30.3057767Z",
-  "updatedAtUtc": "2026-06-27T15:26:30.3057767Z",
+  "updatedAtUtc": "2027-01-01T01:30:37.2190533Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0204-add-visual-screenshot-feedback-via-existing-vision-pipeline.json"
 }

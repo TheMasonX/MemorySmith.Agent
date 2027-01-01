@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0497-resolve-desired-items-to-harvest-sources-and-drops",
+  "key": "TSK-0497",
+  "title": "Resolve desired items to harvest sources and drops",
+  "description": "## Scope\nSeparate item names from block and entity sources, including raw iron, diamonds and deepslate variants. Plan appropriate tools and verify actual pickups.\n\n## Acceptance\nRequesting raw iron or diamonds targets valid source blocks and counts actual inventory gains; depleted or unreachable sources return typed failures.\n\n## Dependencies\nTSK-0496, TSK-0459\n\n## Audit references\nWP2. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:inventory",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:28:57.4670193Z",
+  "updatedAtUtc": "2027-01-01T01:28:57.4670193Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

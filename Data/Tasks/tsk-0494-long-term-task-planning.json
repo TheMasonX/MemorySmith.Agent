@@ -1,0 +1,31 @@
+{
+  "id": "tsk-0494-long-term-task-planning",
+  "key": "TSK-0494",
+  "title": "Long-Term Task Planning",
+  "description": "One of the most important features would be a long-term task plan with progress notes per checklist item (e.g. going to the nether requires obsidian, which requires a diamond pickaxe, which requires diamonds, which requires iron, which requires stone pickaxe to mine, etc.). Some of these may be built-in plans (not hardcoded in code, but rather in config files or some default library - editable in dashboard eventually, create a linked task, Copilot). But primarily agents should be able to make their own plans to help keep them oriented. Many code harnesses like VS Code have the `to-do` tool for stuff like this. Perhaps tied into memory system?\n\n## Audit synthesis\nUse this task for the agent-facing long-term plan authoring and progress interface. TSK-0499 owns durable goal suspension and resumption; TSK-0500 owns state-derived campaign milestones. Preserve user-created plans and distinguish explicit stop from safety interruption. Acceptance includes a restart and a resource-loss rollback with visible progress and reasons. See the five audits in Data/Pages/Audits.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Directory",
+  "assigneeDirectoryId": "f84ef6348fea4a94bc75bb5b66a80af9",
+  "assigneeCustomText": null,
+  "reporter": "TheMasonX",
+  "labels": [
+    "future"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2026-12-31T22:31:37.1317806Z",
+  "updatedAtUtc": "2027-01-01T01:29:57.3248369Z",
+  "completedAtUtc": null,
+  "revision": 3,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0494-long-term-task-planning.json"
+}

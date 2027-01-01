@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0504-detect-semantic-stalls-and-repeated-resource-loops",
+  "key": "TSK-0504",
+  "title": "Detect semantic stalls and repeated resource loops",
+  "description": "## Scope\nTrack displacement, inventory and goal-state changes plus recent action outcomes. Detect oscillation, repeated digs and surplus gathering; route a typed stall reason to replanning.\n\n## Acceptance\nJumping in place and repeated no-op digs trip the detector; legitimate slow smelting does not; repeated failure stops with an explanation.\n\n## Dependencies\nTSK-0499, TSK-0479\n\n## Audit references\nWP9 / field guide. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:planning",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:02.8594311Z",
+  "updatedAtUtc": "2027-01-01T01:29:02.8594311Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

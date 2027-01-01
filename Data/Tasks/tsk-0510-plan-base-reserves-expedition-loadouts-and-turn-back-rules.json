@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0510-plan-base-reserves-expedition-loadouts-and-turn-back-rules",
+  "key": "TSK-0510",
+  "title": "Plan base reserves, expedition loadouts and turn-back rules",
+  "description": "## Scope\nKeep configurable base rebuild stock separate from expedition supplies. Bank rare finds, reserve inventory space and return on low food, durability, health or high risk. Treat audit quantities as tunable starting values.\n\n## Acceptance\nA dangerous expedition leaves a rebuild kit at base and banks rare loot; threshold tests trigger resupply without oscillation.\n\n## Dependencies\nTSK-0201, TSK-0506, TSK-0508, TSK-0509\n\n## Audit references\nWP12. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:inventory",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:07.7148148Z",
+  "updatedAtUtc": "2027-01-01T01:30:41.6305692Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0510-plan-base-reserves-expedition-loadouts-and-turn-back-rules.json"
+}

@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0508-plan-renewable-food-acquisition-and-cooking",
+  "key": "TSK-0508",
+  "title": "Plan renewable food acquisition and cooking",
+  "description": "## Scope\nAdd food selection, hunting or gathering, cooking and resupply goals using actual inventory and safe routes. Integrate with hunger interrupts and shelter planning.\n\n## Acceptance\nFrom low food the agent acquires and cooks available food, eats when needed and resumes its goal; unavailable food triggers a bounded alternative.\n\n## Dependencies\nTSK-0498, TSK-0501, TSK-0492\n\n## Audit references\nWP5. See Data/Pages/Audits/MemorySmith-Agent-path-to-beating-Survival.md, MemorySmith-Agent-audit-2-planning-spatial-logistics.md, msa-long-term-planning-and-survival-winning-deep-research-report.md and memorysmith_agent_field_guide_emergentgarden_mindcraft_series.md as applicable. Re-verify historical findings at the current head before implementation.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "Codex",
+  "labels": [
+    "domain:inventory",
+    "survival"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T01:29:06.2534561Z",
+  "updatedAtUtc": "2027-01-01T01:29:06.2534561Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}
