@@ -1,6 +1,7 @@
 using Agent.Core;
 using Agent.Planning;
 using Agent.Planning.Llm;
+using Agent.Tools;
 
 namespace MemorySmith.Agent.Tests;
 
@@ -71,6 +72,21 @@ public sealed class AreaScanTests
 
             Assert.That(draft?.Intent, Is.EqualTo("scan_area"), message);
         }
+    }
+
+    [Test]
+    public async Task ScanAreaTool_SendsWireActionWithClampedRadius()
+    {
+        var adapter = new MockWorldAdapter();
+        var tool = new ScanAreaTool(adapter);
+        using var args = System.Text.Json.JsonDocument.Parse("""{"radius": 50}""");
+
+        var result = await tool.ExecuteAsync(args.RootElement);
+
+        Assert.That(result.Success, Is.True);
+        var sent = adapter.SentActions.Single();
+        Assert.That(sent.Tool, Is.EqualTo(ActionProtocol.ScanArea));
+        Assert.That(sent.Arguments["radius"], Is.EqualTo(ScanAreaTool.MaxRadius));
     }
 
     [Test]

@@ -1509,7 +1509,7 @@ public sealed class AgentBackgroundService(
         if (intent.Intent.Equals("scan_area", StringComparison.OrdinalIgnoreCase))
         {
             _pendingAreaReply = _timeProvider.UtcNow.Add(AreaScanReplyTimeout);
-            _queue.Enqueue(new ActionData { Tool = ActionProtocol.ScanArea });
+            _queue.Enqueue(ActionFactory.Create("ScanArea", ("radius", ScanAreaTool.DefaultRadius)));
             pendingResponse = "Scanning around me now.";
             logger.LogInformation("[scan] dispatched ScanArea from chat");
         }
