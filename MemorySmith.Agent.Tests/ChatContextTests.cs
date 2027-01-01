@@ -28,6 +28,12 @@ public class ChatContextTests
     }
 
     [Test]
+    public void EquipmentRequestsCanDelegateToEquipArmorIntent()
+    {
+        Assert.That(Prompt("put it on"), Does.Contain("equip_armor").And.Contain("consume"));
+    }
+
+    [Test]
     public void ThreatQuestionsGetFocusedEvidence()
     {
         var state = new WorldState { Facts = { ["nearbyHostiles"] = "slime", ["nearbyEntities"] = "cow" } };
