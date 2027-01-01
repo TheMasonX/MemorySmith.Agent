@@ -30,15 +30,21 @@
       "author": "anonymous",
       "body": "Operator 21:48: \u0022oak_log which is at 112,7,215\u0022 routed to gather, but the coordinates were ignored. Gather should target the given coordinates or report why it cannot.",
       "createdAtUtc": "2027-01-01T04:16:35.4022218Z"
+    },
+    {
+      "id": "c-94fbf950125a46439a0a9130f9999453",
+      "author": "anonymous",
+      "body": "\u0022Come here\u0022 probe: MoveTo reached the handler but returned at once with no movement. Cause: navigatePlayer returns early when Leo is within 2 blocks of the player, so this was not a dropped move. Added a navigation-near log line (adapter, move category, navigatePlayer returns near). Adapter lint and 54 node tests pass. Explicit-coordinate gather (Navigate then Gather) is still open.",
+      "createdAtUtc": "2027-01-01T04:37:39.349962Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:33.7417725Z",
-  "updatedAtUtc": "2027-01-01T04:16:35.4022218Z",
+  "updatedAtUtc": "2027-01-01T04:37:39.349962Z",
   "completedAtUtc": null,
-  "revision": 3,
+  "revision": 4,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

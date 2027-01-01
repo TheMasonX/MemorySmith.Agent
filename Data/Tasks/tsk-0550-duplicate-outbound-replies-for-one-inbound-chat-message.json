@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0550-duplicate-outbound-replies-for-one-inbound-chat-message",
+  "key": "TSK-0550",
+  "title": "Duplicate outbound replies for one inbound chat message",
+  "description": "Logs 12/31 23:46:27 show one inbound \u0022Leo, eat\u0022 producing two identical \u0022I\u0027ll check my food.\u0022 replies, and \u0022Leo, equip armor\u0022 producing two \u0022I\u0027ll equip my best available armor.\u0022 replies with different correlation IDs. Likely two dispatch paths (direct intent plus LLM or a re-dispatch). Each inbound message should produce at most one reply unless a second reply carries new information.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:chat",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:38:57.8317581Z",
+  "updatedAtUtc": "2027-01-01T04:38:57.8317581Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

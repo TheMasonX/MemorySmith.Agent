@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0552-position-reports-use-inconsistent-coordinates-and-relative-direction",
+  "key": "TSK-0552",
+  "title": "Position reports use inconsistent coordinates and relative direction",
+  "description": "Logs 12/31 23:22-23:23 UTC: \u0022I\u0027m at (0,1,1), northwest of you\u0022 then \u0022I\u0027m at x0, z1, about 15 blocks north of some slime\u0022. Operator asked \u0022where are you?\u0022 and \u0022where am I?\u0022 at 22:37 local. Position frame (world vs relative to player), direction words, and the player\u0027s position must agree and come from the same snapshot.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:perception",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:38:58.5773149Z",
+  "updatedAtUtc": "2027-01-01T04:38:58.5773149Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

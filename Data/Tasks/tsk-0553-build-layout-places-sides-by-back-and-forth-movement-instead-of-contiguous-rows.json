@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0553-build-layout-places-sides-by-back-and-forth-movement-instead-of-contiguous-rows",
+  "key": "TSK-0553",
+  "title": "Build layout places sides by back-and-forth movement instead of contiguous rows",
+  "description": "Operator 22:25 12/31: \u0022he\u0027s building the sides by running back and forth rather than placing in a contiguous row\u0022. Placement order should finish a row from one stand position before moving. Related: TSK-0538 (placement reach), TSK-0215.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:build",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:38:58.780986Z",
+  "updatedAtUtc": "2027-01-01T04:38:58.780986Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

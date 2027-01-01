@@ -12,6 +12,9 @@ public sealed class QuickWinsTests
     private static readonly HashSet<string> Denied =
         new(StringComparer.OrdinalIgnoreCase) { "/op", "/teleport", "/experience", "/clear" };
 
+    private static readonly HashSet<string> CreativeAllowed =
+        new(StringComparer.OrdinalIgnoreCase) { "/summon", "/weather" };
+
     [TestCase("/op Bob")]
     [TestCase("/op\tBob")]
     [TestCase("/OP  Bob")]
@@ -26,6 +29,13 @@ public sealed class QuickWinsTests
     [TestCase("/time set day")]
     public void CommandPolicy_AllowsOtherCommands(string command) =>
         Assert.That(CommandPolicy.IsDenied(command, Denied), Is.False);
+
+    [TestCase("/summon lightning_bolt ~ ~ ~", true)]
+    [TestCase("/weather thunder", true)]
+    [TestCase("/op Bob", false)]
+    [TestCase("/summon zombie\n/op Bob", false)]
+    public void CommandPolicy_CreativeAllowlistIsSourcedFromConfig(string command, bool allowed) =>
+        Assert.That(CommandPolicy.IsCreativeAllowed(command, CreativeAllowed), Is.EqualTo(allowed));
 
     [Test]
     public void ParseCommandString_RejectsOverflowingCountInsteadOfThrowing() =>

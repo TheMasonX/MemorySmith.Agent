@@ -13,6 +13,16 @@ public class ChatContextTests
     }
 
     [Test]
+    public void CommandIntentIsOfferedOnlyInCreativeMode()
+    {
+        static string Build(string mode) =>
+            ChatContext.Build("Leo", "strike me with lightning", new(), null, new WorldState { GameMode = mode }, 1, null, null, true);
+
+        Assert.That(Build("creative"), Does.Contain("|command"));
+        Assert.That(Build("survival"), Does.Not.Contain("|command"));
+    }
+
+    [Test]
     public void GreetingDoesNotSendUnrelatedData()
     {
         var context = Prompt("hello");

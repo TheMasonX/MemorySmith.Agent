@@ -19,16 +19,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-ca7dc247104d4fc0829c236c278cf71a",
+      "author": "anonymous",
+      "body": "Coverage check (12/31 operator notes): confirmed. Operator reports about a 30s reply delay. The duplicate-reply cause is tracked in TSK-0550.",
+      "createdAtUtc": "2027-01-01T04:39:10.1676519Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:13:07.5849947Z",
-  "updatedAtUtc": "2027-01-01T04:13:07.5849947Z",
+  "updatedAtUtc": "2027-01-01T04:39:10.1676519Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0544-response-latency-leo-waits-about-30s-before-replying-and-does-not-act-promptly.json"
 }

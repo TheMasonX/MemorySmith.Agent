@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-bb54b6bf026d490f9a15b2d9d47097ab",
+      "author": "anonymous",
+      "body": "Coverage check (12/31 operator notes): confirmed. Operator asked \u0022where am I looking\u0022 and \u0022what am I looking at\u0022 with no answer. Related new task: TSK-0552 (position frame).",
+      "createdAtUtc": "2027-01-01T04:39:09.9481454Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:17.9777145Z",
-  "updatedAtUtc": "2027-01-01T04:11:17.9777145Z",
+  "updatedAtUtc": "2027-01-01T04:39:09.9481454Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0535-line-of-sight-leo-does-not-know-which-block-or-entity-the-player-is-looking-at.json"
 }

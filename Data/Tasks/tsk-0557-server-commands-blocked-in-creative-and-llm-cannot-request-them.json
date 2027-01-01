@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0557-server-commands-blocked-in-creative-and-llm-cannot-request-them",
+  "key": "TSK-0557",
+  "title": "Server commands blocked in creative and LLM cannot request them",
+  "description": "Operator 12/31 wants commands usable again in creative. Gaps: ChatContext intent enum has no command value; LlmChatInterpreter accepts command only when operator text contains the literal slash command (regex-only); CommandExecutionEnabled defaults false so all commands are refused; /summon is on the deny list even in creative. Fix: allow command in creative mode (survival still refused), let the LLM build commands, and allow a creative allowlist (summon, weather, time, effect, particle, playsound, title). Related: TSK-0551.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:tools",
+    "type:feature",
+    "domain:parity"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:40:26.4217299Z",
+  "updatedAtUtc": "2027-01-01T04:40:26.4217299Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

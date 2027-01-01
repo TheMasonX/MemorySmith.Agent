@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0554-leo-does-not-respond-to-low-health-and-keeps-gathering-at-2-20-hp",
+  "key": "TSK-0554",
+  "title": "Leo does not respond to low health and keeps gathering at 2/20 HP",
+  "description": "Log 12/31 23:22 UTC: \u0022Health is low at 2/20\u0022 and \u0022Your HP is low, so keep safe\u0022 were reported by Leo, but no retreat, eat, or safety action followed. Low HP should trigger eat, then retreat or pause building.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:survival",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:38:59.3084614Z",
+  "updatedAtUtc": "2027-01-01T04:38:59.3084614Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

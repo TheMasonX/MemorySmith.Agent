@@ -1,0 +1,40 @@
+﻿{
+  "id": "tsk-0551-agent-cannot-issue-server-or-chat-commands-parity-gap-for-summon-lightning-give",
+  "key": "TSK-0551",
+  "title": "Agent cannot issue server or chat commands (parity gap for summon, lightning, give)",
+  "description": "Operator chat 21:56-21:57 12/31: \u0022strike me with lightning\u0022, \u0022use commands\u0022, \u0022you should be able to do commands\u0022, \u0022I\u0027ve seen you summon, try it\u0022. The agent replied that it could not. Deterministic and tool paths should expose what the operator can delegate, or the agent should state the exact limit. Related: TSK-0547, TSK-0540.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:tools",
+    "type:feature",
+    "domain:parity"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-517871c6140c4d568aa7af323029e1a3",
+      "author": "anonymous",
+      "body": "Operator 12/31: \u0022be able to use commands again if in creative\u0022. Implementation in progress under the creative-command task (same tracked parity gap).",
+      "createdAtUtc": "2027-01-01T04:40:26.6500312Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:38:57.9881015Z",
+  "updatedAtUtc": "2027-01-01T04:40:26.6500312Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0551-agent-cannot-issue-server-or-chat-commands-parity-gap-for-summon-lightning-give.json"
+}

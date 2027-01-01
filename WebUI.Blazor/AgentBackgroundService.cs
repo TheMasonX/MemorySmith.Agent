@@ -521,6 +521,13 @@ public sealed class AgentBackgroundService(
         }
     }
 
+    /// <summary>
+    /// Commands exempted from the denylist while the bot is in creative mode.
+    /// Sourced entirely from <c>Agent:Safety:CreativeAllowedCommands</c>; nothing is exempted by default.
+    /// </summary>
+    private IReadOnlySet<string> CreativeAllowedCommands =>
+        safetyOptions?.Value?.CreativeAllowedCommands ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     // ── BackgroundService ─────────────────────────────────────────────────────
 
     private const int MaxConnectionAttempts = 5;
@@ -1467,7 +1474,8 @@ public sealed class AgentBackgroundService(
                 // pass through with a warning log.
                 if (intent.Item is not null && intent.Item.StartsWith('/'))
                 {
-                    var isDenied = CommandPolicy.IsDenied(intent.Item, DeniedCommands);
+                    var isCreativeAllowed = _worldState.IsCreativeMode && CommandPolicy.IsCreativeAllowed(intent.Item, CreativeAllowedCommands);
+                    var isDenied = CommandPolicy.IsDenied(intent.Item, DeniedCommands) && !isCreativeAllowed;
                     var allowDestructive = safetyOptions?.Value?.AllowDestructiveCommands ?? false;
 
                     if (isDenied && !allowDestructive)

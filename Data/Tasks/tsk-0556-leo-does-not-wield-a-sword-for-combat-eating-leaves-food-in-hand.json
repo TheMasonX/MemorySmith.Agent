@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0556-leo-does-not-wield-a-sword-for-combat-eating-leaves-food-in-hand",
+  "key": "TSK-0556",
+  "title": "Leo does not wield a sword for combat; eating leaves food in hand",
+  "description": "Operator 12/31: \u0022they should wield weapons too\u0022. Sword selection only runs through equipArmor (survival, hostile within 16). Eating via consumeFood leaves food in the hand and never re-wields the sword. \u0022wield\u0022/\u0022hold my sword\u0022 is not routed to equip_armor. Fix: shared wieldBestSword helper, re-wield after eating, and route wield/hold phrasing.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:survival",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:40:26.293736Z",
+  "updatedAtUtc": "2027-01-01T04:40:26.293736Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

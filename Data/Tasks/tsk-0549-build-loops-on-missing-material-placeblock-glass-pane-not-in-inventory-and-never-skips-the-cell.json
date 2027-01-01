@@ -1,0 +1,40 @@
+﻿{
+  "id": "tsk-0549-build-loops-on-missing-material-placeblock-glass-pane-not-in-inventory-and-never-skips-the-cell",
+  "key": "TSK-0549",
+  "title": "Build loops on missing-material PlaceBlock (glass_pane not in inventory) and never skips the cell",
+  "description": "Live log 2026-12-31 22:30-22:31: Build:small-house repeatedly emits PlaceBlock glass_pane at (111,5,172) while Leo has no glass_pane. Each attempt fails in about 2s with \u0022glass_pane not in inventory\u0022, the governor reports STALLED (Sigma=216), and the cycle repeats. Root cause: AgentBackgroundService inventory-error path (~2646-2660) calls TryRecoverFromGameErrorAsync (~3868-3895), which only requests a Gather:glass_pane goal. Nothing marks the failing place cell as skipped, so the HTN planner re-emits it. Survival-only. Fix: on a survival \u0022not in inventory\u0022 place failure, mark the originating block skipped with reason missingMaterial, then replan. Match the block coordinates in the message against _placeBlockContexts. Consider a dead-end gather for materials with no raw source (glass_pane needs sand/glass). Evidence: artifacts\\Agent\\logs\\memorysmith-agent-20261231.log 22:30:05-22:30:51.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-current",
+    "domain:build",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-0fb3b92bfdeb47519268cbdd2e9d6c5b",
+      "author": "anonymous",
+      "body": "Fix b219509: PlaceBlock name mismatch fixed (skip and timeout checks compared against \u0022place\u0022); survival \u0022not in inventory\u0022 place errors now skip the cell via MarkSkippedBlock(\u0022missingMaterial\u0022). 980/980 tests pass. Live: redeployed at b219509, Leo connected. Live confirmation with a real missing-material build is still pending.",
+      "createdAtUtc": "2027-01-01T04:37:39.2305047Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:32:02.0125483Z",
+  "updatedAtUtc": "2027-01-01T04:37:39.2305047Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0549-build-loops-on-missing-material-placeblock-glass-pane-not-in-inventory-and-never-skips-the-cell.json"
+}

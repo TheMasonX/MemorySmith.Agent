@@ -40,4 +40,12 @@ public sealed record SafetyOptions
     /// </code>
     /// </summary>
     public HashSet<string> DeniedCommands { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Commands that may run while the bot is in creative mode even when they are
+    /// in <see cref="DeniedCommands"/> or the built-in floor (e.g. /summon lightning, /weather).
+    /// Never applies in survival. Empty by default, so nothing is exempted unless configured.
+    /// Operator-only and world-destroying commands should stay out of this list.
+    /// </summary>
+    public HashSet<string> CreativeAllowedCommands { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 }

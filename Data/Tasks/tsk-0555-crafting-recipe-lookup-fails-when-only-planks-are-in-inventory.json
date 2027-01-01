@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0555-crafting-recipe-lookup-fails-when-only-planks-are-in-inventory",
+  "key": "TSK-0555",
+  "title": "Crafting recipe lookup fails when only planks are in inventory",
+  "description": "Operator 21:41-21:42 12/31: \u0022[DEBUG] the crafting recipe lookup is failing\u0022 and \u0022he doesn\u0027t have oak logs, just planks\u0022. The agent needs to either craft from planks or gather logs, and report which. Related: TSK-0525.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:crafting",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:38:59.4010866Z",
+  "updatedAtUtc": "2027-01-01T04:38:59.4010866Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}
