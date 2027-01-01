@@ -215,6 +215,7 @@ public sealed class AgentBackgroundService(
     // Sprint 42 (TSK-0075): PlaceBlock build context by correlationId.
     // Stores the blueprint ID and block index so the BlockPlacedEvent handler can
     // advance the build checkpoint on confirmed placement (not on fire-and-forget dispatch).
+    private const string PlaceBlockToolName = "PlaceBlock";
     private readonly ConcurrentDictionary<Guid, (string BlueprintId, int BlockIndex)> _placeBlockContexts = new();
 
     // Sprint 38 P3 / Sprint 39 D-S38-04: accumulate ActionOutcomes per dispatch cycle for
@@ -899,7 +900,7 @@ public sealed class AgentBackgroundService(
                     if (bps.CorrelationId is { } skipCorrelation)
                         CompleteCorrelatedActionById(skipCorrelation);
                     else
-                        CompleteCorrelatedActionByTool("place");
+                        CompleteCorrelatedActionByTool(PlaceBlockToolName);
                     break;
 
                 case WanderCompleteEvent:
@@ -1953,6 +1954,15 @@ public sealed class AgentBackgroundService(
         if (errMsg is not null)
         {
             _gameErrors.Writer.TryWrite(errMsg);
+            // TSK-0549: a survival place failure for a material the bot does not hold will
+            // repeat forever if the cell stays planned. Skip it before the correlated action fails.
+            if (worldEvent is ErrorEvent missingEv
+                && missingEv.Action.Equals("place", StringComparison.OrdinalIgnoreCase)
+                && missingEv.Message.Contains("not in inventory", StringComparison.OrdinalIgnoreCase)
+                && !_worldState.IsCreativeMode)
+            {
+                MarkSkippedBlock("missingMaterial");
+            }
             // Sprint 25 P0-D: error events indicate action failure — find and transition.
             // Sprint 36: map Node.js wire action names to C# tool names for proper
             // correlation. Node.js sends lowercase action names (e.g. "mine", "move")
@@ -2855,7 +2865,7 @@ public sealed class AgentBackgroundService(
         foreach (var kv in _correlatedActions)
         {
             if (kv.Value.State == ActionLifecycle.Dispatched &&
-                kv.Value.ToolName.Equals("place", StringComparison.OrdinalIgnoreCase))
+                kv.Value.ToolName.Equals(PlaceBlockToolName, StringComparison.OrdinalIgnoreCase))
             {
                 if (_placeBlockContexts.TryGetValue(kv.Key, out var ctx))
                 {
@@ -3042,7 +3052,7 @@ public sealed class AgentBackgroundService(
 
                     // Sprint 54 (TSK-0226): auto-skip blocks after N consecutive timeouts.
                     // Prevents the planner from retrying the same unreachable block forever.
-                    if (kv.Value.ToolName.Equals("place", StringComparison.OrdinalIgnoreCase)
+                    if (kv.Value.ToolName.Equals(PlaceBlockToolName, StringComparison.OrdinalIgnoreCase)
                         && _placeBlockContexts.TryGetValue(kv.Key, out var placeCtx))
                     {
                         var blockIdx = placeCtx.BlockIndex;
@@ -3460,7 +3470,7 @@ public sealed class AgentBackgroundService(
             var timedOutIndices = new List<int>();
             foreach (var kv in _correlatedActions)
             {
-                if (kv.Value.ToolName == "place" && kv.Value.State == ActionLifecycle.TimedOut)
+                if (kv.Value.ToolName == PlaceBlockToolName && kv.Value.State == ActionLifecycle.TimedOut)
                 {
                     if (_placeBlockContexts.TryGetValue(kv.Key, out var ctx))
                     {
