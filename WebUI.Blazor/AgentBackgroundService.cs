@@ -117,6 +117,27 @@ public sealed class AgentBackgroundService(
         ToolTimeoutOverrides.TryGetValue(toolName, out var t) ? t : DefaultActionTimeoutSeconds;
 
     /// <summary>
+    /// Returns the canonical item ID only when the LLM-provided name resolves exactly to a known item; fuzzy or
+    /// unknown names return null so a drop never targets an unintended item.
+    /// </summary>
+    private static string? ResolveExactItemId(string? rawItem)
+    {
+        if (string.IsNullOrWhiteSpace(rawItem))
+            return null;
+
+        var normalized = rawItem.Trim().Replace(' ', '_');
+        var candidates = new[] { normalized, normalized.EndsWith('s') ? normalized[..^1] : normalized };
+        foreach (var candidate in candidates)
+        {
+            var resolved = ChatInterpreter.ResolveItem(candidate);
+            if (AliasRegistry.TryResolve(resolved, out var canonical) && canonical == resolved)
+                return resolved;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Minimum flat area (in cells) for a FlatAreaFoundEvent to trigger auto build-origin
     /// assignment. 25 = a 5x5 footprint — the smallest structure the HTN library can build.
     /// </summary>
@@ -1545,12 +1566,21 @@ public sealed class AgentBackgroundService(
             logger.LogInformation("[scan] dispatched ScanArea from chat");
         }
 
-        if (intent.Intent.Equals("drop_item", StringComparison.OrdinalIgnoreCase) && intent.Item is { Length: > 0 } dropItem)
+        if (intent.Intent.Equals("drop_item", StringComparison.OrdinalIgnoreCase))
         {
-            var dropCount = intent.Count ?? 1;
-            _queue.Enqueue(ActionFactory.Create("DropItem", ("item", dropItem), ("count", dropCount)));
-            pendingResponse = $"Dropping {dropCount} {dropItem}.";
-            logger.LogInformation("[drop] dispatched DropItem from chat item={Item} count={Count}", dropItem, dropCount);
+            var dropCount = intent.Count is > 0 ? intent.Count.Value : 1;
+            var dropItem = ResolveExactItemId(intent.Item);
+            if (dropItem is null)
+            {
+                pendingResponse = $"I don't know an item called {intent.Item ?? "that"}. Which item should I drop?";
+                logger.LogInformation("[drop] rejected unknown item from chat item={Item}", intent.Item);
+            }
+            else
+            {
+                _queue.Enqueue(ActionFactory.Create("DropItem", ("item", dropItem), ("count", dropCount)));
+                pendingResponse = $"Dropping {dropCount} {dropItem}.";
+                logger.LogInformation("[drop] dispatched DropItem from chat item={Item} count={Count}", dropItem, dropCount);
+            }
         }
 
         if (intent.Intent.Equals("pick_up_item", StringComparison.OrdinalIgnoreCase))

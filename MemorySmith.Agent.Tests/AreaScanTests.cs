@@ -77,13 +77,18 @@ public sealed class AreaScanTests
     }
 
     [Test]
-    public async Task AreaQuestion_RoutesToScanWithoutLlmOrWikiLookup()
+    public async Task LlmScanIntent_IsHonoredForSurroundingsAndDroppedItemQuestions()
     {
-        var options = new ChatOptions { LlmEnabled = false, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };
-        var interpreter = new LlmChatInterpreter(new NullLlmProvider(), new ChatInterpreter(options),
-            new ChatRateLimiter(options), options);
+        var options = new ChatOptions { LlmEnabled = true, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };
+        var llm = new FixedLlmProvider("{\"addressed\":\"yes\",\"intent\":\"scan_area\",\"confidence\":0.9,\"response\":\"Looking.\"}");
+        var interpreter = new LlmChatInterpreter(llm, new ChatInterpreter(options), new ChatRateLimiter(options), options);
 
-        foreach (var message in new[] { "Leo, what blocks are around?", "Leo, any oak nearby?", "Leo, ascii of the area" })
+        foreach (var message in new[]
+                 {
+                     "Leo, what blocks are around?",
+                     "Leo, is there anything on the ground near you?",
+                     "Leo, look around for dropped items",
+                 })
         {
             var draft = await interpreter.InterpretAsync("Alex", message, "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
 
@@ -116,55 +121,20 @@ public sealed class AreaScanTests
     }
 
     [Test]
-    public async Task ItemSurroundingsQuestions_RouteToScanNotWiki()
+    public async Task LlmDropAndPickUpIntents_AreHonored()
     {
-        var options = new ChatOptions { LlmEnabled = false, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };
-        var interpreter = new LlmChatInterpreter(new NullLlmProvider(), new ChatInterpreter(options),
-            new ChatRateLimiter(options), options);
-
-        foreach (var message in new[]
-                 {
-                     "Leo, is there anything on the ground near you?",
-                     "Leo, look around for dropped items",
-                     "Leo, do you see any drops nearby?",
-                 })
-        {
-            var draft = await interpreter.InterpretAsync("Alex", message, "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
-
-            Assert.That(draft?.Intent, Is.EqualTo("scan_area"), message);
-        }
-    }
-
-    [Test]
-    public async Task DropAndPickUpRequests_RouteWithoutLlm()
-    {
-        var options = new ChatOptions { LlmEnabled = false, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };
-        var interpreter = new LlmChatInterpreter(new NullLlmProvider(), new ChatInterpreter(options),
-            new ChatRateLimiter(options), options);
-
-        var drop = await interpreter.InterpretAsync("Alex", "Leo, drop 3 oak logs", "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
+        var options = new ChatOptions { LlmEnabled = true, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };
+        var dropLlm = new FixedLlmProvider("{\"addressed\":\"yes\",\"intent\":\"drop_item\",\"item\":\"oak_log\",\"count\":3,\"confidence\":0.9,\"response\":\"Dropping.\"}");
+        var drop = await new LlmChatInterpreter(dropLlm, new ChatInterpreter(options), new ChatRateLimiter(options), options)
+            .InterpretAsync("Alex", "Leo, drop 3 oak logs", "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
         Assert.That(drop?.Intent, Is.EqualTo("drop_item"));
         Assert.That(drop?.Item, Is.EqualTo("oak_log"));
         Assert.That(drop?.Count, Is.EqualTo(3));
 
-        var pickUp = await interpreter.InterpretAsync("Alex", "Leo, pick up the dropped items", "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
+        var pickLlm = new FixedLlmProvider("{\"addressed\":\"yes\",\"intent\":\"pick_up_item\",\"confidence\":0.9,\"response\":\"Picking up.\"}");
+        var pickUp = await new LlmChatInterpreter(pickLlm, new ChatInterpreter(options), new ChatRateLimiter(options), options)
+            .InterpretAsync("Alex", "Leo, pick up the dropped items", "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
         Assert.That(pickUp?.Intent, Is.EqualTo("pick_up_item"));
-    }
-
-    [Test]
-    public async Task DropAndPickUpPhrasesThatAreNotItems_DoNotRouteToDropOrPickUp()
-    {
-        var options = new ChatOptions { LlmEnabled = false, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };
-        var interpreter = new LlmChatInterpreter(new NullLlmProvider(), new ChatInterpreter(options),
-            new ChatRateLimiter(options), options);
-
-        foreach (var message in new[] { "Leo, drop by the house", "Leo, pick up your stuff" })
-        {
-            var draft = await interpreter.InterpretAsync("Alex", message, "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
-
-            Assert.That(draft?.Intent, Is.Not.EqualTo("drop_item"), message);
-            Assert.That(draft?.Intent, Is.Not.EqualTo("pick_up_item"), message);
-        }
     }
 
     [Test]
