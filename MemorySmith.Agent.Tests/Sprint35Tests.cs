@@ -323,7 +323,7 @@ public class Sprint35Tests
     }
 
     [Test]
-    public void ChatInterpreter_CraftAnIronPickaxe_ReturnsUnknown()
+    public void ChatInterpreter_CraftAnIronPickaxe_WorksWithoutLlm()
     {
         var opts = new ChatOptions { LlmEnabled = false };
         var interp = new ChatInterpreter(opts);
@@ -335,8 +335,9 @@ public class Sprint35Tests
             playerPosition: new Position(0, 64, 5),
             state: new WorldState()).Result;
 
-        Assert.That(result!.Intent, Is.EqualTo("clarify"),
-            "Craft command should return Unknown after P1-D removal — LLM handles it");
+        Assert.That(result!.Intent, Is.EqualTo("craft"));
+        Assert.That(result.Item, Is.EqualTo("iron_pickaxe"));
+        Assert.That(result.Count, Is.EqualTo(1));
     }
 
     [Test]
