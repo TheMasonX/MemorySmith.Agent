@@ -1799,8 +1799,13 @@ public sealed class AgentBackgroundService(
                 // Enqueue all moves (they will execute sequentially)
                 foreach (var action in moveActions)
                 {
-                    if (intent.Item == "deathSite") action.Arguments["recoverDrops"] = true;
-                    action.Arguments["playerCommand"] = true;
+                    // playerCommand routes the adapter through the 24-hop player-following
+                    // navigator, which cannot cross long distances. Only player-relative
+                    // and death-site moves need it; plain coordinates use goto().
+                    var isDeathSite = intent.Item == "deathSite";
+                    if (isDeathSite) action.Arguments["recoverDrops"] = true;
+                    if (isDeathSite || action.Arguments.ContainsKey("meetPlayer"))
+                        action.Arguments["playerCommand"] = true;
                     _queue.Enqueue(action);
                 }
 
