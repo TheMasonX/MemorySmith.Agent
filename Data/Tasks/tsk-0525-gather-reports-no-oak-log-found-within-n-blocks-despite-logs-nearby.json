@@ -24,15 +24,21 @@
       "author": "anonymous",
       "body": "Operator notes 21:42:39: \u0022there are plenty of logs nearby he could get without any tools\u0022; 21:42:16 \u0022he doesn t have oak logs, just planks\u0022; 21:47:27 \u0022about to say to get oak_log which is at 112,7,215\u0022. 140 WRN \u0022No oak_log found\u0022 in the log.",
       "createdAtUtc": "2027-01-01T04:13:08.4869109Z"
+    },
+    {
+      "id": "c-9681fdf25eee41c78676bb6a87894825",
+      "author": "anonymous",
+      "body": "Operator 21:48: \u0022oak_log which is at 112,7,215\u0022 routed to gather, but the coordinates were ignored. Gather should target the given coordinates or report why it cannot.",
+      "createdAtUtc": "2027-01-01T04:16:35.4022218Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:33.7417725Z",
-  "updatedAtUtc": "2027-01-01T04:13:08.4869109Z",
+  "updatedAtUtc": "2027-01-01T04:16:35.4022218Z",
   "completedAtUtc": null,
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

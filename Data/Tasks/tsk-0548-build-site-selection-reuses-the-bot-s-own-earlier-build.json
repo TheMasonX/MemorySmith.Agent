@@ -1,0 +1,40 @@
+﻿{
+  "id": "tsk-0548-build-site-selection-reuses-the-bot-s-own-earlier-build",
+  "key": "TSK-0548",
+  "title": "Build site selection reuses the bot\u0027s own earlier build",
+  "description": "findFlatArea treated any solid top with air above as ground, so a previously built site looked flat and was chosen again (Luke 12/31: house started on the already-attempted stalled area). Fixed in f22c2b7 for placements made this session; the set resets on adapter restart, so persist or check the world for bot-built columns.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:mineflayer",
+    "type:bug",
+    "sprint-53"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-0c15c8074780452eaddee3210346979b",
+      "author": "anonymous",
+      "body": "Live check after redeploy (host PID 416824, f22c2b7). Build:small-house placed at y=3 around (109-117, 175-178), next to spawn (115,4,176), not the stalled site near (142,6,223). 113 CONFIRMED placements and 0 TIMED OUT or STALLED lines after 22:20. Build still in progress at 22:23 (162 actions). Remaining: in-process placed set resets on adapter restart.",
+      "createdAtUtc": "2027-01-01T04:24:06.3848608Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:21:21.7374385Z",
+  "updatedAtUtc": "2027-01-01T04:24:06.3848608Z",
+  "completedAtUtc": null,
+  "revision": 2,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0548-build-site-selection-reuses-the-bot-s-own-earlier-build.json"
+}

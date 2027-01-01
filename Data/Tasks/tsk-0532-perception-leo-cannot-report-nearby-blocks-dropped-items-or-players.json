@@ -24,15 +24,21 @@
       "author": "anonymous",
       "body": "Operator notes: 21:36:00 \u0022there is items next to him\u0022; 21:36:28 \u0022he should have known what blocks and items are near him\u0022; 20:28:22 \u0022It is night but peaceful\u0022 (world state misread); 20:27:59 \u0022He is not here\u0022 (player not visible).",
       "createdAtUtc": "2027-01-01T04:13:08.357706Z"
+    },
+    {
+      "id": "c-852de1b2cb5b4e4ea6a420f11aee39fb",
+      "author": "anonymous",
+      "body": "Operator 21:41-21:50: \u0022what blocks are next to you?\u0022 -\u003E clarify; \u0022what\u0027s nearby\u0022 and \u0022find what\u0027s by you\u0022 -\u003E conversation with no concrete answer. \u0022what mode are you?\u0022 answered by conversation, not status.",
+      "createdAtUtc": "2027-01-01T04:16:35.755697Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:17.5603674Z",
-  "updatedAtUtc": "2027-01-01T04:13:08.357706Z",
+  "updatedAtUtc": "2027-01-01T04:16:35.755697Z",
   "completedAtUtc": null,
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-f26b4c1850ea4f3fa4fbca52cfff41fe",
+      "author": "anonymous",
+      "body": "Operator 21:40-21:56: \u0022set waypoint to here\u0022 and \u0022move to it\u0022 routed to navigate but no named waypoint is stored. \u0022go back to where you were\u0022 and \u0022go back to the original area you were building\u0022 also need a remembered build-site or last-position store.",
+      "createdAtUtc": "2027-01-01T04:16:35.2617696Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:17.6839645Z",
-  "updatedAtUtc": "2027-01-01T04:11:17.6839645Z",
+  "updatedAtUtc": "2027-01-01T04:16:35.2617696Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0533-spatial-memory-leo-forgets-placed-crafting-tables-chests-and-past-work-locations.json"
 }

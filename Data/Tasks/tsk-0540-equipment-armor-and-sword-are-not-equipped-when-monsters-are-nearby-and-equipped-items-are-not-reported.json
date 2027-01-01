@@ -19,16 +19,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-cee57621a16b44de85db80cd37a5df58",
+      "author": "anonymous",
+      "body": "Operator 21:54-21:58: \u0022actually, put on your armor first\u0022, \u0022armor on\u0022, \u0022you wear it\u0022 (misrouted to place), \u0022wear the chestplate\u0022, \u0022Equip your stuff (this should be a tool)\u0022, \u0022eat apple\u0022 (conversation, no eat tool). Status reports armor as inventory only. Needs equip-armor, equip-weapon, and eat tools.",
+      "createdAtUtc": "2027-01-01T04:16:34.9208058Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:13:06.8153923Z",
-  "updatedAtUtc": "2027-01-01T04:13:06.8153923Z",
+  "updatedAtUtc": "2027-01-01T04:16:34.9208058Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0540-equipment-armor-and-sword-are-not-equipped-when-monsters-are-nearby-and-equipped-items-are-not-reported.json"
 }

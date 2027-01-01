@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-10b1a3a2da7f4928b946919cb20ff0a8",
+      "author": "anonymous",
+      "body": "Progress: commit d6f9588 demotes the per-status \u0022[status] received\u0022 line from Information to Debug. Dotnet tests 976/976 pass. Per-placement [action] lines stay at Information for diagnosis. The repeated [plan] line is still INFO and is addressed by TSK-0531.",
+      "createdAtUtc": "2027-01-01T04:14:51.742165Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:34.1740462Z",
-  "updatedAtUtc": "2027-01-01T04:03:34.1740462Z",
+  "updatedAtUtc": "2027-01-01T04:14:51.742165Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0528-reduce-per-tick-info-log-spam-in-agentbackgroundservice-status-plan-action-lines.json"
 }

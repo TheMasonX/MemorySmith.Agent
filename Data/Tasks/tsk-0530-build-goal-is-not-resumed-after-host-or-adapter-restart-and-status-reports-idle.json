@@ -30,15 +30,21 @@
       "author": "anonymous",
       "body": "Operator note 21:57:35: \u0022he is done it before, this is a regression\u0022. Treat resume-after-restart as a regression guard with a test.",
       "createdAtUtc": "2027-01-01T04:13:08.2457281Z"
+    },
+    {
+      "id": "c-9d93d77b94d545f7b10ba955384e0c52",
+      "author": "anonymous",
+      "body": "Operator 21:37-21:38: \u0022can you resume your prior task?\u0022 and \u0022go back to your old building task\u0022 -\u003E clarify. Build goal not resumed after restart (regression per operator).",
+      "createdAtUtc": "2027-01-01T04:16:36.3030155Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:16.947407Z",
-  "updatedAtUtc": "2027-01-01T04:13:08.2457281Z",
+  "updatedAtUtc": "2027-01-01T04:16:36.3030155Z",
   "completedAtUtc": null,
-  "revision": 3,
+  "revision": 4,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

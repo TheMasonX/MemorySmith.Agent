@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0547-intent-routing-misclassifies-operator-commands",
+  "key": "TSK-0547",
+  "title": "Intent routing misclassifies operator commands",
+  "description": "Operator 12/31 21:33-21:58 logs show the chat router misclassifies common commands: \u0022you wear it\u0022 -\u003E place, \u0022just do a command that you can\u0022 -\u003E patrol, \u0022strike me with lightning\u0022 -\u003E status, \u0022hide\u0022 -\u003E navigate, \u0022shelter\u0022 -\u003E survive_night, \u0022dig your way out\u0022 -\u003E clarify, \u0022Yes\u0022 -\u003E clarify, \u0022find what\u0027s by you\u0022 -\u003E conversation with no answer. Acceptance: a fixed set of operator phrases from the logs routes to the correct intent, and unknown phrases ask a clarifying question without blank replies. Evidence: artifacts/Agent/logs/memorysmith-agent-20261231.log chat lines 21:33 to 21:58.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:chat",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T04:16:36.5173344Z",
+  "updatedAtUtc": "2027-01-01T04:16:36.5173344Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

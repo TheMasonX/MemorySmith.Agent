@@ -19,16 +19,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-64fdbaa3f3854ce1ae19eead5eb86126",
+      "author": "anonymous",
+      "body": "Operator 17:22 \u0022you haven\u0027t come here yet\u0022, 21:38 \u0022No, the one before, which you should remember\u0022, 21:58 \u0022what did I just say?\u0022 returned clarify. Chat and task memory not used.",
+      "createdAtUtc": "2027-01-01T04:16:35.5998409Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:13:07.2853581Z",
-  "updatedAtUtc": "2027-01-01T04:13:07.2853581Z",
+  "updatedAtUtc": "2027-01-01T04:16:35.5998409Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0542-conversation-memory-instructions-and-chat-context-are-not-remembered-across-turns.json"
 }

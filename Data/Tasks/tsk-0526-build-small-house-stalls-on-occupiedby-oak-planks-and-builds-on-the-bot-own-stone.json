@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-bb541aa2a0b64f09a18cff4445f66399",
+      "author": "anonymous",
+      "body": "Operator 21:53-21:54: \u0022build a small house over here\u0022 and \u0022house\u0022 triggered build, but the operator reports the build started on the bot\u0027s own location, not clearing the way.",
+      "createdAtUtc": "2027-01-01T04:16:36.499019Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:33.8762804Z",
-  "updatedAtUtc": "2027-01-01T04:03:33.8762804Z",
+  "updatedAtUtc": "2027-01-01T04:16:36.499019Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0526-build-small-house-stalls-on-occupiedby-oak-planks-and-builds-on-the-bot-own-stone.json"
 }

@@ -19,16 +19,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-f0826a3ae92f4cf680cb23a9da9434e6",
+      "author": "anonymous",
+      "body": "Operator 17:22-17:23: \u0022come here\u0022 repeated 4 times and Leo did not move. Operator: \u0022you haven\u0027t moved\u0022. Navigate was acknowledged without movement.",
+      "createdAtUtc": "2027-01-01T04:16:35.5021568Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:13:07.443073Z",
-  "updatedAtUtc": "2027-01-01T04:13:07.443073Z",
+  "updatedAtUtc": "2027-01-01T04:16:35.5021568Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0543-stuck-movement-leo-gets-stuck-picks-a-bad-start-spot-and-does-not-clear-the-way.json"
 }

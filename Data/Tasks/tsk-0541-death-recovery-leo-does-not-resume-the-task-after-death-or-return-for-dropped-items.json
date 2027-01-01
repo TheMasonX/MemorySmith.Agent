@@ -19,16 +19,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-273287d8d7f34a1cb36b253d8e3cc53b",
+      "author": "anonymous",
+      "body": "Operator 20:29-20:30: \u0022when he gets here make sure he can pick his stuff back up\u0022, \u0022He should know his last death position and that should be a high goal\u0022. No death-position memory or recovery goal observed.",
+      "createdAtUtc": "2027-01-01T04:16:36.3984168Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:13:07.1491296Z",
-  "updatedAtUtc": "2027-01-01T04:13:07.1491296Z",
+  "updatedAtUtc": "2027-01-01T04:16:36.3984168Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0541-death-recovery-leo-does-not-resume-the-task-after-death-or-return-for-dropped-items.json"
 }

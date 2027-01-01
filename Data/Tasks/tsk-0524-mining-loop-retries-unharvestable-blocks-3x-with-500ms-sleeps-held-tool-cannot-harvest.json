@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-28c2a4bc7cb24c6fbe1ae80ae7ce62d5",
+      "author": "anonymous",
+      "body": "Progress: commit d196c05 adds the survival skip (heldToolCannotHarvest) in MineflayerAdapter/index.js. node --check passes. Not yet verified live. Needs a live mine test against cobblestone with a wooden pickaxe before moving to Done.",
+      "createdAtUtc": "2027-01-01T04:14:51.9037594Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:33.6091349Z",
-  "updatedAtUtc": "2027-01-01T04:03:33.6091349Z",
+  "updatedAtUtc": "2027-01-01T04:14:51.9037594Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0524-mining-loop-retries-unharvestable-blocks-3x-with-500ms-sleeps-held-tool-cannot-harvest.json"
 }
