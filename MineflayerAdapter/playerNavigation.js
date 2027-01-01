@@ -157,7 +157,7 @@ export async function navigatePlayer(bot, target, movements, GoalNear, stopped, 
     if (horizontal <= 2 && walkable(bot,start) &&
         (Math.abs(start.y-target.y)<=1 || !walkable(bot,target))) {
       if (meetPlayer && !live) throw new Error('At your last location but I cannot see you');
-      return;
+      return 'near';
     }
     const final = horizontal <= 12;
     const goals = localCandidates(bot,target,final).filter(p=>!p.equals(start)).slice(0,6)

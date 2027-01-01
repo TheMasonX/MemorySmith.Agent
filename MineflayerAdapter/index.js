@@ -801,7 +801,10 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       try {
         if (args.playerCommand === true) {
           const destination = toVec3(x,y,z);
-          await navigatePlayer(bot, destination, movements, pfGoals.GoalNear, () => _stopRequested, args.meetPlayer);
+          const navResult = await navigatePlayer(bot, destination, movements, pfGoals.GoalNear, () => _stopRequested, args.meetPlayer);
+          if (navResult === 'near') {
+            logStructured('info', 'move', 'already within reach of player; no path needed', { meetPlayer: args.meetPlayer ?? null, ...botPos() });
+          }
           if (args.recoverDrops) {
             const visited = new Set();
             const total = () => bot.inventory.items().reduce((n,it)=>n+it.count,0);
