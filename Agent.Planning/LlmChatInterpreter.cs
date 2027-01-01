@@ -37,6 +37,11 @@ public sealed class LlmChatInterpreter(
     private const int MaxRecallMessageLength = 190;
     private static readonly TimeSpan RecallWindow = TimeSpan.FromMinutes(2);
 
+    // Explicit actions the model sometimes marks "addressed":"no" even though the player clearly
+    // asked for them. Only these intents override the model's "no"; chatter stays ignored.
+    private static readonly HashSet<string> AddressedOverrideIntents =
+        new(StringComparer.OrdinalIgnoreCase) { "scan_area", "drop_item", "pick_up_item" };
+
     private readonly IntentManager? _intentManager = intentManager;
 
     // -- IChatInterpreter ------------------------------------------------------------------
@@ -386,11 +391,15 @@ public sealed class LlmChatInterpreter(
             using var doc  = JsonDocument.Parse(m.Value);
             var root       = doc.RootElement;
             var addressed  = GetStr(root, "addressed") ?? "no";
+            var intent     = GetStr(root, "intent") ?? "ignore";
 
-            if (string.Equals(addressed, "no", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(addressed, "no", StringComparison.OrdinalIgnoreCase)
+                && !AddressedOverrideIntents.Contains(intent))
                 return null;   // not addressed → caller returns null
 
-            var intent   = GetStr(root, "intent") ?? "ignore";
+            if (string.Equals(addressed, "no", StringComparison.OrdinalIgnoreCase))
+                addressed = "yes";   // explicit action contradicted by the model's own "no"
+
             var response = GetStr(root, "response") ?? string.Empty;
             var item      = GetStr(root, "item");
             var blueprint = GetStr(root, "blueprint");

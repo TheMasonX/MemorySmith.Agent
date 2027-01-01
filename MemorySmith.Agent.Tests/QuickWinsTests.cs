@@ -59,6 +59,20 @@ public sealed class QuickWinsTests
     }
 
     [Test]
+    public void ParseDecision_HonorsExplicitDropIntent_WhenModelContradictsItselfWithAddressedNo()
+    {
+        var draft = ParseDecision("""{"addressed":"no","intent":"drop_item","item":"cobblestone","count":2}""");
+
+        Assert.That((draft!.Intent, draft.Item, draft.Count), Is.EqualTo(("drop_item", "cobblestone", 2)));
+    }
+
+    [Test]
+    public void ParseDecision_IgnoresChatter_WhenModelSaysNotAddressed()
+    {
+        Assert.That(ParseDecision("""{"addressed":"no","intent":"conversation","response":"hi"}"""), Is.Null);
+    }
+
+    [Test]
     public void PredictPlace_UsesBlockArgument_WhenMaterialIsAbsent()
     {
         var model = new WorldModel();
