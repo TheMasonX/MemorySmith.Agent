@@ -1,3 +1,4 @@
+import { URL } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
 
 const directory = new URL('../logs/',import.meta.url);
