@@ -32,6 +32,7 @@ import { shelterActivity } from './shelterActivity.js';
 
 import { createCompanion } from './companion.js';
 import { describeMissingRecipe } from './craftDiagnostics.js';
+import { craftMissingPrerequisites } from './craftPrerequisites.js';
 import { overheadHazard, selectHarvestTarget, harvestBatch, waitForPickup } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
@@ -1724,11 +1725,20 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       const itemEntry = bot.registry.itemsByName[itemName];
       if (!itemEntry) throw new Error(`Unknown item: ${itemName}`);
 
-      const recipes = bot.recipesFor(itemEntry.id, null, count, true);
+      let recipes = bot.recipesFor(itemEntry.id, null, count, true);
+      let prerequisites = [];
+      let prerequisiteSummary = [];      if (!recipes || recipes.length === 0) {
+        prerequisites = await craftMissingPrerequisites(bot, itemEntry.id, count, C.CRAFT_PREREQUISITE_MAX_DEPTH) ?? [];
+        recipes = bot.recipesFor(itemEntry.id, null, count, true);
+      }
       if (!recipes || recipes.length === 0) {
         const { message, missing } = describeMissingRecipe(bot, itemEntry.id, itemName, count);
         logStructured('warn', 'craft', message, { item: itemName, count, missing, correlationId });
         throw new Error(message);
+      }
+      if (prerequisites.length > 0) {
+        prerequisiteSummary = prerequisites.map(step => `${step.batches}x ${bot.registry.items[step.itemId]?.name ?? step.itemId}`);
+        logStructured('info', 'craft', `Crafted prerequisites for ${count}x ${itemName}: ${prerequisiteSummary.join(', ')}`, { item: itemName, prerequisites: prerequisiteSummary, correlationId });
       }
 
       const recipe = recipes[0];
@@ -1757,7 +1767,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // Planner counts are requested output units. Mineflayer counts batches.
       const batches = Math.ceil(count / (recipe.result.count || 1));
       await bot.craft(recipe, batches, craftingTable);
-      sendEvent('craftComplete', { item: itemName, count, correlationId });
+      sendEvent('craftComplete', { item: itemName, count, prerequisites: prerequisiteSummary, correlationId });
       console.log(`[craft] crafted ${count}x ${itemName}`);
       sendBotStatus(); // Sprint 35 P0-A: refresh inventory after crafting (no craftedItem event yet)
       break;
