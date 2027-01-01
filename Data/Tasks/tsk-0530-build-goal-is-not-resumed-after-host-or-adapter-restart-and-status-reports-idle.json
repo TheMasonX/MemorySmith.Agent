@@ -24,15 +24,21 @@
       "author": "anonymous",
       "body": "Correction to the description: the statement that progress is stored as in-memory facts was not verified against code. Verify with grep for the build goal store in AgentBackgroundService before fixing. The observed fact is only that no build goal was active after the 22:09 restart (no [plan] lines after reconnect).",
       "createdAtUtc": "2027-01-01T04:11:28.9067276Z"
+    },
+    {
+      "id": "c-db4e68e76a9d4a728a77d10ce37a64c5",
+      "author": "anonymous",
+      "body": "Operator note 21:57:35: \u0022he is done it before, this is a regression\u0022. Treat resume-after-restart as a regression guard with a test.",
+      "createdAtUtc": "2027-01-01T04:13:08.2457281Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:16.947407Z",
-  "updatedAtUtc": "2027-01-01T04:11:28.9067276Z",
+  "updatedAtUtc": "2027-01-01T04:13:08.2457281Z",
   "completedAtUtc": null,
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

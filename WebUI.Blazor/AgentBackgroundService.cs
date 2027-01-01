@@ -726,7 +726,7 @@ public sealed class AgentBackgroundService(
                         EnqueueReply(botName, message);
                     }
                     var invCount = _worldState.Inventory.Sum(kv => kv.Value);
-                    logger.LogInformation(
+                    logger.LogDebug(
                         "[status] received: gameMode={GameMode} creative={IsCreative} " +
                         "inventoryItems={InvCount} inventoryStale={IsStale} pos=({X},{Y},{Z})",
                         _worldState.GameMode ?? "unknown",

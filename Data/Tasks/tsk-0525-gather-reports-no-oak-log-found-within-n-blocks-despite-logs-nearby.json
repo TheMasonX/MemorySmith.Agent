@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-5fe14777ca654f908671e01896a5ca36",
+      "author": "anonymous",
+      "body": "Operator notes 21:42:39: \u0022there are plenty of logs nearby he could get without any tools\u0022; 21:42:16 \u0022he doesn t have oak logs, just planks\u0022; 21:47:27 \u0022about to say to get oak_log which is at 112,7,215\u0022. 140 WRN \u0022No oak_log found\u0022 in the log.",
+      "createdAtUtc": "2027-01-01T04:13:08.4869109Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:33.7417725Z",
-  "updatedAtUtc": "2027-01-01T04:03:33.7417725Z",
+  "updatedAtUtc": "2027-01-01T04:13:08.4869109Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0525-gather-reports-no-oak-log-found-within-n-blocks-despite-logs-nearby.json"
 }

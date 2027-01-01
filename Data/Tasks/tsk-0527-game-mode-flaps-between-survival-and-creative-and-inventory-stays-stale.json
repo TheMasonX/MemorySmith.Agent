@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-0c465e1eac0742a58c04181c45efac5a",
+      "author": "anonymous",
+      "body": "Log evidence 2026-12-31: status at 22:09:19 reported gameMode=creative, then 22:09:44 reported survival after the host restart. Operator note 20:17:06: \u0022I am actually in creative\u0022. Mode must come from the server, not a cached value.",
+      "createdAtUtc": "2027-01-01T04:13:08.09243Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:34.0395191Z",
-  "updatedAtUtc": "2027-01-01T04:03:34.0395191Z",
+  "updatedAtUtc": "2027-01-01T04:13:08.09243Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0527-game-mode-flaps-between-survival-and-creative-and-inventory-stays-stale.json"
 }

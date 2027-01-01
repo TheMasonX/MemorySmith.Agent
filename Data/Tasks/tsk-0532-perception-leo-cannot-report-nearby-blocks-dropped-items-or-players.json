@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-899f3069a3bf4918a5bea31800fb6da5",
+      "author": "anonymous",
+      "body": "Operator notes: 21:36:00 \u0022there is items next to him\u0022; 21:36:28 \u0022he should have known what blocks and items are near him\u0022; 20:28:22 \u0022It is night but peaceful\u0022 (world state misread); 20:27:59 \u0022He is not here\u0022 (player not visible).",
+      "createdAtUtc": "2027-01-01T04:13:08.357706Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:17.5603674Z",
-  "updatedAtUtc": "2027-01-01T04:11:17.5603674Z",
+  "updatedAtUtc": "2027-01-01T04:13:08.357706Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0532-perception-leo-cannot-report-nearby-blocks-dropped-items-or-players.json"
 }

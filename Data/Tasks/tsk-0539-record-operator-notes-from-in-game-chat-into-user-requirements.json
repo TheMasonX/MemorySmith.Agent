@@ -17,16 +17,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-707a0fa78670401f91c7dbe3f61c9b29",
+      "author": "anonymous",
+      "body": "Also record the test-harness notes from 20:18:26 (\u0022give or take items mid plan\u0022) and 20:19:54 (\u0022queue a few actions at a time\u0022). The harness notes are not player requirements but should be kept for test design.",
+      "createdAtUtc": "2027-01-01T04:13:08.6175892Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:18.517279Z",
-  "updatedAtUtc": "2027-01-01T04:11:18.517279Z",
+  "updatedAtUtc": "2027-01-01T04:13:08.6175892Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0539-record-operator-notes-from-in-game-chat-into-user-requirements.json"
 }
