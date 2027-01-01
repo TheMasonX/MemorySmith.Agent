@@ -475,6 +475,7 @@ public sealed class WebSocketBridge(string uri,
 
                 // Sprint 55 Wave B: environment query results.
                 "blocksQueried" => ParseBlocksQueried(root, now),
+                "blocksScanned" => ParseBlocksScanned(root, now),
 
                 "entitiesQueried" => ParseEntitiesQueried(root, now),
 
@@ -646,6 +647,32 @@ public sealed class WebSocketBridge(string uri,
             Blocks: blocks,
             From: new Position(GetInt(root, "fromX"), GetInt(root, "fromY"), GetInt(root, "fromZ")),
             To: new Position(GetInt(root, "toX"), GetInt(root, "toY"), GetInt(root, "toZ")),
+            CorrelationId: GetString(root, "correlationId"),
+            Timestamp: now);
+    }
+
+    private static BlocksScannedEvent ParseBlocksScanned(JsonElement root, DateTimeOffset now)
+    {
+        var blocks = new List<ScannedBlock>();
+        if (root.TryGetProperty("blocks", out var blocksArr) && blocksArr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var b in blocksArr.EnumerateArray())
+            {
+                blocks.Add(new ScannedBlock(
+                    X: GetInt(b, "x"),
+                    Y: GetInt(b, "y"),
+                    Z: GetInt(b, "z"),
+                    Name: GetString(b, "name") ?? "unknown",
+                    Distance: b.TryGetProperty("distance", out var d) && d.TryGetDouble(out var dv) ? dv : 0,
+                    Harvestable: b.TryGetProperty("harvestable", out var h) && h.ValueKind == JsonValueKind.True,
+                    Reason: GetString(b, "reason")));
+            }
+        }
+
+        return new BlocksScannedEvent(
+            Block: GetString(root, "block") ?? "unknown",
+            Radius: GetInt(root, "radius"),
+            Blocks: blocks,
             CorrelationId: GetString(root, "correlationId"),
             Timestamp: now);
     }

@@ -312,6 +312,13 @@ public sealed class AgentBackgroundService(
     private string? _lastSubstituteOfferBlock;
     private DateTimeOffset _lastSubstituteOfferAt = DateTimeOffset.MinValue;
 
+    // Spatial recovery: an empty mine triggers up to this many scans per block before the
+    // substitute offer. Any successful mine clears the counts, since that is progress.
+    private const int MaxScanRecoveriesPerBlock = 2;
+    private const int ScanRecoveryRadius = 64;
+    private readonly Dictionary<string, int> _scanRecoveryCounts = new(StringComparer.OrdinalIgnoreCase);
+    private BlockNotFoundEvent? _pendingScanRecovery;
+
     // Sprint 40 P0-B: CancellationTokenSource for the active connection, used to
     // force reconnection when a KickedEvent is received (the WebSocket stays alive
     // but the Mineflayer bot is dead). Set by ExecuteAsync, read by ProcessEventsAsync.
@@ -760,8 +767,8 @@ public sealed class AgentBackgroundService(
                         e.Count, itemKey,
                         e.Pos.X, e.Pos.Y, e.Pos.Z,
                         e.BlockPosition.X, e.BlockPosition.Y, e.BlockPosition.Z);
-                    // A dig is progress. Only release the in-flight slot after the
-                    // entire mining loop has finished collecting drops.
+                    // Real progress resets the scan budget for every block.
+                    _scanRecoveryCounts.Clear();
                     break;
 
                 case MineCompleteEvent:
@@ -1028,6 +1035,14 @@ public sealed class AgentBackgroundService(
                         "[query] entitiesQueried: {Count} entities within {Radius} blocks (filter={Filter})",
                         eqe.Entities.Count, eqe.Radius, eqe.EntityTypeFilter ?? "none");
                     CompleteCorrelatedActionByTool(ActionProtocol.QueryEntities);
+                    break;
+
+                case BlocksScannedEvent bse:
+                    logger.LogInformation(
+                        "[scan] blocksScanned: {Block} radius={Radius} found={Count} harvestable={Harvestable}",
+                        bse.Block, bse.Radius, bse.Blocks.Count, bse.Blocks.Count(b => b.Harvestable));
+                    CompleteCorrelatedActionByTool(ActionProtocol.ScanBlocks);
+                    MineScannedBlockOrOffer(bse);
                     break;
 
                 // Sprint 55 Wave B: passive entity observation — threat detection.
@@ -1964,6 +1979,51 @@ public sealed class AgentBackgroundService(
         _queue.Enqueue(ActionFactory.Create("Chat", ("message", message)));
     }
 
+    /// <summary>
+    /// Queues a spatial scan around the bot before the substitute offer, so a nearby block
+    /// that the deterministic search missed can still be mined by explicit position.
+    /// Returns false when the per-block scan budget is spent.
+    /// </summary>
+    private bool TryScheduleScanRecovery(BlockNotFoundEvent bnf)
+    {
+        var used = _scanRecoveryCounts.GetValueOrDefault(bnf.Block);
+        if (used >= MaxScanRecoveriesPerBlock) return false;
+
+        _scanRecoveryCounts[bnf.Block] = used + 1;
+        _pendingScanRecovery = bnf;
+        logger.LogInformation("[scan] No {Block} found by search; scanning nearby ({Attempt}/{Max}).",
+            bnf.Block, used + 1, MaxScanRecoveriesPerBlock);
+        _queue.Enqueue(ActionFactory.Create("ScanBlocks",
+            ("block", bnf.Block), ("radius", ScanRecoveryRadius)));
+        return true;
+    }
+
+    /// <summary>
+    /// Mines the first harvestable block from a scan that answers a pending miss.
+    /// Offers substitutes when the scan found nothing harvestable.
+    /// </summary>
+    private void MineScannedBlockOrOffer(BlocksScannedEvent bse)
+    {
+        if (_pendingScanRecovery is not { } pending
+            || !string.Equals(pending.Block, bse.Block, StringComparison.OrdinalIgnoreCase))
+            return;
+        _pendingScanRecovery = null;
+
+        var target = bse.Blocks.FirstOrDefault(b => b.Harvestable);
+        if (target is null)
+        {
+            logger.LogInformation("[scan] {Block}: {Count} found nearby, none harvestable.",
+                bse.Block, bse.Blocks.Count);
+            OfferSubstitutes(pending);
+            return;
+        }
+
+        logger.LogInformation("[scan] Mining {Block} at ({X},{Y},{Z}) from scan.",
+            target.Name, target.X, target.Y, target.Z);
+        _queue.Enqueue(ActionFactory.Create("MineBlock",
+            ("block", bse.Block), ("count", 1), ("x", target.X), ("y", target.Y), ("z", target.Z)));
+    }
+
     private void TryRouteAsError(WorldEvent worldEvent)
     {
         string? errMsg = null;
@@ -1980,7 +2040,7 @@ public sealed class AgentBackgroundService(
                 ? pci : 0;
             _worldState = _worldState.With(b =>
                 b.SetFact(countKey, (prevCount + 1).ToString(), FactSource.Observed));
-            OfferSubstitutes(bnf);
+            if (!TryScheduleScanRecovery(bnf)) OfferSubstitutes(bnf);
         }
         else if (worldEvent is ErrorEvent err)
         {

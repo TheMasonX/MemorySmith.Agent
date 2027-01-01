@@ -53,6 +53,12 @@ export const REACHABLE_BLOCK_MAX_CANDIDATES     = 20;
 export const REACHABLE_BLOCK_PATH_TIMEOUT_MS    = 5000;
 export const REACHABLE_BLOCK_GOTO_TOLERANCE     = 2;
 
+// ── Spatial block scan (scanBlocks) ──────────────────────────────────────────
+// Lists the nearest matching blocks with a harvest verdict, so the planner can mine one explicitly.
+
+export const SCAN_BLOCKS_CANDIDATE_LIMIT        = 32;
+export const SCAN_BLOCKS_MAX_RESULTS            = 8;
+
 // ── Entity observation (Sprint 55 Wave B) ─────────────────────────────────
 
 /** Radius (blocks) within which hostile entities are reported. */

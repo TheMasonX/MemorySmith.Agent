@@ -176,6 +176,24 @@ public sealed record BlockNotFoundEvent(
     IReadOnlyDictionary<string, int>? Alternatives = null)
     : WorldEvent(Timestamp);
 
+/// <summary>
+/// Result of a spatial block scan. Blocks are sorted by distance. <c>Harvestable</c> is false
+/// when the block is in a built structure or has a hazard above it; <c>Reason</c> says which.
+/// </summary>
+public sealed record BlocksScannedEvent(
+    string Block,
+    int Radius,
+    IReadOnlyList<ScannedBlock> Blocks,
+    string? CorrelationId,
+    DateTimeOffset Timestamp) : WorldEvent(Timestamp);
+
+public sealed record ScannedBlock(
+    int X, int Y, int Z,
+    string Name,
+    double Distance,
+    bool Harvestable,
+    string? Reason);
+
 public sealed record CraftCompleteEvent(string Item, int Count, DateTimeOffset Timestamp)
     : WorldEvent(Timestamp);
 

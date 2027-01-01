@@ -355,6 +355,7 @@ if (agentEnabled)
         // Sprint 55 Wave B: environment query tools.
         d.Register(new QueryBlocksTool(world));
         d.Register(new QueryEntitiesTool(world));
+        d.Register(new ScanBlocksTool(world));
         d.Register(new ConsumeTool(world));
         d.Register(new EquipArmorTool(world));
         if (sp.GetService<IWikiSource>() is { } wiki)

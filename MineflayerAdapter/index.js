@@ -33,7 +33,7 @@ import { shelterActivity } from './shelterActivity.js';
 import { createCompanion } from './companion.js';
 import { describeMissingRecipe } from './craftDiagnostics.js';
 import { craftMissingPrerequisites, waitForInventoryGain } from './craftPrerequisites.js';
-import { overheadHazard, selectHarvestTarget, diagnoseMissingHarvest, harvestBatch, waitForPickup } from './harvestTargets.js';
+import { overheadHazard, selectHarvestTarget, diagnoseMissingHarvest, harvestBatch, waitForPickup, acceptableBlockIds, scanHarvestCandidates, explicitTargetRefusal } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
@@ -330,7 +330,7 @@ wss.on('connection', (ws) => {
 
     // Observations and ordinary replies can run during long actions.
     // Slash commands must remain serialized with other world changes.
-    if (msg.action === 'status' || msg.action === 'queryBlocks' || msg.action === 'queryEntities' ||
+    if (msg.action === 'status' || msg.action === 'queryBlocks' || msg.action === 'queryEntities' || msg.action === 'scanBlocks' ||
         (msg.action === 'chat' && typeof msg.arguments?.message === 'string' &&
           !msg.arguments.message.trimStart().startsWith('/'))) {
       dispatch(msg).catch(error => sendEvent('actionFailed', {
@@ -917,10 +917,11 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       const digFailures = new Map();
       const minHarvestY = shortName === 'dirt' ? Math.floor(bot.entity.position.y) - 1 : -Infinity;
-      const acceptableIds = shortName === "#logs" ? logIds(bot) : (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
-        .map(name => bot.registry.blocksByName[name]?.id).filter(id => id != null);
+      const acceptableIds = acceptableBlockIds(bot, shortName);
       if (!acceptableIds.length) throw new Error("No compatible log recipe in this version");
       let blockTargetPos = null;
+      // A scan-then-mine names one exact block. It is consumed by the first iteration.
+      let explicitPos = [args.x, args.y, args.z].every(Number.isInteger) ? toVec3(args.x, args.y, args.z) : null;
 
       while (mined < count && !batch.satisfied()) {
         // Sprint 18: check stop flag at start of each iteration
@@ -932,7 +933,15 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           return; // Exit dispatch — don't send a normal completion event
         }
 
-        const targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY);
+        let targetPos;
+        if (explicitPos) {
+          const refusal = explicitTargetRefusal(bot, acceptableIds, explicitPos, digFailures);
+          if (refusal) throw new Error(`${shortName} at (${explicitPos.x},${explicitPos.y},${explicitPos.z}) ${refusal}`);
+          targetPos = { ...explicitPos, blockName: bot.blockAt(explicitPos).name };
+          explicitPos = null;
+        } else {
+          targetPos = selectHarvestTarget(bot, acceptableIds, digFailures, minHarvestY);
+        }
         if (!targetPos) {
           console.log(`[mine] no ${shortName} found (mined ${mined}/${count})`);
           const isLogBlock = shortName === '#logs' || shortName.endsWith('_log');
@@ -1987,6 +1996,21 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         x: x1, y: y1, z: z1, found: blocks.length, name: block?.name ?? 'air', correlationId,
       });
       sendEvent('blocksQueried', { blocks, fromX: x1, fromY: y1, fromZ: z1, toX: x1, toY: y1, toZ: z1, correlationId });
+      break;
+    }
+
+    case 'scanBlocks': {
+      // Read-only: lists nearest matching blocks with a harvest verdict so the planner can mine one explicitly.
+      const { block: blockName, radius = C.MINE_SEARCH_RADIUS_FAR, limit = C.SCAN_BLOCKS_MAX_RESULTS } = args;
+      if (!blockName) throw new Error('scanBlocks requires block name');
+      const shortName = blockName.replace('minecraft:', '');
+      const ids = acceptableBlockIds(bot, shortName);
+      if (!ids.length) throw new Error(`Unknown block: ${blockName}`);
+      const blocks = scanHarvestCandidates(bot, ids, Math.min(radius, C.MINE_SEARCH_RADIUS_FAR), limit);
+      logStructured('info', 'scanBlocks', 'result', {
+        block: shortName, found: blocks.length, harvestable: blocks.filter(b => b.harvestable).length,
+      });
+      sendEvent('blocksScanned', { block: shortName, radius, blocks, correlationId });
       break;
     }
 

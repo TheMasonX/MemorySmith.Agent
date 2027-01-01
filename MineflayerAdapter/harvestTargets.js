@@ -1,5 +1,13 @@
 import * as C from './config.js';
 import { canHarvest } from './harvestPolicy.js';
+import { logIds } from './craftingStation.js';
+
+// Registry ids a mine or scan of this block name may accept (aliases included).
+export function acceptableBlockIds(bot, shortName) {
+  if (shortName === '#logs') return logIds(bot);
+  return (C.BLOCK_MINING_ALIASES[shortName] ?? [shortName])
+    .map(name => bot.registry.blocksByName[name]?.id).filter(id => id != null);
+}
 
 const falling = /^(?:sand|red_sand|gravel|anvil|chipped_anvil|damaged_anvil|dragon_egg|.+_concrete_powder)$/;
 
@@ -33,6 +41,36 @@ export function selectHarvestTarget(bot, matching, failures, minY = -Infinity) {
     }
   }
   return null;
+}
+
+// Returns why an explicitly named block cannot be mined, or null when it can.
+export function explicitTargetRefusal(bot, matching, pos, failures) {
+  const block = bot.blockAt(pos);
+  if (!block || !matching.includes(block.type)) return 'is not a matching block';
+  if ((failures.get([pos.x, pos.y, pos.z].join()) ?? 0) >= C.MAX_DIG_FAILURES) return 'already failed to dig';
+  if (!canHarvest(bot, pos)) return 'is in a built structure';
+  const hazard = overheadHazard(bot, pos);
+  return hazard ? `has a hazard above (${hazard})` : null;
+}
+
+// Nearest matching blocks with a harvest verdict: reason is null when harvestable,
+// otherwise 'structure' or the overhead hazard name. Read-only.
+export function scanHarvestCandidates(bot, matching, maxDistance, limit) {
+  const feet = bot.entity.position;
+  return bot.findBlocks({ matching, maxDistance, count: C.SCAN_BLOCKS_CANDIDATE_LIMIT })
+    .map(pos => {
+      const block = bot.blockAt(pos);
+      const reason = !canHarvest(bot, pos) ? 'structure' : overheadHazard(bot, pos);
+      return {
+        x: pos.x, y: pos.y, z: pos.z,
+        name: block?.name ?? 'unknown',
+        distance: Math.round(pos.distanceTo(feet) * 100) / 100,
+        harvestable: reason === null,
+        reason,
+      };
+    })
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, limit);
 }
 
 // Explains an empty search: candidates of the wanted block that the structure guard

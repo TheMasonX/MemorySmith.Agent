@@ -18,7 +18,10 @@ public sealed class MineBlockTool(IWorldAdapter worldAdapter) : ITool
           "properties": {
             "block": { "type": "string", "description": "Block name to mine, e.g. minecraft:oak_log" },
             "count": { "type": "integer", "description": "Number of blocks to mine (default: 1)" },
-            "forShelter": { "type": "boolean" }
+            "forShelter": { "type": "boolean" },
+            "x": { "type": "integer", "description": "Exact block X to mine (optional; requires y and z)" },
+            "y": { "type": "integer", "description": "Exact block Y to mine (optional; requires x and z)" },
+            "z": { "type": "integer", "description": "Exact block Z to mine (optional; requires x and y)" }
           },
           "required": ["block"]
         }
@@ -43,7 +46,20 @@ public sealed class MineBlockTool(IWorldAdapter worldAdapter) : ITool
         if (arguments.TryGetProperty("forShelter", out var shelter) && shelter.ValueKind == JsonValueKind.True)
             action.Arguments["forShelter"] = true;
 
+        bool hasX = arguments.TryGetProperty("x", out var xEl);
+        bool hasY = arguments.TryGetProperty("y", out var yEl);
+        bool hasZ = arguments.TryGetProperty("z", out var zEl);
+        bool hasExact = hasX && hasY && hasZ;
+        if (hasExact)
+        {
+            action.Arguments["x"] = xEl.GetInt32();
+            action.Arguments["y"] = yEl.GetInt32();
+            action.Arguments["z"] = zEl.GetInt32();
+        }
+
         await worldAdapter.SendActionAsync(action, cancellationToken);
-        return new ToolResult(true, $"MineBlock({block}, {count}) dispatched.");
+        return new ToolResult(true, hasExact
+            ? $"MineBlock({block}, {count}) at ({action.Arguments["x"]},{action.Arguments["y"]},{action.Arguments["z"]}) dispatched."
+            : $"MineBlock({block}, {count}) dispatched.");
     }
 }

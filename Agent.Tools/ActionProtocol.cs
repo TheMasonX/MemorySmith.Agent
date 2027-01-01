@@ -53,4 +53,8 @@ public static class ActionProtocol
     /// <summary>Sprint 55 Wave B: Query nearby entities (mobs, players, items).
     /// Returns entity types, positions, and health. Node.js action: <c>queryEntities</c>.</summary>
     public const string QueryEntities = "queryEntities";
+
+    /// <summary>Spatial block scan: lists nearest matching blocks with a harvest verdict
+    /// so an explicit mine can target one of them. Node.js action: <c>scanBlocks</c>.</summary>
+    public const string ScanBlocks = "scanBlocks";
 }
