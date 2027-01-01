@@ -100,6 +100,15 @@ public sealed class ChatInterpreter : IChatInterpreter
         if (IsDirectCommand(message, botName, @"are you (?:safe|sheltered|in shelter)(?: now)?|shelter status", allowQuestion: true))
             return Task.FromResult<IntentDraft?>(new IntentDraft("yes", "status", null, null, null, null, null, null,
                 1.0, null, SurvivalStatus.Describe(state)));
+        if (IsDirectCommand(message, botName,
+            @"where are we|(?:give|show|tell)(?: me)? (?:both|our)(?: exact)? (?:coords|coordinates|positions)(?: for us)?|(?:both|our)(?: exact)? (?:coords|coordinates|positions)(?: for us)?",
+            allowQuestion:true))
+        {
+            var player = playerPosition is null ? "I can't see your position." :
+                $"You're at ({playerPosition.X}, {playerPosition.Y}, {playerPosition.Z}).";
+            return Task.FromResult<IntentDraft?>(new IntentDraft("yes","status",null,null,null,null,null,null,1,null,
+                $"I'm at ({botPosition.X}, {botPosition.Y}, {botPosition.Z}). {player}"));
+        }
         var pickaxe = Regex.Match(message.Trim(),
             $@"^(?:{Regex.Escape(botName)}[,!: ]+)?(?:please +)?(?:craft|make) +(?:(?:me +)?(?:a|an|one|1) +)?(?<tier>wood(?:en)?|stone|iron|diamond)[ _]+pickaxe[.! ]*$",
             RegexOptions.IgnoreCase);
@@ -323,6 +332,10 @@ public sealed class ChatInterpreter : IChatInterpreter
         if (Regex.IsMatch(message, $@"^(?:{namePattern}[,:! ]+)?(?:please +)?(?:patrol(?: the area| around here)?|explore nearby|do your own thing)[.!? ]*$", RegexOptions.IgnoreCase))
             return new IntentDraft("yes", "patrol", null, null, null, null, null, null,
                 1.0, null, "I'll patrol nearby. Say stop when you want me to stay put.");
+
+        if (IsDirectCommand(message,botName,@"(?:dig your way out|get (?:yourself )?out(?: of (?:that|the|this) (?:hole|shelter))?|leave (?:the |your )?shelter)"))
+            return new IntentDraft("yes","navigate",null,null,null,null,null,null,1,null,
+                "I'll try to get out and come to you.");
 
         // A rendezvous ends on arrival. Following stays active as the player moves.
         if (IsDirectCommand(message, botName,

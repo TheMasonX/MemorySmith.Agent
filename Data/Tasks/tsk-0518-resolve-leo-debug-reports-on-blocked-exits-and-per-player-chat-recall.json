@@ -1,0 +1,36 @@
+﻿{
+  "id": "tsk-0518-resolve-leo-debug-reports-on-blocked-exits-and-per-player-chat-recall",
+  "key": "TSK-0518",
+  "title": "Resolve Leo DEBUG reports on blocked exits and per-player chat recall",
+  "description": "At 19:57-19:59 a stone ledge blocked straight egress and short follow-ups lost context. Check ownership, stair/turn exits, coordinate replies and recent per-player recall across restart on 62677.",
+  "type": "Task",
+  "status": "Done",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-26b54440bcc84db7bd9a334e98c94c40",
+      "author": "anonymous",
+      "body": "Live Survival 62677. Restored verified owned shelter at 87 4 108. Leo opened the roof and south upper plank, using lower wall as stair without removing the outside stone or crafting table. Completed ~81-block trip within 1.5 blocks of TheMasonX23. Live chat gave both coordinates while moving, quoted the correct prior player turn, and recalled a second prior message after host restart. DEBUG and slash lines excluded. Recent inbound recall bounded by activity retention and chat buffer. 966 .NET, 41 Node tests and lint passed. Slimes reduced health after arrival. Leo sheltered at 119 4 194; fixed unsafe-food selection.",
+      "createdAtUtc": "2027-01-01T02:06:52.4941309Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T02:06:41.9219252Z",
+  "updatedAtUtc": "2027-01-01T02:06:52.5915469Z",
+  "completedAtUtc": "2027-01-01T02:06:52.5915469Z",
+  "revision": 3,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0518-resolve-leo-debug-reports-on-blocked-exits-and-per-player-chat-recall.json"
+}

@@ -43,7 +43,7 @@ public static class ChatContext
         }
         if (goal != "idle" && state.Facts.GetValueOrDefault("lastFailure") is string failure)
             prompt.AppendLine().Append("Last obstacle: ").Append(failure);
-        if (danger || nearby || build || Mentions("here|there|position|location|coordinates|move|north|east|west|south|come|stay|route|jump"))
+        if (danger || nearby || build || Mentions("here|there|position|positions|location|coordinates|coords|both|us|move|north|east|west|south|come|stay|route|jump"))
         {
             prompt.AppendLine().Append($"Your position: ({origin.X},{origin.Y},{origin.Z}). North is -Z, east is +X.");
             if (player is not null)

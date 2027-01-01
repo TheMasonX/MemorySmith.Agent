@@ -12,7 +12,7 @@ export function rememberExit(bot, feet, underground) {
     surface:feet.offset(2*x,0,2*z),
     cells:[snapshot(feet.offset(x,1,z)),snapshot(feet.offset(x,0,z))]
   })).filter(exit=>exit.cells.every(c=>c.name && c.name !== 'air' && c.name !== 'crafting_table'));
-  shelters.set(bot,{feet,underground,exits,cells:underground ? [snapshot(feet.offset(0,2,0))] : []});
+  shelters.set(bot,{feet,underground,exits,roof:snapshot(feet.offset(0,2,0)),cells:underground ? [snapshot(feet.offset(0,2,0))] : []});
 }
 
 export function stationWall(bot) {
@@ -61,6 +61,40 @@ async function fillStep(bot, feet, check) {
     throw new Error('Could not confirm refuge step');
 }
 
+function chooseExit(bot,record) {
+  const owned = record.exits.filter(e=>e.cells.every(c=>bot.blockAt(c.position)?.name===c.name));
+  const clear = p=>[p,p.plus(up)].every(q=>bot.blockAt(q)?.name==='air');
+  const straight = owned.find(e=>clear(e.surface));
+  if (straight) return straight;
+
+  // A one-block ledge can be a stair. Open the roof for jump clearance,
+  // leave the lower wall in place, and never mine the obstacle outside.
+  const roof = record.roof;
+  if (roof?.name && roof.name!=='air' && bot.blockAt(roof.position)?.name===roof.name &&
+      bot.blockAt(roof.position.plus(up))?.name==='air') {
+    for (const e of owned) {
+      const step = e.cells[0].position;
+      if (!clear(step.plus(up))) continue;
+      for (const height of [1,2]) {
+        const landing = e.surface.offset(0,height,0);
+        if (clear(landing) && bot.blockAt(landing.minus(up))?.boundingBox==='block')
+          return {surface:landing,cells:[roof,e.cells[0]]};
+      }
+    }
+  }
+  // The space directly ahead may be blocked while a left or right turn is open.
+  for (const e of owned) {
+    const doorway = e.cells[1].position;
+    const d = doorway.minus(record.feet);
+    for (const sign of [-1,1]) {
+      const turn = doorway.offset(sign*d.z,0,sign*d.x);
+      if (clear(turn) && bot.blockAt(turn.minus(up))?.boundingBox==='block')
+        return {surface:turn,cells:e.cells};
+    }
+  }
+  return null;
+}
+
 // Leaving is tied to a new travel request. Dawn alone does not mean it is safe.
 export async function leaveShelter(bot, stopped, hostiles, playerCommand = false) {
   let record = shelters.get(bot);
@@ -89,8 +123,7 @@ export async function leaveShelter(bot, stopped, hostiles, playerCommand = false
     const recoverable = capName === 'dirt' || capName === 'grass_block' ? 1 : 0;
     if (dirtCount + recoverable < 3) return forgetExit(bot);
   }
-  const exit = record.exits?.find(e=>e.cells.every(c=>bot.blockAt(c.position)?.name===c.name) &&
-    [e.surface,e.surface.plus(up)].every(p=>bot.blockAt(p)?.name==='air'));
+  const exit = underground ? null : chooseExit(bot,record);
   if (!underground && !exit) throw new Error('Shelter exit changed or obstructed');
   const surface = underground ? feet.offset(0,3,0) : exit.surface;
   const cells = underground ? record.cells : exit.cells;

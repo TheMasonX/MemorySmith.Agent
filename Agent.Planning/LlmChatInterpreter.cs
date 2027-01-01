@@ -55,6 +55,24 @@ public sealed class LlmChatInterpreter(
             return null;
         }
 
+        if (quick is not null && history is not null && Regex.IsMatch(effective.Trim(),
+            $@"^(?:{Regex.Escape(botName)}[,! ]+)?(?:what did I (?:just |last )?(?:say|ask)(?: you)?|what was my last (?:message|question)|repeat my last message)[?!. ]*$",
+            RegexOptions.IgnoreCase))
+        {
+            var previous = history.LastMessage(username);
+            history.Record(username,effective);
+            return new IntentDraft("yes","status",null,null,null,null,null,null,1,null,
+                previous is null ? "I don't have an earlier message from you." :
+                $"You said “{previous[..Math.Min(previous.Length,190)]}”");
+        }
+        if (quick is not null && history?.LastMessage(username) is string last &&
+            Regex.IsMatch(effective.Trim(), $@"^(?:{Regex.Escape(botName)}[,! ]+)?(?:for us|both of us|for both of us|both please)[?!. ]*$",RegexOptions.IgnoreCase) &&
+            Regex.IsMatch(last, @"\b(coords|coordinates|positions|where are we)\b",RegexOptions.IgnoreCase))
+        {
+            history.Record(username,effective);
+            return await patternFallback.InterpretAsync(username, $"{botName}, where are we?", botName,
+                onlinePlayers, botPosition, playerPosition, state, ct);
+        }
         var prior = history?.RelevantTo(username, botName, effective);
         history?.Record(username, effective);
         if (quick?.Intent is "craft" or "cancel" or "status" or "help" or "navigate" or "patrol" or "remember" or "survive_night" or "take_shelter" or "consume" or "equip_armor")

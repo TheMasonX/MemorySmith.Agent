@@ -11,7 +11,7 @@ namespace Agent.Planning;
 /// A single turn in the conversation: who said what.
 /// The <c>Speaker</c> is either a player username or the bot's name.
 /// </summary>
-public sealed record ChatTurn(string Speaker, string Message, DateTimeOffset Timestamp);
+public sealed record ChatTurn(string Speaker, string Message, DateTimeOffset Timestamp, string? Listener = null);
 
 /// <summary>
 /// Thread-safe, bounded rolling buffer of recent chat turns.
@@ -54,7 +54,7 @@ public sealed class ChatHistory
 
     public ChatHistory(int maxTurns = MaxTurnsDefault)
     {
-        _maxTurns = maxTurns;
+        _maxTurns = Math.Max(1,maxTurns);
     }
 
     /// <summary>Number of turns currently stored (up to <c>maxTurns</c>).</summary>
@@ -70,9 +70,14 @@ public sealed class ChatHistory
     /// <summary>
     /// Records a new turn. If the buffer is full, the oldest turn is dropped.
     /// </summary>
-    public void Record(string speaker, string message)
+    public string? LastMessage(string speaker) => Volatile.Read(ref _buffer)
+        .LastOrDefault(t => t.Listener is null && string.Equals(t.Speaker,speaker,StringComparison.OrdinalIgnoreCase))?.Message;
+
+    public void Record(string speaker, string message, string? listener = null, DateTimeOffset? timestamp = null)
     {
-        var turn = new ChatTurn(speaker, message, DateTimeOffset.UtcNow);
+        if (string.IsNullOrWhiteSpace(message) || message.TrimStart().StartsWith('/') ||
+            message.TrimStart().StartsWith("[DEBUG]",StringComparison.OrdinalIgnoreCase)) return;
+        var turn = new ChatTurn(speaker, message, timestamp ?? DateTimeOffset.UtcNow, listener);
         while (true)
         {
             var current = Volatile.Read(ref _buffer);
@@ -111,7 +116,8 @@ public sealed class ChatHistory
             .Select(m => m.Value).Where(t => t is not ("the" or "and" or "you" or "what" or "are" or "can" or "that"))
             .ToHashSet();
         var turns = Volatile.Read(ref _buffer);
-        var prior = turns.Where(t => t.Speaker == speaker || t.Speaker == bot).TakeLast(4).ToArray();
+        var prior = turns.Where(t => t.Speaker == speaker || (t.Speaker == bot && t.Listener == speaker))
+            .TakeLast(4).ToArray();
         ChatTurn[] facts;
         lock (_factLock) facts = [.. _facts];
         var matches = facts.Reverse()
@@ -119,8 +125,12 @@ public sealed class ChatHistory
                 t.Message.ToLowerInvariant(), @"[\p{L}\d]{3,}").Select(m => m.Value).Distinct().Count(terms.Contains)))
             .Where(m => m.Score > 0).OrderByDescending(m => m.Score).Take(3).Select(m => m.Turn);
         var continuation = System.Text.RegularExpressions.Regex.IsMatch(message,
-            @"(?i)\b(it|that|there|those|again|continue|same|previous|before|earlier|also|yes|no|why|them|more)\b");
-        var selected = matches.Concat(continuation ? prior : []).Select(t =>
+            @"(?i)\b(it|that|there|those|again|continue|same|previous|before|earlier|also|yes|no|why|them|more|both|us|said|say|asked|last|just|coords)\b");
+        var recent = prior.LastOrDefault()?.Timestamp > DateTimeOffset.UtcNow.AddMinutes(-3)
+            && (prior.Any(t => t.Listener == speaker) || prior.Any(t =>
+                System.Text.RegularExpressions.Regex.Matches(t.Message.ToLowerInvariant(), @"[\p{L}\d]{3,}")
+                    .Any(m => terms.Contains(m.Value))));
+        var selected = matches.Concat(continuation ? prior : recent ? prior.TakeLast(2) : []).Select(t =>
             $"{t.Speaker}: {t.Message[..Math.Min(220, t.Message.Length)].ReplaceLineEndings(" ")}").ToArray();
         return selected.Length == 0 ? null : "Relevant prior context:\n" + string.Join("\n", selected);
     }

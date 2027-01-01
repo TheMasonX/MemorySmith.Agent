@@ -67,3 +67,23 @@ test('choose another owned wall when the east side is blocked',async()=>{
   await leaveShelter(bot,()=>false,new Set());
   assert.deepEqual(dug,[feet.offset(0,1,1),feet.offset(0,0,1)]);
 });
+
+test('boxed shelter with stone at head height uses the owned wall as a stair',async()=>{
+  const feet = new Vec3(87,4,108);
+  const dug = [];
+  const bot = {
+    game:{gameMode:'survival'},health:20,entity:{position:feet},entities:{},
+    blockAt(p) {
+      const {x,y,z}=p.minus(feet);
+      const south = z===2 && x===0;
+      const name = south ? (y===1?'stone':'air') :
+        (x===0 && z===1 && y>=2 || y>=3) ? 'air' :
+          (Math.abs(x)+Math.abs(z)<=1 ? 'oak_planks':'dirt');
+      return {name,position:p,boundingBox:name==='air'?'empty':'block'};
+    },
+    dig:async b=>dug.push(b.position)
+  };
+  rememberExit(bot,feet,false);
+  await leaveShelter(bot,()=>false,new Set(),true);
+  assert.deepEqual(dug,[feet.offset(0,2,0),feet.offset(0,1,1)]);
+});

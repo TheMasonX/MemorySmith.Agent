@@ -37,6 +37,38 @@ public sealed class LlmChatInterpreterTests
     // ── Distance gate ───────────────────────────────────────────────────────────────────────
 
     [Test]
+    public async Task RecallUsesPreviousPlayerMessageAndSkipsDiagnostics()
+    {
+        var history = new ChatHistory();
+        var interp = new LlmChatInterpreter(new NullLlmProvider(),new ChatInterpreter(DefaultOpts),
+            new ChatRateLimiter(DefaultOpts),DefaultOpts,history);
+        var first = await interp.InterpretAsync("Alex","give both exact coords",BotName,1,
+            BotAtOrigin,PlayerNear,EmptyState);
+        Assert.That(first!.Response,Does.Contain("(0, 64, 0)").And.Contain("(10, 64, 10)"));
+        var followup = await interp.InterpretAsync("Alex","for us",BotName,1,
+            BotAtOrigin,new Position(12,65,14),EmptyState);
+        Assert.That(followup!.Response, Does.Contain("(12, 65, 14)"));
+        history.Record("Sam","other request");
+        history.Record(BotName,"private reply","Sam");
+        history.Record("Alex","[DEBUG] stuck");
+        history.Record("Alex","/help");
+        var context = history.RelevantTo("Alex",BotName,"for us");
+        Assert.That(context,Does.Contain("give both exact coords").And.Not.Contain("private reply").And.Not.Contain("DEBUG"));
+        var recall = await interp.InterpretAsync("Alex","what did I just say?",BotName,1,
+            BotAtOrigin,PlayerNear,EmptyState);
+        Assert.That(recall!.Response,Does.Contain("for us"));
+    }
+
+    [TestCase("dig your way out")]
+    [TestCase("get yourself out of that hole")]
+    public async Task EscapeRequestsUseMovement(string text)
+    {
+        var result = await MakeInterpreter(null).InterpretAsync("Alex",text,BotName,1,
+            BotAtOrigin,PlayerNear,EmptyState);
+        Assert.That(result!.Intent,Is.EqualTo("navigate"));
+    }
+
+    [Test]
     public async Task FarPlayer_MultiPlayer_NotAddressed_IsIgnored()
     {
         var interp = MakeInterpreter(null);

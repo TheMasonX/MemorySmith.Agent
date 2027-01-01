@@ -246,7 +246,18 @@ if (agentEnabled)
     // Sprint 52: ChatHistory uses configurable max turns (default 30).
     // Future TSK-0169 will add character-length-based eviction.
     builder.Services.AddSingleton<ChatHistory>(
-        _ => new ChatHistory(chatOpts.ChatHistoryMaxTurns));
+        sp =>
+        {
+            var history = new ChatHistory(chatOpts.ChatHistoryMaxTurns);
+            foreach (var entry in sp.GetRequiredService<ActivityLog>().Query(ActivityKinds.ChatIn, limit:100))
+            {
+                if (entry.Data is not { ValueKind: System.Text.Json.JsonValueKind.Object } data ||
+                    !data.TryGetProperty("username", out var name) || !data.TryGetProperty("message", out var text) ||
+                    name.ValueKind != System.Text.Json.JsonValueKind.String || text.ValueKind != System.Text.Json.JsonValueKind.String) continue;
+                history.Record(name.GetString()!, text.GetString()!, timestamp:entry.TimestampUtc);
+            }
+            return history;
+        });
     var legacyModel = chatSection["Model"];
     if (!string.IsNullOrWhiteSpace(legacyModel) && string.IsNullOrWhiteSpace(chatSection["LlmModel"]))
         chatOpts = chatOpts with { LlmModel = legacyModel };

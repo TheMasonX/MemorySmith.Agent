@@ -1406,7 +1406,7 @@ public sealed class AgentBackgroundService(
         // Sprint 52: record the bot's response in chat history so the LLM
         // maintains conversational context across turns.
         if (pendingResponse is not null)
-            _chatHistory?.Record(botName, pendingResponse);
+            _chatHistory?.Record(botName, pendingResponse, chat.Username);
 
         if (intent.Intent is "cancel" or "navigate" or "take_shelter" or "survive_night" or "patrol"
             or "gather" or "build" or "craft" or "place" or "smelt")
@@ -1447,9 +1447,9 @@ public sealed class AgentBackgroundService(
                         });
                         _ = PushChatToDashboardAsync("bot", botName, blockedMsg);
                         if (pendingResponse is not null)
-                            _chatHistory?.Record(botName, pendingResponse);
+                            _chatHistory?.Record(botName, pendingResponse, chat.Username);
                         else
-                            _chatHistory?.Record(botName, blockedMsg);
+                            _chatHistory?.Record(botName, blockedMsg, chat.Username);
                         break;
                     }
 
@@ -1473,7 +1473,7 @@ public sealed class AgentBackgroundService(
                     });
                     _ = PushChatToDashboardAsync("bot", botName, intent.Item);
                     if (pendingResponse is not null)
-                        _chatHistory?.Record(botName, pendingResponse);
+                        _chatHistory?.Record(botName, pendingResponse, chat.Username);
                 }
                 else
                 {
