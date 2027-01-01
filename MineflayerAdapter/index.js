@@ -93,6 +93,9 @@ const RECONNECT_BACKOFF_FACTOR = 2;     // exponential multiplier
 
 let companion;
 let _stopRequested = false;
+// Positions ("x,y,z") of blocks this bot placed and verified this session.
+// findFlatArea skips columns containing them so it never reuses its own builds.
+const _botPlacedKeys = new Set();
 
 // Sprint 57: Track the action type currently being dispatched so handleStop()
 // can avoid cancelling pathfinder navigation during place/move actions.
@@ -1332,6 +1335,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         });
         break;
       }
+      _botPlacedKeys.add(`${x},${y},${z}`);
       sendEvent('blockPlaced', { x, y, z, block: shortMat, correlationId });
       break;
     }
@@ -1495,6 +1499,13 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       let columnIdx = 0;
 
+      // Columns holding the bot's own placed blocks are not open ground.
+      const botBuiltColumns = new Set();
+      for (const key of _botPlacedKeys) {
+        const [px, , pz] = key.split(',').map(Number);
+        botBuiltColumns.add(`${px},${pz}`);
+      }
+
       for (let dx = -r; dx <= r; dx++) {
         // Sprint 18: check stop flag every outer column strip
         if (_stopRequested) {
@@ -1509,6 +1520,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
           const cx = scanCenter.x + dx;
           const cz = scanCenter.z + dz;
+          if (botBuiltColumns.has(`${cx},${cz}`)) continue;
 
           for (let cy = scanCenter.y + yAbove; cy >= scanCenter.y - yBelow; cy--) {
             // Sprint 18: use toVec3 so bot.blockAt() gets .floored() method
