@@ -97,6 +97,8 @@ const MAX_FOOD_LEVEL = 20;              // Minecraft hunger bar maximum
 
 let companion;
 let _stopRequested = false;
+/** Last-known world position per player username; survives entity untracking. */
+const _lastPlayerPos = new Map();
 // Positions ("x,y,z") of blocks this bot placed and verified this session.
 // findFlatArea skips columns containing them so it never reuses its own builds.
 const _botPlacedKeys = new Set();
@@ -448,6 +450,12 @@ function registerBotEventHandlers() {
   bot.on('physicsTick', scanNearbyEntities);
   bot.on('physicsTick', scanBlockBelow);
 
+  // Last-known player positions. Mineflayer drops a player's entity once it leaves
+  // tracking range, which left Leo unable to find a speaker who had walked off.
+  bot.on('entityMoved', (entity) => {
+    if (entity?.type === 'player' && entity.username) _lastPlayerPos.set(entity.username, entity.position.clone());
+  });
+
   bot.on('chat', (username, message) => {
     // Sprint 38 P0-D (BUG-D): defensive try/catch
     try {
@@ -477,7 +485,8 @@ function registerBotEventHandlers() {
 
       const onlinePlayers = Object.keys(bot.players).filter(p => p !== bot.username).length;
       const playerEntity  = bot.players[username]?.entity;
-      const playerPos     = playerEntity?.position ?? null;
+      if (playerEntity) _lastPlayerPos.set(username, playerEntity.position.clone());
+      const playerPos     = playerEntity?.position ?? _lastPlayerPos.get(username) ?? null;
       sendEvent('chat', {
         username,
         message,

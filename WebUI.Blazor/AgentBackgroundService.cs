@@ -319,6 +319,8 @@ public sealed class AgentBackgroundService(
     // substitute offer. Any successful mine clears the counts, since that is progress.
     private const int MaxScanRecoveriesPerBlock = 2;
     private const int ScanRecoveryRadius = 64;
+    /// <summary>Blocks mined when a gather names coordinates but no count.</summary>
+    private const int LocatedGatherDefaultCount = 1;
     private readonly Dictionary<string, int> _scanRecoveryCounts = new(StringComparer.OrdinalIgnoreCase);
     private BlockNotFoundEvent? _pendingScanRecovery;
 
@@ -1609,6 +1611,20 @@ public sealed class AgentBackgroundService(
                         "count={Count}, x={X}, y={Y}, z={Z}, confidence={Confidence}",
                         intent.Intent, intent.Item, intent.Blueprint,
                         intent.Count, intent.X, intent.Y, intent.Z, intent.Confidence);
+
+                    // A gather that names a location must mine that location. Count-based
+                    // goals complete from inventory already held and never move Leo.
+                    if (intent.Intent == "gather" && intent.Item is not null
+                        && intent.X is { } lx && intent.Y is { } ly && intent.Z is { } lz)
+                    {
+                        var locatedCount = intent.Count ?? LocatedGatherDefaultCount;
+                        logger.LogInformation(
+                            "[intent] gather {Item} at ({X},{Y},{Z}) — mining the named location (count={Count}).",
+                            intent.Item, lx, ly, lz, locatedCount);
+                        _queue.Enqueue(ActionFactory.Create("MineBlock",
+                            ("block", intent.Item), ("count", locatedCount), ("x", lx), ("y", ly), ("z", lz)));
+                        break;
+                    }
 
                     var goalRequest = _intentManager.BuildGoalRequest(intent);
                     if (goalRequest is not null)
