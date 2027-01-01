@@ -1045,7 +1045,7 @@ public sealed class AgentBackgroundService(
                     {
                         var summary = AreaScanRenderer.Summarize(ase.Center, ase.Radius, ase.Blocks);
                         var grid = AreaScanRenderer.Render(ase.Center, ase.Radius, ase.Blocks);
-                        _lastAreaScan = (summary, grid, _timeProvider.UtcNow);
+                        _lastAreaScan = (summary, grid, _timeProvider.UtcNow, ase.Blocks);
                         logger.LogInformation("[scan] areaScanned radius={Radius} blocks={Count}\n{Grid}",
                             ase.Radius, ase.Blocks.Count, grid);
                         CompleteCorrelatedActionByTool(ActionProtocol.ScanArea);
@@ -1342,8 +1342,30 @@ public sealed class AgentBackgroundService(
     private (BuildSnapshot Build, DateTimeOffset Deadline)? _pendingBuildCheck;
     private (Position Target, DateTimeOffset Deadline)? _pendingBlockReply;
     private DateTimeOffset? _pendingAreaReply;
-    private (string Summary, string Grid, DateTimeOffset At)? _lastAreaScan;
+    private (string Summary, string Grid, DateTimeOffset At, IReadOnlyList<AreaBlock> Blocks)? _lastAreaScan;
     private static readonly TimeSpan AreaScanReplyTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan LocatedBlockScanMaxAge = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Prefers the block a recent area scan actually saw at the named coordinates over the LLM's item guess.
+    /// Falls back to the requested item when no fresh scan covers that cell.
+    /// </summary>
+    private string ResolveLocatedBlockName(string requestedItem, int x, int y, int z)
+    {
+        if (_lastAreaScan is not { } scan) return requestedItem;
+        if (_timeProvider.UtcNow - scan.At > LocatedBlockScanMaxAge) return requestedItem;
+
+        var observed = scan.Blocks.FirstOrDefault(b => b.X == x && b.Y == y && b.Z == z);
+        if (observed is null || string.IsNullOrWhiteSpace(observed.Name)) return requestedItem;
+
+        if (!string.Equals(observed.Name, requestedItem, StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogInformation(
+                "[intent] located gather requested {Requested} but scan saw {Observed} at ({X},{Y},{Z}); mining the observed block.",
+                requestedItem, observed.Name, x, y, z);
+        }
+        return observed.Name;
+    }
 
     private async Task HandleChatEventAsync(WorldEvent worldEvent, CancellationToken ct)
     {
@@ -1651,11 +1673,12 @@ public sealed class AgentBackgroundService(
                         && intent.X is { } lx && intent.Y is { } ly && intent.Z is { } lz)
                     {
                         var locatedCount = intent.Count ?? LocatedGatherDefaultCount;
+                        var locatedBlock = ResolveLocatedBlockName(intent.Item, lx, ly, lz);
                         logger.LogInformation(
                             "[intent] gather {Item} at ({X},{Y},{Z}) — mining the named location (count={Count}).",
-                            intent.Item, lx, ly, lz, locatedCount);
+                            locatedBlock, lx, ly, lz, locatedCount);
                         _queue.Enqueue(ActionFactory.Create("MineBlock",
-                            ("block", intent.Item), ("count", locatedCount), ("x", lx), ("y", ly), ("z", lz)));
+                            ("block", locatedBlock), ("count", locatedCount), ("x", lx), ("y", ly), ("z", lz)));
                         break;
                     }
 
