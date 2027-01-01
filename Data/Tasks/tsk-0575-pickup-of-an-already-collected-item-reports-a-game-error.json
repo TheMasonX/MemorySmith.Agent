@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0575-pickup-of-an-already-collected-item-reports-a-game-error",
+  "key": "TSK-0575",
+  "title": "Pickup of an already-collected item reports a game error",
+  "description": "Live check after 16833f7: second pickup_item request for a stack already collected logs \u0022Could not pick up cobblestone\u0022 and counts as a game error (1/3). A vanished item should be treated as already collected, and the pickup should re-scan for the current position before failing. Observed: drop at z=169, scan reported z=166.",
+  "type": "Task",
+  "status": "Ready",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-round-3",
+    "domain:mineflayer",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T08:16:58.510574Z",
+  "updatedAtUtc": "2027-01-01T08:16:58.510574Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

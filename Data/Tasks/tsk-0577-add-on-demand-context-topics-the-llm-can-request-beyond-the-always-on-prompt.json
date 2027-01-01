@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0577-add-on-demand-context-topics-the-llm-can-request-beyond-the-always-on-prompt",
+  "key": "TSK-0577",
+  "title": "Add on-demand context topics the LLM can request beyond the always-on prompt",
+  "description": "Leo\u0027s prompt only carries context selected by keyword gates. Add a topic registry (inventory, position, nearby entities, last scan, survival, build checkpoint, tools, chat, places) plus an intent=context second pass that answers from the requested topic. The always-on prompt lists available topics so the model knows they exist. Topics come from the registry, not from prompt text or regexes.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-round-3",
+    "domain:chat",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T08:16:58.8101549Z",
+  "updatedAtUtc": "2027-01-01T08:16:58.8101549Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

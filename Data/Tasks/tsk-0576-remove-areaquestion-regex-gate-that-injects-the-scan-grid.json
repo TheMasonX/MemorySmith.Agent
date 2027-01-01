@@ -1,0 +1,33 @@
+﻿{
+  "id": "tsk-0576-remove-areaquestion-regex-gate-that-injects-the-scan-grid",
+  "key": "TSK-0576",
+  "title": "Remove AreaQuestion regex gate that injects the scan grid",
+  "description": "ChatContext.AreaQuestion is a keyword regex that decides whether the last area scan is injected. Replace it with the last_scan context topic the model requests on demand, per the no-regex routing rule.",
+  "type": "Task",
+  "status": "InProgress",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "sprint-round-3",
+    "domain:chat",
+    "type:refactor"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T08:16:58.6941701Z",
+  "updatedAtUtc": "2027-01-01T08:16:58.6941701Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}
