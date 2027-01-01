@@ -10,6 +10,9 @@ public sealed class ShelterActivityTool(IWorldAdapter world, ILlmProvider model,
     public string Name => "ShelterActivity";
     public string Description => "Choose a safe activity while enclosed.";
     public JsonElement InputSchema => JsonSerializer.SerializeToElement(new { type = "object", additionalProperties = true });
+    // Keep the candidate list aligned with survivalEquipment.edibleFood.
+    private static readonly string[] SafeFoods = ["bread","cooked_beef","cooked_porkchop","cooked_chicken",
+        "cooked_mutton","cooked_rabbit","cooked_cod","cooked_salmon","apple","baked_potato","carrot","melon_slice"];
     private DateTimeOffset _nextDecision;
 
     public async Task<ToolResult> ExecuteAsync(JsonElement args, CancellationToken ct = default)
@@ -21,7 +24,7 @@ public sealed class ShelterActivityTool(IWorldAdapter world, ILlmProvider model,
         int Number(string key) => args.TryGetProperty(key, out var v) && v.TryGetInt32(out var n) ? n : 0;
         bool Has(string key) => args.TryGetProperty("inventory", out var inv) &&
             inv.ValueKind == JsonValueKind.Object && inv.TryGetProperty(key, out var v) && v.TryGetInt32(out var n) && n > 0;
-        if (Number("food") < 20) options.Add("eat");
+        if (Number("food") < 20 && SafeFoods.Any(Has)) options.Add("eat");
         if (Number("health") >= 14 && Number("food") >= 10)
         {
             if (Has("stick") && (Has("coal") || Has("charcoal"))) options.Add("craft_torches");
