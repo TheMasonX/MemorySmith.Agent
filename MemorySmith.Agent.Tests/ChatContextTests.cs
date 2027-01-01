@@ -44,6 +44,14 @@ public class ChatContextTests
     }
 
     [Test]
+    public void PositionQuestionsQuoteAbsoluteCoordinatesAndBearing()
+    {
+        var context = ChatContext.Build("Leo", "where are you?", new(2,64,3), new(-4,64,-6), new WorldState(), 1, null, null, false);
+        Assert.That(context, Does.Contain("Your position: (2,64,3)").And.Contain("absolute world positions"));
+        Assert.That(context, Does.Contain("Speaker: (-4,64,-6), northwest of you"));
+    }
+
+    [Test]
     public void ThreatQuestionsGetFocusedEvidence()
     {
         var state = new WorldState { Facts = { ["nearbyHostiles"] = "slime", ["nearbyEntities"] = "cow" } };

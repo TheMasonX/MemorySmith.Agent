@@ -51,7 +51,7 @@ public static class ChatContext
         if (player is null) prompt.AppendLine().Append("Speaker position unavailable.");
         if (state.Facts.ContainsKey("conditions") || danger || nearby || build || Mentions("here|there|position|positions|location|coordinates|coords|both|us|move|north|east|west|south|come|stay|route|jump"))
         {
-            prompt.AppendLine().Append($"Your position: ({origin.X},{origin.Y},{origin.Z}). North is -Z, east is +X.");
+            prompt.AppendLine().Append($"Your position: ({origin.X},{origin.Y},{origin.Z}). North is -Z, east is +X. Coordinates are absolute world positions: quote them exactly and never report a relative offset as a coordinate.");
             if (player is not null)
                 prompt.Append($" Speaker: ({player.X},{player.Y},{player.Z}), {SpatialContext.Bearing(origin, player)} of you.");
             prompt.AppendLine().Append("Navigate to a point with x,y,z. For ongoing follow use item=follow_player. Patrol explores nearby until stopped.");
