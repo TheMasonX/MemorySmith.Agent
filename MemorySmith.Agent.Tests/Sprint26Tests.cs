@@ -69,6 +69,33 @@ public class Sprint26Tests
     // ─── P0-B: GatherGoalDecomposer TargetCount ────────────────────────────────
 
     [Test]
+    public async Task DeathWaitsForFreshInventoryAndAvoidsRepeatedDeathLoop()
+    {
+        var adapter = new MockWorldAdapter();
+        var service = AgentBackgroundServiceTestHelper.BuildMinimal(adapter, NullAgentJournal.Instance);
+        var goal = new SimpleGoal("Mine", "Mine blocks", ["mine"], _ => false);
+        var home = new Position(10,4,10);
+        var death = new Position(50,4,50);
+        await service.StartAsync(CancellationToken.None);
+        try
+        {
+            service.SetGoal(goal);
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                adapter.PushEvent(new DeathEvent(death, DateTimeOffset.UtcNow));
+                adapter.PushEvent(new SpawnEvent(home,20,20,DateTimeOffset.UtcNow));
+                await Task.Delay(200);
+                Assert.That(service.CurrentGoal, Is.Null);
+                adapter.PushEvent(new StatusEvent(home,20,20,new Dictionary<string,int>(),"survival",DateTimeOffset.UtcNow));
+                await Task.Delay(200);
+                if (attempt == 0) Assert.That(service.CurrentGoal, Is.SameAs(goal));
+                else Assert.That(service.CurrentGoal, Is.Null);
+            }
+        }
+        finally { await service.StopAsync(CancellationToken.None); }
+    }
+
+    [Test]
     [Description("P0-B core: IItemSpecGoal catch-all arm must pass isg.TargetCount " +
                  "to DecomposeGatherItem, not Array.Empty (which silently used count=10).")]
     public void GatherGoalDecomposer_StubIItemSpecGoal_TargetCount_PassedToActions()

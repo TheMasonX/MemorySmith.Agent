@@ -235,6 +235,11 @@ public sealed class AgentBackgroundService(
 
     private volatile WorldState _worldState = new();
     private IGoal? _currentGoal;
+    private Position? _lastDeath, _buildSite;
+    private IGoal? _interrupted;
+    private bool _awaitingRespawn, _awaitingInventory;
+    private DateTimeOffset? _previousDeath;
+    private bool _repeatDeath;
     private int _consecutiveFailures;
     // Sprint 57 Wave D: tracks consecutive LLM evaluator non-success results.
     // Escalates to Error + governor stall after 3 consecutive failures
@@ -321,6 +326,9 @@ public sealed class AgentBackgroundService(
         // as a proxy signal. Emergency stop fires from CancelGoal() and
         // TryCompleteCurrentGoalFromWorldUpdate() where it is unambiguously correct.
 
+        var resuming = ReferenceEquals(goal, _interrupted);
+        _interrupted = null;
+        if (!resuming && goal is IBuildGoal build) _buildSite = BuildSnapshot.Capture(build, _worldState)?.From ?? _worldState.Position;
         _currentGoal = goal;
         _currentGoal.FailureReason = null;
         _queue.Clear();
@@ -361,7 +369,7 @@ public sealed class AgentBackgroundService(
         // TSK-0125: clear per-block status facts for the new build target.
         // Old build facts (from a previous goal) are also cleaned up here
         // by their blueprint ID prefix when CancelGoal was called.
-        ClearBuildFacts(goal);
+        if (!resuming) ClearBuildFacts(goal);
         // Sprint 39 D-S38-01: clear cycle outcomes so the ILlmEvaluator only sees outcomes
         // from the active goal, not carry-over from a previous one.
         _cycleOutcomes.Clear();
@@ -385,6 +393,7 @@ public sealed class AgentBackgroundService(
 
     public void CancelGoal()
     {
+        _interrupted = null;
         // Sprint 18: abort in-progress Node.js action immediately on cancel.
         SendEmergencyStop(interruptNavigation: true);
 
@@ -685,6 +694,8 @@ public sealed class AgentBackgroundService(
             switch (worldEvent)
             {
                 case SpawnEvent:
+                    _awaitingInventory = _awaitingRespawn;
+                    _awaitingRespawn = false;
                     // Socket errors from the previous session cannot describe a new action.
                     var discarded = 0;
                     while (_gameErrors.Reader.TryRead(out _)) discarded++;
@@ -702,6 +713,18 @@ public sealed class AgentBackgroundService(
                     // Sprint 54 (TSK-0221): reset timeout gate on successful GetStatus.
                     _consecutiveGetStatusTimeouts = 0;
                     // Sprint 56: log game mode and inventory for diagnostics.
+                    if (_awaitingInventory && !_worldState.IsInventoryStale && _lastDeath is { } death)
+                    {
+                        _awaitingInventory = false;
+                        var message = $"I died at ({death.X},{death.Y},{death.Z}). Gear up before recovering drops. Say 'get your stuff' to try.";
+                        if (_interrupted is { } retry && _currentGoal is null && !_repeatDeath)
+                        {
+                            SetGoal(retry);
+                            message += $" Resuming {retry.Name}.";
+                        }
+                        else if (_interrupted is not null) message += " Repeated deaths. Say 'resume' when safe.";
+                        EnqueueReply(botName, message);
+                    }
                     var invCount = _worldState.Inventory.Sum(kv => kv.Value);
                     logger.LogInformation(
                         "[status] received: gameMode={GameMode} creative={IsCreative} " +
@@ -1055,11 +1078,16 @@ public sealed class AgentBackgroundService(
                     CompleteCorrelatedActionByTool("FindReachableBlock");
                     break;
 
-                // Sprint 51 (TSK-0140): DeathEvent handler — cancel the current goal,
-                // clear the action queue, clear all correlated actions, mark inventory
-                // stale (items are dropped on death), and set goal to null so the agent
-                // does not continue a now-impossible goal.
+                // Keep the objective and build checkpoint, discard the old execution plan.
                 case DeathEvent de:
+                    _lastDeath = de.Pos;
+                    _repeatDeath = _previousDeath is { } previous && _timeProvider.UtcNow - previous < TimeSpan.FromMinutes(2);
+                    _previousDeath = _timeProvider.UtcNow;
+                    _interrupted = _currentGoal is not null && !IsIdleOrWanderGoal(_currentGoal) ? _currentGoal : null;
+                    _awaitingRespawn = true;
+                    _awaitingInventory = false;
+                    _queue.Clear();
+                    _placeBlockContexts.Clear();
                     logger.LogWarning("[death] bot died at ({X},{Y},{Z}) — " +
                         "cancelling goal '{Goal}', clearing queue and stale inventory",
                         de.Pos.X, de.Pos.Y, de.Pos.Z,
@@ -1290,6 +1318,14 @@ public sealed class AgentBackgroundService(
         var chatState = _worldState.With(b =>
         {
             b.SetFact("currentGoal", _currentGoal?.Name ?? "idle", FactSource.Observed);
+            if (_lastDeath is { } d)
+            {
+                b.SetFact("lastDeath", $"Last death: ({d.X},{d.Y},{d.Z}). Drops unconfirmed. Consider gearing up before retrieval.", FactSource.Observed);
+
+            }
+
+            if (chat.Equipment is not null) b.SetFact("equipment", chat.Equipment, FactSource.Observed);
+            if (chat.Conditions is not null) b.SetFact("conditions", chat.Conditions, FactSource.Observed);
             if (snapshot is not null)
                 b.SetFact("chatBuild", (building is null ? "Last completed " : "Active ") + snapshot.Summary, FactSource.Observed);
             if (_lastBuildScan is { } scan && ReferenceEquals(snapshot, scan.Build))
@@ -1297,6 +1333,8 @@ public sealed class AgentBackgroundService(
             if (_lastFailureReason is { } failure)
                 b.SetFact("lastFailure", failure.ToString(), FactSource.Observed);
         });
+        if (_lastDeath is not null) chatState.Facts["deathSite"] = _lastDeath;
+        if (_buildSite is not null) chatState.Facts["buildSite"] = _buildSite;
         var intent = await chatInterpreter.InterpretAsync(
             chat.Username, chat.Message, botName, chat.OnlinePlayers,
             chatState.Position, chat.PlayerPos, chatState, ct);
@@ -1489,6 +1527,12 @@ public sealed class AgentBackgroundService(
                 break;
 
             case "continue" or "resume":
+                if (_interrupted is { } paused && _currentGoal is null)
+                {
+                    SetGoal(paused);
+                    pendingResponse = $"Resuming {paused.Name}.";
+                    break;
+                }
                 // Sprint 40 P0-B: Continue/resume intent — rehydrate stalled execution.
                 // Clears the governor stall, refreshes inventory, and forces a replan.
                 if (_currentGoal is not null)
@@ -1719,6 +1763,7 @@ public sealed class AgentBackgroundService(
                             ["x"] = playerPos.X,
                             ["y"] = playerPos.Y,
                             ["z"] = playerPos.Z,
+                            ["meetPlayer"] = chat.Username,
                         }
                     });
                 }
@@ -1745,6 +1790,7 @@ public sealed class AgentBackgroundService(
                 // Enqueue all moves (they will execute sequentially)
                 foreach (var action in moveActions)
                 {
+                    if (intent.Item == "deathSite") action.Arguments["recoverDrops"] = true;
                     action.Arguments["playerCommand"] = true;
                     _queue.Enqueue(action);
                 }

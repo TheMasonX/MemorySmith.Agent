@@ -35,7 +35,7 @@ export function forgetExit(bot) {
   shelters.delete(bot);
 }
 
-async function fillStep(bot, feet, check) {
+export async function fillStep(bot, feet, check) {
   const dirt = bot.inventory.items().find(i => i.name === 'dirt');
   if (!dirt) throw new Error('Need dirt to climb out');
   await bot.equip(dirt,'hand');

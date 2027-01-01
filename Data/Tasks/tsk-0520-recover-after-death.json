@@ -14,16 +14,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-36834f42a3fd4b398576014e062b310a",
+      "author": "anonymous",
+      "body": "20:21:20 then continue, continue with task should resume the interrupted objective after recovery.",
+      "createdAtUtc": "2027-01-01T02:42:46.1658289Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T02:32:15.5065098Z",
-  "updatedAtUtc": "2027-01-01T02:32:15.5065098Z",
+  "updatedAtUtc": "2027-01-01T02:42:46.1658289Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0520-recover-after-death.json"
 }

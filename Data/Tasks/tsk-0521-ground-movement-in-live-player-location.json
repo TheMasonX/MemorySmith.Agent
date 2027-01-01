@@ -14,16 +14,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-c33956f1624f465c9acad79d47c48eb7",
+      "author": "anonymous",
+      "body": "User clarification: last-resort escape must consider any safely diggable material. Rank routes by runtime tool-aware dig time, not a material whitelist.",
+      "createdAtUtc": "2027-01-01T02:42:45.8702204Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T02:32:15.6063319Z",
-  "updatedAtUtc": "2027-01-01T02:32:15.6063319Z",
+  "updatedAtUtc": "2027-01-01T02:42:45.8702204Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0521-ground-movement-in-live-player-location.json"
 }

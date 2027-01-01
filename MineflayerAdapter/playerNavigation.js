@@ -1,7 +1,7 @@
+import { fillStep } from './shelterExit.js';
 import { Vec3 } from 'vec3';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 
-const natural = new Set(['dirt','grass_block','stone','cobblestone','andesite','granite','diorite']);
 const hazards = new Set(['water','lava','sand','red_sand','gravel','suspicious_sand','suspicious_gravel']);
 
 export function walkable(bot, p) {
@@ -32,23 +32,85 @@ export function localCandidates(bot, target, final) {
   return candidates.sort((a,b)=>a.score-b.score).map(c=>c.p);
 }
 
-// Allow a short passage through natural stone or soil only when ordinary
-// navigation fails. Never break footing, structures, or hazard-adjacent blocks.
-export function rescueMovements(bot, base) {
-  const m = Object.create(base);
-  m.canDig = true;
-  m.blocksCantBreak = new Set(Object.values(bot.registry.blocksByName)
-    .filter(b=>!natural.has(b.name)).map(b=>b.id));
-  m.exclusionAreasBreak = [...(base.exclusionAreasBreak ?? []), block => {
-    if (!natural.has(block.name) || block.position.y < Math.floor(bot.entity.position.y)) return 100;
-    for (const d of [new Vec3(0,1,0),new Vec3(0,-1,0),new Vec3(1,0,0),
-      new Vec3(-1,0,0),new Vec3(0,0,1),new Vec3(0,0,-1)]) {
-      const near = bot.blockAt(block.position.plus(d));
-      if (!near || hazards.has(near.name)) return 100;
+// Mineflayer computes break times from the registry, tool, enchantments and effects.
+// Leave normal pathfinding untouched. A separate search charges millisecond costs
+// for digging so even a small saving beats a few extra walking steps.
+export function rescueMovements(bot, base, origin) {
+  const mode = Object.create(base);
+  mode.canDig = true;
+  mode.allowParkour = false;
+  mode.digCost = 0; // apply actual time below, outside the plugin's 100-cost move limit
+  const times = new Map();
+  function time(block) {
+    if (!block?.diggable || block.position.y < origin.y) return Infinity;
+    if (!times.has(block.type)) {
+      const tool = bot.pathfinder.bestHarvestTool(block);
+      const ms = block.digTime(tool?.type ?? null,bot.game.gameMode==='creative',
+        !!bot.entity.isInWater,!bot.entity.onGround,tool?.enchants ?? [],bot.entity.effects);
+      times.set(block.type,ms);
     }
-    return 0;
-  }];
-  return m;
+    return times.get(block.type);
+  }
+  mode.exclusionAreasBreak = [...(base.exclusionAreasBreak ?? []), b=>Number.isFinite(time(b)) ? 0 : 100];
+  mode.getNeighbors = node => base.getNeighbors.call(mode,node).filter(next=>{
+    if (next.distanceTo(origin)>20) return false;
+    const ms = next.toBreak.reduce((sum,p)=>sum+time(bot.blockAt(p)),0);
+    next.cost = ms + next.toBreak.length + 1;
+    return Number.isFinite(ms);
+  });
+  return mode;
+}
+
+async function route(bot, mode, goal, stopped, radius) {
+  const search = bot.pathfinder.getPathFromTo(mode,bot.entity.position,goal,
+    {timeout:1500,tickTimeout:35,searchRadius:radius,optimizePath:false});
+  let path = search.next().value.result;
+  while (path.status==='partial' && !stopped()) {
+    await yieldToEventLoop();
+    path = search.next().value.result;
+  }
+  if (stopped()) throw new Error('Navigation stopped');
+  return path;
+}
+
+export async function escapeTo(bot, movements, goals, stopped) {
+  if (!goals.length || stopped()) return false;
+  const origin = bot.entity.position.floored();
+  const mode = rescueMovements(bot,movements,origin);
+  const any = {isEnd:n=>goals.some(g=>g.isEnd(n)), heuristic:()=>0};
+  const path = await route(bot,mode,any,stopped,-1);
+  if (path.status!=='success' || !path.path.length) return false;
+  const approved = new Map(path.path.flatMap(n=>n.toBreak).map(p=>[p.toString(),bot.blockAt(p)?.type]));
+  // Restrict replanning to the specific openings we priced. Never tunnel indefinitely.
+  if (approved.size>8) return false;
+  mode.exclusionAreasBreak.push(b=>approved.get(b.position.toString())===b.type ? 0 : 100);
+  const goal = goals.find(g=>g.isEnd(path.path.at(-1)));
+  if (!goal || stopped()) return false;
+  bot.pathfinder.setMovements(mode);
+  try {
+    await verifiedGoto(bot,goal,stopped,60000+path.cost);
+    return true;
+  } finally {
+    bot.pathfinder.setMovements(movements);
+  }
+}
+
+// Gathering, crafting and placement routes get the same last resort as rendezvous.
+export async function gotoOrEscape(bot, movements, goal, stopped) {
+  try {
+    await verifiedGoto(bot,goal,stopped);
+  } catch (err) {
+    if (stopped() || err.name!=='NoPath') throw err;
+    const start = bot.entity.position.floored();
+    const distance = goal.heuristic?.(start);
+    // For distant goals find a local way out first, then resume ordinary routing.
+    if (distance > 16) {
+      const progress = Object.create(goal);
+      progress.isEnd = n=>goal.heuristic(n)<=distance-8 && walkable(bot,n);
+      if (!await escapeTo(bot,movements,[progress],stopped)) throw err;
+      await verifiedGoto(bot,goal,stopped);
+    } else if (!await escapeTo(bot,movements,[goal],stopped)) throw err;
+  }
 }
 
 export async function verifiedGoto(bot, goal, stopped, timeoutMs = 120000) {
@@ -67,42 +129,57 @@ export async function verifiedGoto(bot, goal, stopped, timeoutMs = 120000) {
   }
   if (stopped()) throw new Error('Navigation stopped');
   if (!goal.isEnd(bot.entity.position.floored()))
-    throw new Error('Pathfinder returned before reaching the waypoint');
+    throw Object.assign(new Error('Pathfinder returned before reaching the waypoint'),{name:'NoPath'});
 }
 
-export async function navigatePlayer(bot, target, movements, GoalNear, stopped) {
-  const rescue = rescueMovements(bot,movements);
+// A single-cell open shaft can be climbed without breaking surrounding walls.
+export function shaftSteps(bot, feet) {
+  const sides = [[1,0],[-1,0],[0,1],[0,-1]];
+  for (let h=0; h<=4; h++) {
+    if (bot.blockAt(feet.offset(0,h,0))?.name !== 'air') return 0;
+    if (sides.some(([x,z])=>bot.blockAt(feet.offset(x,h,z))?.boundingBox !== 'block')) {
+      if (h < 2 || !sides.some(([x,z])=>walkable(bot,feet.offset(x,h,z)))) return 0;
+      for (let y=h+1;y<=h+2;y++) if (bot.blockAt(feet.offset(0,y,0))?.name !== 'air') return 0;
+      return h-1;
+    }
+  }
+  return 0;
+}
+
+export async function navigatePlayer(bot, target, movements, GoalNear, stopped, meetPlayer) {
+  bot.pathfinder.setMovements(movements);
   for (let step=0;step<24;step++) {
     if (stopped()) throw new Error('Navigation stopped');
+    const live = meetPlayer && bot.players[meetPlayer]?.entity?.position;
+    if (live) target = live.floored();
     const start = bot.entity.position.floored();
     const horizontal = Math.hypot(start.x-target.x,start.z-target.z);
-    if (horizontal <= 2 && walkable(bot,start)) return;
-    const final = horizontal <= 12;
-    const candidates = localCandidates(bot,target,final);
-    let advanced = false;
-    for (const p of candidates.slice(0,6)) {
-      if (p.distanceTo(start) < 2) continue;
-      for (const mode of [movements,rescue]) {
-        if (stopped()) throw new Error('Navigation stopped');
-        const goal = new GoalNear(p.x,p.y,p.z,1);
-        bot.pathfinder.setMovements(mode);
-        const search = bot.pathfinder.getPathFromTo(mode,bot.entity.position,goal,
-          {timeout:1200,tickTimeout:40,searchRadius:16});
-        let path = search.next().value.result;
-        while (path.status === 'partial' && !stopped()) {
-          await yieldToEventLoop();
-          path = search.next().value.result;
-        }
-        if (path.status !== 'success' || !path.path.length) continue;
-        if (mode === rescue && path.path.reduce((n,node)=>n+(node.toBreak?.length ?? 0),0)>3) continue;
-        await verifiedGoto(bot,goal,stopped,60000);
-        if (bot.entity.position.floored().distanceTo(start) < 1) throw new Error('Navigation made no progress');
-        advanced = true;
-        break;
-      }
-      if (advanced) break;
+    if (horizontal <= 2 && walkable(bot,start) &&
+        (Math.abs(start.y-target.y)<=1 || !walkable(bot,target))) {
+      if (meetPlayer && !live) throw new Error('At your last location but I cannot see you');
+      return;
     }
-    if (!advanced) throw new Error('No reachable local waypoint toward the player');
+    const final = horizontal <= 12;
+    const goals = localCandidates(bot,target,final).filter(p=>!p.equals(start)).slice(0,6)
+      .map(p=>new GoalNear(p.x,p.y,p.z,final ? 0 : 1));
+    let advanced = false;
+    for (const goal of goals) {
+      const path = await route(bot,movements,goal,stopped,16);
+      if (path.status!=='success' || !path.path.length) continue;
+      await verifiedGoto(bot,goal,stopped,60000);
+      advanced = true;
+      break;
+    }
+    if (advanced) continue;
+    const steps = shaftSteps(bot,start);
+    if (steps && bot.inventory.items().filter(i=>i.name==='dirt').reduce((n,i)=>n+i.count,0)>=steps) {
+      for (let j=0;j<steps;j++) await fillStep(bot,start.offset(0,j,0),()=>{
+        if (stopped()) throw new Error('Navigation stopped');
+      });
+      continue;
+    }
+    if (!await escapeTo(bot,movements,goals,stopped))
+      throw new Error('No reachable local waypoint toward the player');
   }
   throw new Error('Navigation exceeded the waypoint limit');
 }

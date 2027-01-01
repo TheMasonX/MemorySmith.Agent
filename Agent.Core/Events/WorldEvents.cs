@@ -133,7 +133,11 @@ public sealed record ChatEvent(
     string Message,
     int OnlinePlayers,
     Position? PlayerPos,
-    DateTimeOffset Timestamp) : WorldEvent(Timestamp);
+    DateTimeOffset Timestamp) : WorldEvent(Timestamp)
+{
+    public string? Equipment { get; init; }
+    public string? Conditions { get; init; }
+}
 
 /// <summary>
 /// Sprint 41: added optional position fields (X, Y, Z, Block, Item, Material) so

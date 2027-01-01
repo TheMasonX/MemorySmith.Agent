@@ -43,7 +43,10 @@ public static class ChatContext
         }
         if (goal != "idle" && state.Facts.GetValueOrDefault("lastFailure") is string failure)
             prompt.AppendLine().Append("Last obstacle: ").Append(failure);
-        if (danger || nearby || build || Mentions("here|there|position|positions|location|coordinates|coords|both|us|move|north|east|west|south|come|stay|route|jump"))
+        foreach (var key in new[] { "conditions", "equipment", "lastDeath" })
+            if (state.Facts.GetValueOrDefault(key) is string fact) prompt.AppendLine().Append(fact);
+        if (player is null) prompt.AppendLine().Append("Speaker position unavailable.");
+        if (state.Facts.ContainsKey("conditions") || danger || nearby || build || Mentions("here|there|position|positions|location|coordinates|coords|both|us|move|north|east|west|south|come|stay|route|jump"))
         {
             prompt.AppendLine().Append($"Your position: ({origin.X},{origin.Y},{origin.Z}). North is -Z, east is +X.");
             if (player is not null)

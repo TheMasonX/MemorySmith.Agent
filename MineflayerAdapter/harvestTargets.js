@@ -34,3 +34,18 @@ export function selectHarvestTarget(bot, matching, failures, minY = -Infinity) {
   }
   return null;
 }
+
+export function harvestBatch(bot, block, count) {
+  const drop = ({grass_block:'dirt',stone:'cobblestone'})[block] ?? block;
+  const inventory = () => bot.inventory.items().reduce((n,i)=>n+
+    ((drop==='#logs' ? /_(log|stem)$/.test(i.name) : i.name===drop) ? i.count : 0),0);
+  const target = inventory()+count;
+  return { inventory, satisfied:()=>inventory()>=target };
+}
+
+export async function waitForPickup(batch, before, stopped, timeout) {
+  const until = Date.now()+timeout;
+  while (!stopped() && batch.inventory()<=before && Date.now()<until)
+    await new Promise(resolve=>setTimeout(resolve,50));
+  return batch.inventory()>before;
+}

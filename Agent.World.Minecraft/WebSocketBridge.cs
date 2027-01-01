@@ -335,7 +335,7 @@ public sealed class WebSocketBridge(string uri,
                     PlayerPos: root.TryGetProperty("playerX", out var px) && px.ValueKind == JsonValueKind.Number
                         ? new Position(GetInt(root, "playerX"), GetInt(root, "playerY"), GetInt(root, "playerZ"))
                         : null,
-                    Timestamp: now),
+                    Timestamp: now) { Equipment = GetString(root,"equipment"), Conditions = GetString(root,"conditions") },
 
                 "error" => new ErrorEvent(
                     Action: GetString(root, "action") ?? "?",

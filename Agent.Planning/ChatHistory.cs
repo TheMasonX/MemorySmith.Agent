@@ -70,13 +70,27 @@ public sealed class ChatHistory
     /// <summary>
     /// Records a new turn. If the buffer is full, the oldest turn is dropped.
     /// </summary>
+    private readonly Dictionary<string,string> _feedback = new(StringComparer.OrdinalIgnoreCase);
+    public string? Feedback(string speaker)
+    {
+        lock (_feedback) return _feedback.GetValueOrDefault(speaker);
+    }
+
     public string? LastMessage(string speaker) => Volatile.Read(ref _buffer)
         .LastOrDefault(t => t.Listener is null && string.Equals(t.Speaker,speaker,StringComparison.OrdinalIgnoreCase))?.Message;
 
     public void Record(string speaker, string message, string? listener = null, DateTimeOffset? timestamp = null)
     {
-        if (string.IsNullOrWhiteSpace(message) || message.TrimStart().StartsWith('/') ||
-            message.TrimStart().StartsWith("[DEBUG]",StringComparison.OrdinalIgnoreCase)) return;
+        if (string.IsNullOrWhiteSpace(message) || message.TrimStart().StartsWith('/')) return;
+        if (message.TrimStart().StartsWith("[DEBUG]",StringComparison.OrdinalIgnoreCase))
+        {
+            lock (_feedback)
+            {
+                if (_feedback.Count >= _maxTurns && !_feedback.ContainsKey(speaker)) _feedback.Remove(_feedback.Keys.First());
+                _feedback[speaker] = message.TrimStart()[7..].Trim();
+            }
+            return;
+        }
         var turn = new ChatTurn(speaker, message, timestamp ?? DateTimeOffset.UtcNow, listener);
         while (true)
         {

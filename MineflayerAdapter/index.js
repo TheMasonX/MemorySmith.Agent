@@ -1,5 +1,5 @@
-import { navigatePlayer, verifiedGoto } from './playerNavigation.js';
-import { consumeFood, equipArmor } from './survivalEquipment.js';
+import { gotoOrEscape, walkable, navigatePlayer, verifiedGoto } from './playerNavigation.js';
+import { consumeFood, gearUp, equipmentSummary } from './survivalEquipment.js';
 import { shelterActivity } from './shelterActivity.js';
 /**
  * MineflayerAdapter — Node.js bridge between the MemorySmith.Agent C# host
@@ -32,7 +32,7 @@ import { shelterActivity } from './shelterActivity.js';
 
 import { createCompanion } from './companion.js';
 import { describeMissingRecipe } from './craftDiagnostics.js';
-import { overheadHazard, selectHarvestTarget } from './harvestTargets.js';
+import { overheadHazard, selectHarvestTarget, harvestBatch, waitForPickup } from './harvestTargets.js';
 import { supplyCreativeBlock } from './creativeSupply.js';
 import { canHarvest } from './harvestPolicy.js';
 import { nightObservations, seekShelter, digRefuge, safeDescent, refugePlan, repairRefuge } from './nightWatch.js';
@@ -475,6 +475,9 @@ function registerBotEventHandlers() {
         username,
         message,
         onlinePlayers,
+        equipment: equipmentSummary(bot),
+        conditions: 'Speaker mode: ' + (['survival','creative','adventure','spectator'][bot.players[username]?.gamemode] ?? 'unknown') +
+          ', difficulty: ' + (bot.game.difficulty ?? 'unknown') + ', sky: ' + nightObservations(bot).timeOfDay,
         playerX: playerPos ? Math.floor(playerPos.x) : null,
         playerY: playerPos ? Math.floor(playerPos.y) : null,
         playerZ: playerPos ? Math.floor(playerPos.z) : null,
@@ -581,6 +584,7 @@ let _lastBlockScanAt = 0;
 let _lastKnownBlockBelow = null;
 let _lastEntityScanAt = 0;
 
+let nextGearCheck = 0;
 function scanNearbyEntities() {
   try {
     if (!bot?.entity) return;
@@ -621,6 +625,11 @@ function scanNearbyEntities() {
     {
       observed.sort((a, b) => a.distance - b.distance);
       const hostileCount = observed.filter(e => e.hostile).length;
+      if (!dispatching && bot.game.gameMode === 'survival' && bot.health > 0 &&
+          Date.now() >= nextGearCheck && observed.some(e => e.hostile && e.distance <= 16)) {
+        nextGearCheck = Date.now() + 5000;
+        enqueueCommand({action:'equipArmor', arguments:{automatic:true}});
+      }
       sendEvent('entityObserved', {
         entities: observed,
         botX: botPosObj.x, botY: botPosObj.y, botZ: botPosObj.z,
@@ -733,8 +742,9 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       break;
     }
     case 'equipArmor': {
-      const count = await equipArmor(bot, () => _stopRequested);
-      if (!count && !_stopRequested) bot.chat('I have no better armor to equip.');
+      const count = await gearUp(bot, () => _stopRequested);
+      if (!args.automatic && !_stopRequested) bot.chat(equipmentSummary(bot));
+      if (!count && args.automatic) break;
       sendBotStatus();
       break;
     }
@@ -771,7 +781,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // GoalNear(1) handles this internally but still incurs goal setup cost.
       const { x: bx, y: by, z: bz } = botPos();
       const dist = Math.sqrt((x - bx) ** 2 + (y - by) ** 2 + (z - bz) ** 2);
-      if (dist <= 1.0) {
+      if (dist <= 1.0 && !args.meetPlayer && !args.recoverDrops) {
         logStructured('debug', 'move', 'already at target', { x, y, z, botX: bx, botY: by, botZ: bz, dist });
         sendEvent('moveComplete', { ...botPos(), correlationId });
         break;
@@ -786,9 +796,27 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       // catch also emits actionFailed for the C# outcome correlator.
       try {
         if (args.playerCommand === true) {
-          await navigatePlayer(bot, toVec3(x,y,z), movements, pfGoals.GoalNear, () => _stopRequested);
+          const destination = toVec3(x,y,z);
+          await navigatePlayer(bot, destination, movements, pfGoals.GoalNear, () => _stopRequested, args.meetPlayer);
+          if (args.recoverDrops) {
+            const visited = new Set();
+            const total = () => bot.inventory.items().reduce((n,it)=>n+it.count,0);
+            const before = total();
+            for (let n=0;n<12 && !_stopRequested;n++) {
+              const drop = bot.nearestEntity(e=>e.name==='item' && !visited.has(e.id) &&
+                e.position.distanceTo(destination)<6);
+              if (!drop) break;
+              visited.add(drop.id);
+              const p = drop.position.floored();
+              if (!walkable(bot,p)) continue;
+              await verifiedGoto(bot,new pfGoals.GoalNear(p.x,p.y,p.z,0),()=>_stopRequested,5000);
+              await bot.waitForTicks(5);
+            }
+            sendBotStatus();
+            if (!_stopRequested) bot.chat('At the death site. Inventory change during search: '+(total()-before)+' items.');
+          }
         } else {
-          await verifiedGoto(bot, new pfGoals.GoalNear(x,y,z,1), () => _stopRequested);
+          await gotoOrEscape(bot, movements, new pfGoals.GoalNear(x,y,z,1), () => _stopRequested);
         }
         sendEvent('moveComplete', { ...botPos(), correlationId });
       } catch (err) {
@@ -859,6 +887,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         sendEvent('mineComplete',{block:blockName,mined:0,targetCount:count,correlationId});
         break;
       }
+      const batch = harvestBatch(bot,shortName,count);
       let mined = 0;
       let pathFailures = 0;
 
@@ -873,7 +902,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       if (!acceptableIds.length) throw new Error("No compatible log recipe in this version");
       let blockTargetPos = null;
 
-      while (mined < count) {
+      while (mined < count && !batch.satisfied()) {
         // Sprint 18: check stop flag at start of each iteration
         if (_stopRequested) {
           console.log(`[mine] aborted by stop signal after ${mined}/${count} ${shortName}`);
@@ -907,9 +936,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         });
 
         try {
-          await bot.pathfinder.goto(
-            new pfGoals.GoalNear(targetPos.x, targetPos.y, targetPos.z, 2)
-          );
+          await gotoOrEscape(bot,movements,
+            new pfGoals.GoalNear(targetPos.x, targetPos.y, targetPos.z, 2),()=>_stopRequested);
           pathFailures = 0;
         } catch (e) {
           if (_stopRequested) {
@@ -982,6 +1010,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           }
           if (bot.game.gameMode === "survival" && !fresh.canHarvest(bot.heldItem?.type ?? null))
             throw new Error(`Held tool cannot harvest ${fresh.name}`);
+          if (batch.satisfied()) break;
+          const beforeDig = batch.inventory();
           await bot.dig(fresh);
           mined++;
           pathFailures = 0;
@@ -1014,7 +1044,8 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
           // for auto-pickup (bot within ~1 block range). If not collected, move to the
           // block position to force pickup. This prevents items falling through holes
           // or landing out of reach from being lost forever.
-          await new Promise(r => setTimeout(r, C.MINE_ITEM_PICKUP_WAIT_MS));
+          if (await waitForPickup(batch,beforeDig,()=>_stopRequested,C.MINE_ITEM_PICKUP_WAIT_MS)) continue;
+          if (_stopRequested) continue;
           // Check if the item at this block position is still an entity (not collected)
           // by looking for a dropped item entity near the dig position.
           const nearbyEntity = bot.nearestEntity(e => {
@@ -1032,7 +1063,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
                   targetPos.x, targetPos.y, targetPos.z, 1)
               );
               // Wait a bit more for collection
-              await new Promise(r => setTimeout(r, C.MINE_ITEM_PICKUP_MOVE_WAIT_MS));
+              await waitForPickup(batch,beforeDig,()=>_stopRequested,C.MINE_ITEM_PICKUP_MOVE_WAIT_MS);
             } catch (err) {
               // Movement failed — item may still be picked up if bot is close enough
               console.debug('[mine] movement to collect item failed:', err && err.message);
@@ -1067,9 +1098,9 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
       sendBotStatus();
       sendEvent('mineComplete', {
         block: shortName, mined, targetCount: count,
-        blockX: blockTargetPos.bx,
-        blockY: blockTargetPos.by,
-        blockZ: blockTargetPos.bz,
+        blockX: blockTargetPos?.bx,
+        blockY: blockTargetPos?.by,
+        blockZ: blockTargetPos?.bz,
         correlationId,
       });
       break;
@@ -1182,7 +1213,7 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
         sendEvent('blockPlaceSkipped', { x, y, z, block: shortMat, correlationId, reason: 'noReference' });
         break;
       }
-      await bot.pathfinder.goto(stance);
+      await gotoOrEscape(bot,createMovements(bot),stance,()=>_stopRequested);
       if (_stopRequested) break;
 
       let item = bot.inventory.items().find(i => i.name === shortMat || i.name === material);
@@ -1676,12 +1707,12 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
         const movements = createMovements(bot);
         bot.pathfinder.setMovements(movements);
-        await bot.pathfinder.goto(new pfGoals.GoalNear(
+        await gotoOrEscape(bot,createMovements(bot),new pfGoals.GoalNear(
           craftingTable.position.x,
           craftingTable.position.y,
           craftingTable.position.z,
           C.CRAFT_TABLE_REACH_DISTANCE
-        ));
+        ),()=>_stopRequested);
 
         craftingTable = bot.blockAt(craftingTable.position);
         if (!craftingTable || craftingTable.type !== tableId)
@@ -1709,10 +1740,10 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
 
       const movements = createMovements(bot);
       bot.pathfinder.setMovements(movements);
-      await bot.pathfinder.goto(new pfGoals.GoalNear(
+      await gotoOrEscape(bot,createMovements(bot),new pfGoals.GoalNear(
         furnaceBlock.position.x, furnaceBlock.position.y, furnaceBlock.position.z,
         C.FURNACE_REACH_DISTANCE
-      ));
+      ),()=>_stopRequested);
 
       furnaceBlock = bot.blockAt(furnaceBlock.position);
       if (!furnaceBlock || furnaceBlock.type !== furnaceId)

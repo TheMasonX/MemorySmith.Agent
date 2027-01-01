@@ -101,7 +101,7 @@ public sealed class ChatInterpreter : IChatInterpreter
             return Task.FromResult<IntentDraft?>(new IntentDraft("yes", "status", null, null, null, null, null, null,
                 1.0, null, SurvivalStatus.Describe(state)));
         if (IsDirectCommand(message, botName,
-            @"where are we|(?:give|show|tell)(?: me)? (?:both|our)(?: exact)? (?:coords|coordinates|positions)(?: for us)?|(?:both|our)(?: exact)? (?:coords|coordinates|positions)(?: for us)?",
+            @"my pos(?:ition)?|position|where are we|(?:give|show|tell)(?: me)? (?:both|our)(?: exact)? (?:coords|coordinates|positions)(?: for us)?|(?:both|our)(?: exact)? (?:coords|coordinates|positions)(?: for us)?",
             allowQuestion:true))
         {
             var player = playerPosition is null ? "I can't see your position." :
@@ -261,7 +261,7 @@ public sealed class ChatInterpreter : IChatInterpreter
                 : "";
             return new IntentDraft("yes", "status",
                 null, null, null, null, null, null,
-                1.0, null, $"Inventory{goal}: {inv}.{suggestion}");
+                1.0, null, $"Inventory{goal}: {state.Facts.GetValueOrDefault("equipment")} Pack: {inv}.{suggestion}");
         }
 
         if (IsDirectCommand(message, botName,
@@ -298,7 +298,7 @@ public sealed class ChatInterpreter : IChatInterpreter
         if (IsDirectCommand(message, botName, @"(?:eat|eat something|have some food)"))
             return new IntentDraft("yes", "consume", null, null, null, null, null, null,
                 1.0, null, "I'll check my food.");
-        if (IsDirectCommand(message, botName, @"(?:equip armor|put on armor|wear armor)"))
+        if (IsDirectCommand(message, botName, @"(?:equip|put on|wear) (?:your |my )?(?:armor|stuff|gear|sword)(?: and (?:equip )?(?:your |the )?sword)?(?: +\(this should be a tool\))?"))
             return new IntentDraft("yes", "equip_armor", null, null, null, null, null, null,
                 1.0, null, "I'll equip my best available armor.");
         if (IsDirectCommand(message, botName, @"hide(?: here)?|shelter|(?:take|find|build) (?:a )?shelter(?: here)?"))
@@ -337,13 +337,26 @@ public sealed class ChatInterpreter : IChatInterpreter
             return new IntentDraft("yes","navigate",null,null,null,null,null,null,1,null,
                 "I'll try to get out and come to you.");
 
+        if (IsDirectCommand(message, botName, @"resume(?: your task)?"))
+            return new IntentDraft("yes","resume",null,null,null,null,null,null,1,null,"Checking for paused work.");
+        var recover = IsDirectCommand(message,botName,@"(?:come |go )?(?:get|recover|retrieve|pick up) (?:your |the )?(?:stuff|tuff|items|drops|gear)(?: back)?|go back to (?:where you died|your death spot)");
+        if (recover || IsDirectCommand(message,botName,@"(?:go|come|return) (?:back )?to (?:the |your )?(?:original |last )?(?:build site|build area|area you wer[e]? building|house site)"))
+        {
+            var key = recover ? "deathSite" : "buildSite";
+            if (state.Facts.GetValueOrDefault(key) is not Position site)
+                return new IntentDraft("yes","status",null,null,null,null,null,null,1,null,
+                    recover ? "I have no recorded death location." : "I have no recorded build site.");
+            return new IntentDraft("yes","navigate",key,null,null,site.X,site.Y,site.Z,1,null,
+                $"I'll try to reach ({site.X},{site.Y},{site.Z})" + (recover ? " and collect remaining drops." : "."));
+        }
+
         // A rendezvous ends on arrival. Following stays active as the player moves.
         if (IsDirectCommand(message, botName,
             @"(?:follow me|stick with me|stay with me|tag along|keep up with me)(?: +now)?"))
             return new IntentDraft("yes", "navigate", "follow_player", null, null, null, null, null,
                 1.0, null, "I'll follow you.");
 
-        if (IsDirectCommand(message, botName, @"(?:come here|come over here|come to me)(?: +now)?"))
+        if (IsDirectCommand(message, botName, @"(?:come here|come ehre|come over here|come to me)(?: +now)?"))
             return new IntentDraft("yes", "navigate", null, null, null, null, null, null,
                 1.0, null, "On my way!");
 

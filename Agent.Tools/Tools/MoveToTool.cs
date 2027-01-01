@@ -23,6 +23,8 @@ public sealed class MoveToTool(IWorldAdapter worldAdapter) : ITool
             "x": { "type": "integer", "description": "Target X coordinate" },
             "y": { "type": "integer", "description": "Target Y coordinate" },
             "z": { "type": "integer", "description": "Target Z coordinate" },
+            "meetPlayer": { "type": "string" },
+            "recoverDrops": { "type": "boolean" },
             "playerCommand": { "type": "boolean" },
             "followPlayer": { "type": "string", "description": "Keep following this visible player" },
             "nearestX": { "type": "integer", "description": "Context-carried X coordinate (from SearchMemory)" },
@@ -49,6 +51,10 @@ public sealed class MoveToTool(IWorldAdapter worldAdapter) : ITool
         if (arguments.TryGetProperty("followPlayer", out var target) && target.ValueKind == JsonValueKind.String)
             action.Arguments["followPlayer"] = target.GetString();
 
+        if (arguments.TryGetProperty("meetPlayer", out var meet) && meet.ValueKind == JsonValueKind.String)
+            action.Arguments["meetPlayer"] = meet.GetString();
+        if (arguments.TryGetProperty("recoverDrops", out var recover) && recover.ValueKind == JsonValueKind.True)
+            action.Arguments["recoverDrops"] = true;
         if (arguments.TryGetProperty("playerCommand", out var commanded) && commanded.ValueKind == JsonValueKind.True)
             action.Arguments["playerCommand"] = true;
         await worldAdapter.SendActionAsync(action, cancellationToken);

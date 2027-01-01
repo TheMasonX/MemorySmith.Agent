@@ -40,3 +40,21 @@ export async function equipArmor(bot, stopped) {
   }
   return equipped;
 }
+
+export function equipmentSummary(bot) {
+  const worn = armorSlots.map(({index}) => bot.inventory.slots[index]?.name).filter(Boolean);
+  return 'Worn: ' + (worn.join(', ') || 'none') + '. Hand: ' + (bot.heldItem?.name || 'empty') +
+    '. Offhand: ' + (bot.inventory.slots[45]?.name || 'empty');
+}
+
+export async function gearUp(bot, stopped) {
+  const changed = await equipArmor(bot, stopped);
+  const tiers = ['wooden','golden','stone','iron','diamond','netherite'];
+  const score = item => tiers.indexOf(item.name.split('_')[0]);
+  const sword = bot.inventory.items().filter(i => i.name.endsWith('_sword'))
+    .sort((a,b) => score(b)-score(a))[0];
+  if (!sword || bot.heldItem?.name === sword.name || stopped()) return changed;
+  await bot.equip(sword,'hand');
+  if (bot.heldItem?.name !== sword.name) throw new Error('Sword equip not confirmed');
+  return changed + 1;
+}

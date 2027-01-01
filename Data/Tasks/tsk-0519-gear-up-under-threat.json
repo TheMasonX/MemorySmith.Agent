@@ -14,16 +14,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-f9cd71db9bd84c08aa188c57b7459b84",
+      "author": "anonymous",
+      "body": "Additional 20:26:27 report: eat apple received a false capability denial despite 65 golden apples. Support explicit requests, keep rare food out of automatic selection.",
+      "createdAtUtc": "2027-01-01T02:42:45.7578753Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T02:32:15.3940236Z",
-  "updatedAtUtc": "2027-01-01T02:32:15.3940236Z",
+  "updatedAtUtc": "2027-01-01T02:42:45.7578753Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0519-gear-up-under-threat.json"
 }

@@ -52,6 +52,7 @@ public sealed class LlmChatInterpreter(
             && playerPosition is not null
             && Distance(botPosition, playerPosition) > options.MaxResponseDistanceBlocks)
         {
+            history?.Record(username, effective);
             return null;
         }
 
@@ -73,9 +74,16 @@ public sealed class LlmChatInterpreter(
             return await patternFallback.InterpretAsync(username, $"{botName}, where are we?", botName,
                 onlinePlayers, botPosition, playerPosition, state, ct);
         }
+        if (quick is not null && history?.Feedback(username) is string note &&
+            Regex.IsMatch(effective, @"\b(debug|feedback|ignored|do that)\b", RegexOptions.IgnoreCase))
+        {
+            history.Record(username,effective);
+            return new IntentDraft("yes","status",null,null,null,null,null,null,1,null,
+                $"Your feedback: {note[..Math.Min(145,note.Length)]}. Please ask directly if you want me to act.");
+        }
         var prior = history?.RelevantTo(username, botName, effective);
         history?.Record(username, effective);
-        if (quick?.Intent is "craft" or "cancel" or "status" or "help" or "navigate" or "patrol" or "remember" or "survive_night" or "take_shelter" or "consume" or "equip_armor")
+        if (quick?.Intent is "craft" or "cancel" or "status" or "help" or "navigate" or "patrol" or "remember" or "survive_night" or "take_shelter" or "consume" or "equip_armor" or "resume")
         {
             logger?.LogInformation("[chat] <{Username}> '{Intent}' handled as a direct command; model not called",
                 username, quick.Intent);

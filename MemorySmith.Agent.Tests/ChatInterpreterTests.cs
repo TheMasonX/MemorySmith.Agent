@@ -64,6 +64,32 @@ public sealed class ChatInterpreterTests
         Assert.That(result?.Intent, Is.EqualTo("take_shelter"));
     }
 
+    [TestCase("come get your stuff","deathSite")]
+    [TestCase("get your tuff","deathSite")]
+    [TestCase("go back to the original area you wer building","buildSite")]
+    public async Task RoutesToKnownSiteInsteadOfSpeaker(string message,string key)
+    {
+        var state = new WorldState { Facts = { [key] = new Position(120,4,199) } };
+        var result = await Interpret(new ChatInterpreter(Opts),message,state:state);
+        Assert.That((result?.Intent,result?.X,result?.Y,result?.Z), Is.EqualTo(("navigate",120,4,199)));
+        Assert.That((await Interpret(new ChatInterpreter(Opts),message))?.Intent,Is.EqualTo("status"));
+    }
+
+    [Test]
+    public void FeedbackRemainsSeparateFromActionableChat()
+    {
+        var h = new ChatHistory();
+        h.Record("Luke","hello");
+        h.Record("Luke","[DEBUG] dig here");
+        Assert.That(h.Feedback("Luke"),Is.EqualTo("dig here"));
+        Assert.That(h.Feedback("Alice"),Is.Null);
+        Assert.That(h.LastMessage("Luke"),Is.EqualTo("hello"));
+    }
+
+    [TestCase("equip stuff", "equip_armor")]
+    [TestCase("Equip your stuff (this should be a tool)", "equip_armor")]
+    [TestCase("come ehre","navigate")]
+    [TestCase("my pos?","status")]
     [TestCase("AgentBot, eat", "consume")]
     [TestCase("AgentBot, equip armor", "equip_armor")]
     public async Task SurvivalEquipmentRequestsUseDirectIntent(string message, string intent)
