@@ -18,16 +18,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-64b62b0d5e0d49aa869616cdceb2eab0",
+      "author": "anonymous",
+      "body": "Root cause of the survival plank loop fixed in 9bf6350: DecomposeBuild emitted CraftItem(oak_planks) without mining the logs it consumes. Live run after redeploy (PID 475992): the plan now includes MineBlock oak_log 12, but the adapter returns \u0027no blocks in range\u0027 within 128 blocks of the build site (82,4,116), so the craft still fails and the goal cycles. Remaining blocker is world-side (no trees in range), not the repeat loop. Leo was stopped. Evidence: adapter-2027-01-01.log, 06:00:12Z to 06:00:25Z.",
+      "createdAtUtc": "2027-01-01T06:04:06.2674917Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:11:17.4321192Z",
-  "updatedAtUtc": "2027-01-01T04:11:17.4321192Z",
+  "updatedAtUtc": "2027-01-01T06:04:06.2674917Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0531-build-planner-repeats-the-same-218-action-plan-with-no-progress-stalled-governor-loop.json"
 }

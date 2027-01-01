@@ -17,16 +17,23 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-807cd5fa0a0a46c4b611fc417884a93e",
+      "author": "anonymous",
+      "body": "Fixed in commit 0d12aeb (dev/round-3). Agent.Planning/ChatContext.cs position line now states coordinates are absolute world positions, must be quoted exactly, and relative offsets must never be reported as coordinates. Test: MemorySmith.Agent.Tests/ChatContextTests.cs PositionQuestionsQuoteAbsoluteCoordinatesAndBearing. ChatContextTests 8/8 pass. SpatialContext.Bearing verified correct. Live verification pending next deploy.",
+      "createdAtUtc": "2027-01-01T05:06:11.3292641Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:38:58.5773149Z",
-  "updatedAtUtc": "2027-01-01T04:38:58.5773149Z",
+  "updatedAtUtc": "2027-01-01T05:06:11.3292641Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 2,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0552-position-reports-use-inconsistent-coordinates-and-relative-direction.json"
 }

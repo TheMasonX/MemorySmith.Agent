@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0563-survival-reflexes-eat-combat-escape-night-shelter",
+  "key": "TSK-0563",
+  "title": "Survival reflexes: eat, combat, escape, night shelter",
+  "description": "WP4 from the survival autonomy audit. Autonomous reflexes instead of waiting for planner goals: eat on hunger (partly done in TSK-0554), equip and use weapons (TSK-0311, TSK-0258), escape on low HP or fire, shelter at night (TSK-0492). Acceptance: survive 3 nights in 8 of 10 runs without starving or dying. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:survival",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:49.8700137Z",
+  "updatedAtUtc": "2027-01-01T05:36:49.8700137Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

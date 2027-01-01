@@ -1,4 +1,4 @@
-{
+﻿{
   "id": "tsk-0492-survivenight-live-acceptance-and-shelter-on-easy-without-commands-or-effects",
   "key": "TSK-0492",
   "title": "SurviveNight live acceptance and shelter on Easy without commands or effects",
@@ -32,15 +32,21 @@
       "author": "anonymous",
       "body": "Navigation live test on 1.16.5 survival: verified local waypoint travel from bedrock refuge; at 2 HP Leo died en route and respawned. A second nearby player come-here request reached within one block. No cheats or effects used. Overnight survival acceptance remains open.",
       "createdAtUtc": "2026-12-31T23:34:33.8458969Z"
+    },
+    {
+      "id": "c-5a9489d253bb4735bc53d9a0757bf5cc",
+      "author": "anonymous",
+      "body": "Linked to the survival autonomy audit (Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md). Night shelter is part of WP4 (TSK-0563). Keep this task as the shelter-specific slice.",
+      "createdAtUtc": "2027-01-01T05:37:01.8957875Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-12-31T20:27:24.6765243Z",
-  "updatedAtUtc": "2027-01-01T01:30:03.9401226Z",
+  "updatedAtUtc": "2027-01-01T05:37:01.8957875Z",
   "completedAtUtc": null,
-  "revision": 8,
+  "revision": 9,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

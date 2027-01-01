@@ -2090,8 +2090,11 @@ async function dispatch({ action, arguments: args = {}, correlationId }) {
             if (!block || block.name === 'air' || block.name === 'cave_air' || block.name === 'void_air') continue;
             blocks.push({ x, y, z, name: block.name });
           }
-      const items = droppedItemsInBox(center, rx, ry, rz);
-      logStructured('info', 'scanArea', 'result', { center, rx, ry, rz, ahead, up, found: blocks.length, items: items.length });
+      const itemRx = Math.max(rx, C.AREA_SCAN_ITEM_MIN_HORIZONTAL_RADIUS);
+      const itemRz = Math.max(rz, C.AREA_SCAN_ITEM_MIN_HORIZONTAL_RADIUS);
+      const itemRy = Math.max(ry, C.AREA_SCAN_ITEM_MIN_VERTICAL_RADIUS);
+      const items = droppedItemsInBox(center, itemRx, itemRy, itemRz);
+      logStructured('info', 'scanArea', 'result', { center, rx, ry, rz, itemRx, itemRy, itemRz, ahead, up, found: blocks.length, items: items.length });
       sendEvent('areaScanned', { center, rx, ry, rz, blocks, items, correlationId });
       break;
     }

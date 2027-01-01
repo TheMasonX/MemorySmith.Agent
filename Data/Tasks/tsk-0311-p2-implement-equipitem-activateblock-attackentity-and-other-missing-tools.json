@@ -1,8 +1,8 @@
-{
+﻿{
   "id": "tsk-0311-p2-implement-equipitem-activateblock-attackentity-and-other-missing-tools",
   "key": "TSK-0311",
   "title": "P2: Implement EquipItem, ActivateBlock, AttackEntity, and other missing tools",
-  "description": "Missing tools that block common autonomous behaviors: EquipItem (change held item without mining), ActivateBlock (open doors, press buttons, levers), AttackEntity (direct melee), UseItem (right-click with held item), DropItem, LookAt (orient toward target). Each is ~30 lines JS + ~50 lines C# and dramatically expands what ad-hoc LLM plans can express.\n\n## Survival audit acceptance\nChoose valid armor, weapons and shields from version-aware equipment data. Verify actual equipped slots and handle unavailable gear without repeated retries. Coordinate with TSK-0258.",
+  "description": "Missing tools that block common autonomous behaviors: EquipItem (change held item without mining), ActivateBlock (open doors, press buttons, levers), AttackEntity (direct melee), UseItem (right-click with held item), DropItem, LookAt (orient toward target). Each is ~30 lines JS \u002B ~50 lines C# and dramatically expands what ad-hoc LLM plans can express.\n\n## Survival audit acceptance\nChoose valid armor, weapons and shields from version-aware equipment data. Verify actual equipped slots and handle unavailable gear without repeated retries. Coordinate with TSK-0258.",
   "type": "Task",
   "status": "Backlog",
   "priority": "High",
@@ -18,14 +18,21 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-121f9d4ad1d243199ad5431c22a8f0bf",
+      "author": "anonymous",
+      "body": "Correction from the survival autonomy audit review: status is Backlog, not InProgress as the audit states. Combat reflexes are covered by WP4 (TSK-0563). Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md.",
+      "createdAtUtc": "2027-01-01T05:37:01.7497225Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-01T13:28:33.7008368Z",
-  "updatedAtUtc": "2027-01-01T01:30:07.363945Z",
+  "updatedAtUtc": "2027-01-01T05:37:01.7497225Z",
   "completedAtUtc": null,
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

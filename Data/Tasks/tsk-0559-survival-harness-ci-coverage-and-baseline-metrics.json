@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0559-survival-harness-ci-coverage-and-baseline-metrics",
+  "key": "TSK-0559",
+  "title": "Survival harness, CI coverage, and baseline metrics",
+  "description": "WP0 from the survival autonomy audit. Run C# and JS tests on every push and pull request (push already covers dev/**, but pull_request only covers main/master). Provide one command that launches a survival run and records highest milestone, time, and cause of death. Record the first-pickaxe failure as a baseline. Overlaps TSK-0444. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:testing",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:49.3924134Z",
+  "updatedAtUtc": "2027-01-01T05:36:49.3924134Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

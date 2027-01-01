@@ -4,7 +4,7 @@
   "title": "Crafting recipe lookup fails when only planks are in inventory",
   "description": "Operator 21:41-21:42 12/31: \u0022[DEBUG] the crafting recipe lookup is failing\u0022 and \u0022he doesn\u0027t have oak logs, just planks\u0022. The agent needs to either craft from planks or gather logs, and report which. Related: TSK-0525.",
   "type": "Task",
-  "status": "Ready",
+  "status": "Done",
   "priority": "High",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -17,16 +17,29 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-d9133187bafc43d7b808a1fe694b583c",
+      "author": "anonymous",
+      "body": "Investigation: logs show craft oak_planks for 9 with missing 3x oak_log (feedback-host.txt, lan-test-host.txt). Stale-plan hypothesis: PickaxePlan and HtnTaskLibrary (~640-655) compute craft counts at decomposition time. Needs live repro before a code change.",
+      "createdAtUtc": "2027-01-01T04:58:06.1219189Z"
+    },
+    {
+      "id": "c-9e67bbaefc9e42aaa2c119ede3d9f6ca",
+      "author": "anonymous",
+      "body": "Evidence for craft-from-held-materials (commits c0f58d5, ecc58dd, e84a9c4 on dev/round-3). Fixes: (1) prerequisite helper crafts the shortfall when intermediates are partly held (regression test; 61 adapter tests pass, lint clean). (2) craft verifies the inventory gained the item before emitting craftComplete. Live (agent PID 458852, survival): craft wooden pickaxe OK; craft wooden axe with planks \u002B 2 sticks logged Crafted prerequisites 1x stick and the pack later held 2x wooden_axe. A 05:21 craft reported done but the pack showed no axe (bot.craft resolved before the window transaction was confirmed; world model recorded a phantom axe from craftComplete). Item-delta verification now guards this. Open: world-model inventory can drift after a late-landing craft; consider reconciling from a real snapshot.",
+      "createdAtUtc": "2027-01-01T05:25:07.5787211Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:38:59.4010866Z",
-  "updatedAtUtc": "2027-01-01T04:38:59.4010866Z",
-  "completedAtUtc": null,
-  "revision": 1,
+  "updatedAtUtc": "2027-01-01T05:25:13.0862624Z",
+  "completedAtUtc": "2027-01-01T05:25:13.0862624Z",
+  "revision": 4,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0555-crafting-recipe-lookup-fails-when-only-planks-are-in-inventory.json"
 }

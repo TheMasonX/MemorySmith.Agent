@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0568-goal-stack-suspension-and-typed-failure-handling",
+  "key": "TSK-0568",
+  "title": "Goal stack, suspension, and typed failure handling",
+  "description": "WP9 from the survival autonomy audit. Goal stack with suspend and resume for safety interrupts, stored attempts and reasons, and typed failure codes such as NoPath and NoTool. Overlaps TSK-0479 and TSK-0481. Acceptance: an active goal can be paused for safety and resumed later. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:planning",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.562743Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.562743Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

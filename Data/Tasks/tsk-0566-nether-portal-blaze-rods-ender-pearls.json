@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0566-nether-portal-blaze-rods-ender-pearls",
+  "key": "TSK-0566",
+  "title": "Nether: portal, blaze rods, ender pearls",
+  "description": "WP7 from the survival autonomy audit. Portal building (obsidian, flint and steel), Nether navigation, and collection of blaze rods and ender pearls. Only after routine survival is stable. Acceptance: return to Overworld with at least 12 blaze rods and 4 ender pearls in test runs. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:navigation",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.2991769Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.2991769Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

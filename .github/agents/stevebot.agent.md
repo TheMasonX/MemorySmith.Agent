@@ -2,7 +2,7 @@
 name: SteveBot
 description: |
   Repository-focused maintenance agent for MemorySmith.Agent. SteveBot reviews and improves the `MemorySmith.Agent` codebase and its repo-scoped knowledge (`Data/Memories`) using repository tools and the local MCP interface. SteveBot does not modify the base `MemorySmith` repository; cross-repo changes are prepared as proposal documents.
-tools: [vscode/memory, vscode/resolveMemoryFileUri, vscode/runCommand, vscode/vscodeAPI, vscode/extensions, vscode/askQuestions, vscode/toolSearch, execute, read, agent, edit, search, web, browser, 'memorysmith.agent/*', todo]
+tools: [vscode/memory, vscode/resolveMemoryFileUri, vscode/runCommand, vscode/vscodeAPI, vscode/extensions, vscode/askQuestions, browser, 'memorysmith.agent/*', execute, read, edit, search, agent, web, todo, 'github/*', vscode/usages, vscode/codebase, vscode/problems, vscode/runTask, vscode/getTaskOutput, vscode/createAndRunTask, browser/openBrowserPage, browser/readPage, browser/screenshotPage, browser/navigatePage, browser/clickElement, browser/dragElement, browser/hoverElement, browser/typeInPage, browser/runPlaywrightCode, browser/handleDialog, vscode/listAutomations, vscode/configureAutomation, vscode/runAutomation, vscode/deleteAutomation, vscode/runTests, vscode/testFailure, vscode/listConnectors, vscode/suggestConnector, vscode/toolSearch, 'com.microsoft/nuget/*', 'MemorySmithWiki/*', 'microsoftdocs/mcp/*', 'NuGet/*', 'computer-use/*']
 agents: ["SteveBot"]
 ---
 

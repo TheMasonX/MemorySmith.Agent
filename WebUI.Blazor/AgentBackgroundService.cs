@@ -1049,6 +1049,16 @@ public sealed class AgentBackgroundService(
                         logger.LogInformation("[scan] areaScanned rx={Rx} ry={Ry} rz={Rz} blocks={Count} items={Items}\n{Grid}",
                             ase.RadiusX, ase.RadiusY, ase.RadiusZ, ase.Blocks.Count, ase.Items.Count, grid);
                         CompleteCorrelatedActionByTool(ActionProtocol.ScanArea);
+                        if (_pendingScanReply is { } scanReply)
+                        {
+                            _pendingScanReply = null;
+                            if (_timeProvider.UtcNow <= scanReply.Deadline)
+                            {
+                                var scanAnswer = AreaScanRenderer.Reply(ase.Center, ase.Items);
+                                EnqueueReply(botName, scanAnswer);
+                                _chatHistory?.Record(botName, scanAnswer, scanReply.Username);
+                            }
+                        }
                         break;
                     }
 
@@ -1340,6 +1350,9 @@ public sealed class AgentBackgroundService(
     private (Position Target, DateTimeOffset Deadline)? _pendingBlockReply;
     private (string Summary, string Grid, DateTimeOffset At, Position Center, IReadOnlyList<AreaBlock> Blocks, IReadOnlyList<AreaItem> Items)? _lastAreaScan;
     private static readonly TimeSpan LocatedBlockScanMaxAge = TimeSpan.FromMinutes(5);
+    // A player-requested scan answers in chat once its result arrives, within this window.
+    private (string Username, DateTimeOffset Deadline)? _pendingScanReply;
+    private static readonly TimeSpan ScanReplyTimeout = TimeSpan.FromSeconds(15);
 
     /// <summary>
     /// Prefers the block a recent area scan actually saw at the named coordinates over the LLM's item guess.
@@ -1527,6 +1540,7 @@ public sealed class AgentBackgroundService(
         {
             _queue.Enqueue(ActionFactory.Create("ScanArea", ("rx", ScanAreaTool.DefaultHorizontalRadius),
                 ("ry", ScanAreaTool.DefaultVerticalRadius), ("rz", ScanAreaTool.DefaultHorizontalRadius)));
+            _pendingScanReply = (chat.Username, _timeProvider.UtcNow.Add(ScanReplyTimeout));
             pendingResponse = "Scanning around me now.";
             logger.LogInformation("[scan] dispatched ScanArea from chat");
         }

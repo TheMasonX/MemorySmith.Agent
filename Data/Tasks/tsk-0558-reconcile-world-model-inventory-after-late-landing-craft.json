@@ -1,0 +1,45 @@
+﻿{
+  "id": "tsk-0558-reconcile-world-model-inventory-after-late-landing-craft",
+  "key": "TSK-0558",
+  "title": "Reconcile world-model inventory after late-landing craft",
+  "description": "After a craft, the event-sourced world model records craftComplete and can hold an item the real pack lacks (observed: wooden_axe 1/1 phantom while the pack had none, before it landed). Reconcile the world model from a real inventory snapshot after craft and other inventory-changing actions. Origin: TSK-0555 live test.",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:inventory",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [
+    {
+      "id": "c-09e5ba29b8904f9fa1d3275931229a41",
+      "author": "anonymous",
+      "body": "Root cause of the \u0027shovel missing\u0027 report: the inventory reply in ChatInterpreter.cs took only the top 10 stacks by count with no note, so a count-1 wooden_shovel was silently dropped. Adapter log 2027-01-01 05:45:06-07 shows the craft dispatched \u0027done\u0027 and the agent logged \u0027Crafted 1x wooden_shovel\u0027; the gain check passed. The reply now lists the omitted type count. Fixed in commit 16ad7dc with a regression test (ChatInterpreterTests.InventoryReport_ListsLowCountItemsAndNamesOmittedTypes). Full suite 990/990 pass. Live re-check still pending after redeploy.",
+      "createdAtUtc": "2027-01-01T05:50:12.9470971Z"
+    },
+    {
+      "id": "c-411ecc1a1a154870a181b5df5958ee85",
+      "author": "anonymous",
+      "body": "Live check after redeploy (agent PID 470284, commit 16ad7dc): \u0027Leo, what is in your inventory?\u0027 now reports \u0027Pack: ... 1x wooden_pickaxe, \u002B3 more types\u0027 instead of a silent cut-off. Leo\u0027s pack has 13 stack types, so the wooden_shovel is among the 3 hidden types and is not named. Left Backlog: still open until the optimistic WorldStateProjector craft add is reconciled from a real snapshot, and the hidden types are named or the reply is paged.",
+      "createdAtUtc": "2027-01-01T05:51:27.4311766Z"
+    }
+  ],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:25:13.1503373Z",
+  "updatedAtUtc": "2027-01-01T05:51:27.4311766Z",
+  "completedAtUtc": null,
+  "revision": 3,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": "tsk-0558-reconcile-world-model-inventory-after-late-landing-craft.json"
+}

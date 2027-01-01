@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0573-fair-play-guard-block-creative-give-teleport-and-op-in-survival",
+  "key": "TSK-0573",
+  "title": "Fair-play guard: block creative, give, teleport, and op in survival",
+  "description": "Owner policy from the survival autonomy audit. The survival harness must not use creative mode, /give, teleport, or operator commands. Validate and lock down any hidden cheat commands in MineflayerAdapter. Config-driven command allowlist, not hardcoded. Related: TSK-0488. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:security",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:51.2251662Z",
+  "updatedAtUtc": "2027-01-01T05:36:51.2251662Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

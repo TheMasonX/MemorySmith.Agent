@@ -10,9 +10,9 @@ public static class ChatContext
     public static readonly Regex BlockQuestion = new(
         @"(?i)\bwhat(?:'s| is| block is| block) (?:at|located at) +(-?\d{1,8})[, ]+(-?\d{1,5})[, ]+(-?\d{1,8})\b");
 
-    /// <summary>Surroundings questions answered from a live cube scan, never from the wiki.</summary>
+    /// <summary>Surroundings and dropped-item questions answered from a live cube scan, never from the wiki.</summary>
     public static readonly Regex AreaQuestion = new(
-        @"(?i)\b(?:what(?:'s| is| are)? (?:blocks?|around|near|nearby|surrounding)|(?:what|anything) (?:do you )?(?:see|around)|surroundings|look(?:ing)? around|scan (?:the )?(?:area|around|surroundings)|ascii|legend|(?:any|is there|are there) (?:\w+ ){0,2}(?:nearby|near|around|close))\b");
+        @"(?i)\b(?:what(?:'s| is| are)? (?:blocks?|around|near|nearby|surrounding)|(?:what|anything) (?:do you )?(?:see|around)|surroundings|look(?:ing)? (?:around|near|ahead|there)|scan (?:the )?(?:area|around|surroundings|ahead|near)|ascii|legend|(?:any|is there|are there|anything) (?:\w+ ){0,2}(?:nearby|near|around|close|on the ground|on the floor|lying)|(?:dropped|loose|on the ground|on the floor)(?: \w+){0,2} items?|items? (?:on|around|near) (?:the )?(?:ground|floor)|(?:see|find) (?:any )?(?:drops?|dropped items?)|drops? (?:nearby|around|near))\b");
 
     /// <summary>Explicit "x y z" in a gather or mine request, used when the model drops the coordinates.</summary>
     public static readonly Regex ExplicitCoordinates = new(

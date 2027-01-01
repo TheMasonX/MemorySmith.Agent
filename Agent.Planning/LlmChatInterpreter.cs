@@ -131,12 +131,12 @@ public sealed class LlmChatInterpreter(
         {
             if (BuildSnapshot.VerificationRequest(effective, botName))
                 return quick with { Intent = "verify_build", Confidence = 1.0, ClarificationQuestion = null, Response = "Checking the build." };
-            if (ChatContext.AreaQuestion.IsMatch(effective))
-                return quick with { Intent = "scan_area", Confidence = 1.0, ClarificationQuestion = null, Response = "Scanning around me now." };
             if (DropItemDraft(quick, effective) is { } dropDraft)
                 return dropDraft;
             if (ChatContext.PickUpRequest.IsMatch(effective))
                 return quick with { Intent = "pick_up_item", Item = null, Confidence = 1.0, ClarificationQuestion = null, Response = "Picking up the nearby items." };
+            if (ChatContext.AreaQuestion.IsMatch(effective))
+                return quick with { Intent = "scan_area", Confidence = 1.0, ClarificationQuestion = null, Response = "Scanning around me now." };
             if (ChatContext.BlockQuestion.IsMatch(effective))
                 return quick with { Intent = "conversation", Confidence = 1.0, ClarificationQuestion = null, Response = "Checking that block." };
             var knownBuild = ChatConstruction.PreferNamedPrefab(quick with { Intent = "build" }, effective, botName);

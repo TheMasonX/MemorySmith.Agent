@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0572-config-flag-allowthroughwallblocksearch-default-true",
+  "key": "TSK-0572",
+  "title": "Config flag AllowThroughWallBlockSearch (default true)",
+  "description": "Owner policy from the survival autonomy audit. Add AllowThroughWallBlockSearch, default true, so block queries through walls can be turned off for fairness metrics. Must be config-driven, not hardcoded. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:config",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:51.0953506Z",
+  "updatedAtUtc": "2027-01-01T05:36:51.0953506Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

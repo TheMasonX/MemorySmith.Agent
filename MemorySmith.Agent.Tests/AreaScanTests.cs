@@ -92,6 +92,50 @@ public sealed class AreaScanTests
     }
 
     [Test]
+    public void Reply_NamesEachDroppedItemKindWithNearestPosition()
+    {
+        var items = new[]
+        {
+            new AreaItem(103, 4, 167, "cobblestone", 1),
+            new AreaItem(101, 4, 168, "cobblestone", 1),
+            new AreaItem(110, 4, 170, "creeper_spawn_egg", 1),
+        };
+
+        var reply = AreaScanRenderer.Reply(Center, items);
+
+        Assert.That(reply, Does.Contain("2 cobblestone at (101, 4, 168)"));
+        Assert.That(reply, Does.Contain("1 creeper_spawn_egg at (110, 4, 170)"));
+    }
+
+    [Test]
+    public void Reply_WithoutItemsSaysNothingIsInRange()
+    {
+        var reply = AreaScanRenderer.Reply(Center, Array.Empty<AreaItem>());
+
+        Assert.That(reply, Does.Contain("don't see any dropped items"));
+    }
+
+    [Test]
+    public async Task ItemSurroundingsQuestions_RouteToScanNotWiki()
+    {
+        var options = new ChatOptions { LlmEnabled = false, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };
+        var interpreter = new LlmChatInterpreter(new NullLlmProvider(), new ChatInterpreter(options),
+            new ChatRateLimiter(options), options);
+
+        foreach (var message in new[]
+                 {
+                     "Leo, is there anything on the ground near you?",
+                     "Leo, look around for dropped items",
+                     "Leo, do you see any drops nearby?",
+                 })
+        {
+            var draft = await interpreter.InterpretAsync("Alex", message, "Leo", 1, Center, new Position(2, 64, 2), new WorldState());
+
+            Assert.That(draft?.Intent, Is.EqualTo("scan_area"), message);
+        }
+    }
+
+    [Test]
     public async Task DropAndPickUpRequests_RouteWithoutLlm()
     {
         var options = new ChatOptions { LlmEnabled = false, PlayerCooldownSeconds = 0, GlobalPerMinuteMax = 100, MaxMessageLength = 1024, MaxResponseDistanceBlocks = 64.0 };

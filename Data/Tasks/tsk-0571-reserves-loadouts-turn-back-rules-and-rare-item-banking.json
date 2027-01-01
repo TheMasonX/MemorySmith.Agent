@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0571-reserves-loadouts-turn-back-rules-and-rare-item-banking",
+  "key": "TSK-0571",
+  "title": "Reserves, loadouts, turn-back rules, and rare-item banking",
+  "description": "WP12 from the survival autonomy audit. Base stash configured in the harness, a loadout per mission, turn-back triggers (low food, durability, armor, or risk), and immediate deposit of rare finds. Depends on WP5 and WP11. Acceptance: rare items are banked before further use, and the agent seldom carries a full inventory into fights. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:survival",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.9559756Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.9559756Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

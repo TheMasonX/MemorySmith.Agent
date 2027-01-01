@@ -67,6 +67,9 @@ export const AREA_SCAN_DEFAULT_RADIUS           = 3;
 export const AREA_SCAN_MAX_HORIZONTAL_RADIUS    = 12;
 export const AREA_SCAN_MAX_VERTICAL_RADIUS      = 6;
 export const AREA_SCAN_MAX_OFFSET               = 12;
+/** Dropped items are searched in at least this box, so an item just outside the block grid is still reported. */
+export const AREA_SCAN_ITEM_MIN_HORIZONTAL_RADIUS = 8;
+export const AREA_SCAN_ITEM_MIN_VERTICAL_RADIUS   = 4;
 
 // ── Item drop and pickup (dropItem / pickUpItem) ─────────────────────────────
 export const ITEM_PICKUP_DEFAULT_RADIUS         = 8;

@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0565-progression-graph-and-persisted-campaign-milestones",
+  "key": "TSK-0565",
+  "title": "Progression graph and persisted campaign milestones",
+  "description": "WP6 from the survival autonomy audit. Encode milestones (wood, stone, iron, diamond, Nether, End) as a dependency graph with persisted progress. Planner picks the next unmet milestone, and LLM goals that step backwards are filtered. Acceptance: after restart, progress resumes at the furthest milestone and does not repeat earlier steps. Depends on WP1 and WP2. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:planning",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.1493092Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.1493092Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0560-recipe-resolver-and-tool-tier-prerequisites-f1-f6-f9",
+  "key": "TSK-0560",
+  "title": "Recipe resolver and tool-tier prerequisites (F1, F6-F9)",
+  "description": "WP1 from the survival autonomy audit. Resolve ingredients recursively from the recipe registry, auto-insert crafting table and sticks, remove oak-only assumptions (F9), enforce tool tiers (stone pickaxe must not count for iron ore, F6; iron tools planned for iron tier, F7). Acceptance: from an empty inventory in a non-oak biome, craft wooden then stone pickaxe with no human help. Note: the audit references F1 without describing it; confirm its content before implementing. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:crafting",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:49.518934Z",
+  "updatedAtUtc": "2027-01-01T05:36:49.518934Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

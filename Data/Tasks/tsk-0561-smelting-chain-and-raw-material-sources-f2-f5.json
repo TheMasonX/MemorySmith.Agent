@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0561-smelting-chain-and-raw-material-sources-f2-f5",
+  "key": "TSK-0561",
+  "title": "Smelting chain and raw-material sources (F2-F5)",
+  "description": "WP2 from the survival autonomy audit. Map raw_iron to iron_ingot correctly (F2), auto-craft and place a furnace when needed (F3), wait for smelting to finish before collecting (F4), recognize diamond drops (F5). Acceptance: iron pickaxe reached unaided in 8 of 10 seeded runs. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Critical",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:crafting",
+    "type:bug"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:49.6160987Z",
+  "updatedAtUtc": "2027-01-01T05:36:49.6160987Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

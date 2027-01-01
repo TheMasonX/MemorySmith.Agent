@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0570-container-actions-inspect-deposit-withdraw",
+  "key": "TSK-0570",
+  "title": "Container actions: inspect, deposit, withdraw",
+  "description": "WP11 from the survival autonomy audit. Adapter chest actions (inspect, deposit, withdraw), track last-seen contents, and use owned chests by default. Depends on WP10. Acceptance: after restart, withdraws the needed items without regathering banked ones. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:survival",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.8434352Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.8434352Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

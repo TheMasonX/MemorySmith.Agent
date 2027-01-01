@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0569-spatial-memory-points-of-interest-and-hazards",
+  "key": "TSK-0569",
+  "title": "Spatial memory: points of interest and hazards",
+  "description": "WP10 from the survival autonomy audit. Persist points of interest by dimension and coordinates: furnaces, chests, beds, portals, depleted ore, and hazards. Expose planner queries such as nearest safe ore and remembered furnace. Revalidate TSK-0462. Acceptance: after respawn, the agent returns to a remembered furnace. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:navigation",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.7122698Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.7122698Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

@@ -17,16 +17,35 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-255dc404a4214c9cbebfb2e50f89cfac",
+      "author": "anonymous",
+      "body": "Investigation (no code change yet). Activity log ids 2642-2673: each direct intent (consume, equip_armor) produces its reply twice, order reply, action, duplicate reply, each with its own correlation ID. Ruled out by code reading: adapter chat listener (single), ChatConsumerAsync (single consumer), consume/equip_armor switch case (pendingResponse nulled), tail EnqueueReply (~1823), ReplacePendingPlan/DiscardPlan/EnqueueAll (~1826-1834), EnqueueThinkingIfSlowAsync (different text), ChatTool (single send), dispatch loop (~2318-2405, no re-enqueue), ActionQueue (plain FIFO), single AgentBackgroundService registration (Program.cs 467-511). Remaining suspects: adapter receiving the chat action twice (bridge send/ack retries), or HTTP /api/agent/chat caller (Program.cs 782). Next: temporary log of ActionData instance hash and caller stack in EnqueueReply and the dispatch loop, then reproduce with \u0022Leo, eat\u0022.",
+      "createdAtUtc": "2027-01-01T05:10:37.3695574Z"
+    },
+    {
+      "id": "c-3ae57d16ea494652b01ed5b80b7b24c0",
+      "author": "anonymous",
+      "body": "Repro attempt with instrumented build (agent PID 457808). lan-probe \u0022Leo, eat\u0022 then \u0022Leo, equip armor\u0022 (about 33 s apart): one reply and one action enqueue per intent, no duplicate. The original duplicate needed about 40 ms overlap, which this run did not create. Next: two truly concurrent clients to test the overlap hypothesis.",
+      "createdAtUtc": "2027-01-01T05:13:44.3020117Z"
+    },
+    {
+      "id": "c-75e493f4b0184769b4282c02ca0c2930",
+      "author": "anonymous",
+      "body": "Not reproduced. Two more runs on the instrumented build: (1) lan-probe \u0022Leo, eat\u0022 then \u0022Leo, equip armor\u0022 (about 33 s apart) and (2) two chat requests sent back-to-back on one connection with no delay. Both gave exactly one reply per intent, and each intent logged one EnqueueReply and one action enqueue. Temporary [TSK-0550-DBG] logging has been removed from WebUI.Blazor/AgentBackgroundService.cs; the file has no diff. Status stays Ready. To close it, need the exact original reproduction (the client count, whether the messages came from two clients or the HTTP chat endpoint, and the build or commit). Deployed agent PID 457808 still runs the instrumented build until the next redeploy.",
+      "createdAtUtc": "2027-01-01T05:14:32.3717125Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:38:57.8317581Z",
-  "updatedAtUtc": "2027-01-01T04:38:57.8317581Z",
+  "updatedAtUtc": "2027-01-01T05:14:32.3717125Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 4,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0550-duplicate-outbound-replies-for-one-inbound-chat-message.json"
 }

@@ -36,15 +36,33 @@
       "author": "anonymous",
       "body": "\u0022Come here\u0022 probe: MoveTo reached the handler but returned at once with no movement. Cause: navigatePlayer returns early when Leo is within 2 blocks of the player, so this was not a dropped move. Added a navigation-near log line (adapter, move category, navigatePlayer returns near). Adapter lint and 54 node tests pass. Explicit-coordinate gather (Navigate then Gather) is still open.",
       "createdAtUtc": "2027-01-01T04:37:39.349962Z"
+    },
+    {
+      "id": "c-48f2442d703143c695c9b12f2d7b651d",
+      "author": "anonymous",
+      "body": "Investigation: IntentManager.BuildGoalRequest (~line 56) drops X/Y/Z on the gather branch. GatherGoalRequest(Item, Count) has no origin, and GatherGoalDecomposer/HtnTaskLibrary.DecomposeGatherItem emit MineBlock near the bot. Not yet implemented. Plan: optional origin carried through to a MoveTo prefix, with tests.",
+      "createdAtUtc": "2027-01-01T04:58:05.8773739Z"
+    },
+    {
+      "id": "c-688064b0b8a6484a8d68c76acff63ced",
+      "author": "anonymous",
+      "body": "Root cause found in live test (2027-01-01 ~00:24 local). Leo at (100..130,4,169..194) logs \u0027no blocks in range\u0027 with searchRadius 128 on every mine while Luke sees oak_log at (105,5,169). Search itself finds candidates; they are rejected by MineflayerAdapter/harvestPolicy.js canHarvest(), which refuses any log with construction blocks (planks, slabs, doors, etc.) in its trunk or sides, and any null neighbour. These logs are from prior builds, so this is the structure-protection guard, not a radius or chunk problem. Gather then Wander-drifts away (Gather:oak_log stalled, TargetUnreachable). Decision needed: allow harvesting explicitly requested structure logs, or report \u0027only structure logs in range\u0027. Not changed yet.",
+      "createdAtUtc": "2027-01-01T06:26:09.6744388Z"
+    },
+    {
+      "id": "c-8a3a8e6354884dd596df0be531ca4949",
+      "author": "anonymous",
+      "body": "Substitute search shipped in 246c31b (dev/round-3).\n\n- Adapter: when a mine target search is empty, counts wanted logs refused by the built-structure guard and lists harvestable substitute logs (diagnoseMissingHarvest). Sends blockNotFound with structureBlocked and alternatives.\n- Agent: OfferSubstitutes posts one chat offer per block per 60s, listing up to 3 substitutes with counts, or saying none exist and asking for the real item.\n- Tests: dotnet 992 passed. node --test 64 passed. lint clean.\n- Live (LAN, Leo at ~(124,4,193)): \u0022gather 16 oak logs\u0022 -\u003E \u0022No oak_log within search range. 63 in built structures, which I\u0027m leaving alone. No substitutes nearby. Bring me oak_log or tell me where to find it.\u0022\n\nOpen: gather 16 still fails because the only logs nearby are in structures. Structure logs stay protected pending Luke\u0027s policy decision.",
+      "createdAtUtc": "2027-01-01T06:35:43.6503382Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:03:33.7417725Z",
-  "updatedAtUtc": "2027-01-01T04:37:39.349962Z",
+  "updatedAtUtc": "2027-01-01T06:35:43.6503382Z",
   "completedAtUtc": null,
-  "revision": 4,
+  "revision": 7,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

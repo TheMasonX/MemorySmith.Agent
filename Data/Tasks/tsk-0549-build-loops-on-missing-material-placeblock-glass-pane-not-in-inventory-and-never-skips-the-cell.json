@@ -24,15 +24,21 @@
       "author": "anonymous",
       "body": "Fix b219509: PlaceBlock name mismatch fixed (skip and timeout checks compared against \u0022place\u0022); survival \u0022not in inventory\u0022 place errors now skip the cell via MarkSkippedBlock(\u0022missingMaterial\u0022). 980/980 tests pass. Live: redeployed at b219509, Leo connected. Live confirmation with a real missing-material build is still pending.",
       "createdAtUtc": "2027-01-01T04:37:39.2305047Z"
+    },
+    {
+      "id": "c-72821dbb4cb64bac91d3a1597954d5db",
+      "author": "anonymous",
+      "body": "Review this round: fix path confirmed in code at AgentBackgroundService.cs ~1966-1973 (survival place error \u0022not in inventory\u0022 calls MarkSkippedBlock(\u0022missingMaterial\u0022)). No focused test exists for this branch; the AgentBackgroundService harness would need a blueprint, dispatched PlaceBlock, and context setup. Still open: live confirmation with a real missing-material build, and a dead-end gather for materials with no raw source (glass_pane needs glass or sand).",
+      "createdAtUtc": "2027-01-01T05:06:56.3244402Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:32:02.0125483Z",
-  "updatedAtUtc": "2027-01-01T04:37:39.2305047Z",
+  "updatedAtUtc": "2027-01-01T05:06:56.3244402Z",
   "completedAtUtc": null,
-  "revision": 2,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,

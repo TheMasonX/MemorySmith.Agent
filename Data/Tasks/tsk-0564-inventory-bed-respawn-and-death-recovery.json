@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0564-inventory-bed-respawn-and-death-recovery",
+  "key": "TSK-0564",
+  "title": "Inventory, bed respawn, and death recovery",
+  "description": "WP5 from the survival autonomy audit. Add chest deposit and withdraw, bed-based respawn near base, and death recovery that compares retrieving items with rebuilding from stored stock. Depends on WP11 container actions. Acceptance: after a forced death, the agent recovers reachable items and resumes the same milestone. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:survival",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.0152162Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.0152162Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

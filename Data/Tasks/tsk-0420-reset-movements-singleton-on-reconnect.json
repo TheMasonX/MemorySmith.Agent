@@ -1,10 +1,10 @@
-{
+﻿{
   "id": "tsk-0420-reset-movements-singleton-on-reconnect",
   "key": "TSK-0420",
   "title": "Reset Movements singleton on bot reconnect and deduplicate movement helpers",
   "description": "Implement resetMovements() in movements.js (or force recreate), call during bot reconnect, and extract shared movement helpers to remove duplicates and prevent stale state after reconnect.",
   "type": "Task",
-  "status": "Ready",
+  "status": "Done",
   "priority": "High",
   "assigneeMode": "Custom",
   "assigneeDirectoryId": null,
@@ -27,17 +27,23 @@
       "author": "SteveBot",
       "body": "Reset Movements on reconnect to avoid stale pathfinder state; coordinate with adapter maintainers for integration testing.",
       "createdAtUtc": "2026-07-26T16:08:00Z"
+    },
+    {
+      "id": "c-95fb7b272bf44d2f8db3546d9b126058",
+      "author": "anonymous",
+      "body": "Evidence: resolved in code. createMovements in MineflayerAdapter/movements.js caches Movements per bot object in a WeakMap. Each connection calls createBot (index.js ~370), so reconnects get a fresh bot and Movements. Closing as already resolved.",
+      "createdAtUtc": "2027-01-01T04:58:05.5461288Z"
     }
   ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2026-07-26T16:08:00Z",
-  "updatedAtUtc": "2026-07-26T16:08:00Z",
-  "completedAtUtc": null,
-  "revision": 1,
+  "updatedAtUtc": "2027-01-01T04:58:05.7137513Z",
+  "completedAtUtc": "2027-01-01T04:58:05.7137513Z",
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0420-reset-movements-singleton-on-reconnect.json"
 }

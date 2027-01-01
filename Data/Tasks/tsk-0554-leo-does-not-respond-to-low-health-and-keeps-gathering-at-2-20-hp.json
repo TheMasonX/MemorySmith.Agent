@@ -17,16 +17,29 @@
   "attachments": [],
   "externalLinks": [],
   "linkedPages": [],
-  "comments": [],
+  "comments": [
+    {
+      "id": "c-9554dffce1c24ba197d64e9a19e3ea9c",
+      "author": "anonymous",
+      "body": "Evidence: commit ec1ba4f adds an automatic consume trigger to the adapter scan (survival, HP\u003C=10, food\u003C20, edible food in inventory, 5s cooldown). Lint clean, node --test 57/57. Live verification pending redeploy and a low-HP probe. Health-triggered retreat/pause not yet implemented.",
+      "createdAtUtc": "2027-01-01T04:57:04.9865328Z"
+    },
+    {
+      "id": "c-f6a16804c41747b996cf5d6f653bd455",
+      "author": "anonymous",
+      "body": "Commit 560309e (dev/round-3). Follow-up to ec1ba4f auto-eat: equipmentSummary now reports Sword name or none, so a wield request with no sword no longer reads as success. Non-automatic eat at full food replies \u0022I am already full.\u0022 Adapter lint clean, node --test 58/58 pass. Live auto-eat under low HP is still unverified. Retreat at low HP remains open.",
+      "createdAtUtc": "2027-01-01T05:02:49.8388473Z"
+    }
+  ],
   "epicId": null,
   "parentId": null,
   "dueDateUtc": null,
   "createdAtUtc": "2027-01-01T04:38:59.3084614Z",
-  "updatedAtUtc": "2027-01-01T04:38:59.3084614Z",
+  "updatedAtUtc": "2027-01-01T05:02:49.8388473Z",
   "completedAtUtc": null,
-  "revision": 1,
+  "revision": 3,
   "isArchived": false,
   "hasLoadError": false,
   "loadError": null,
-  "sourceFilePath": null
+  "sourceFilePath": "tsk-0554-leo-does-not-respond-to-low-health-and-keeps-gathering-at-2-20-hp.json"
 }

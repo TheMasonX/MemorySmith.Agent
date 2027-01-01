@@ -100,6 +100,33 @@ public static class AreaScanRenderer
         return $"Around me ({size}): {string.Join("; ", kinds)}.{itemText}";
     }
 
+    /// <summary>The short in-game answer after a scan: each dropped item kind with its nearest position.</summary>
+    public static string Reply(Position center, IReadOnlyList<AreaItem> items)
+    {
+        if (items.Count == 0)
+            return "I don't see any dropped items in range of my scan.";
+
+        var groups = items.GroupBy(i => i.Name)
+            .Select(g =>
+            {
+                var nearest = g.OrderBy(i => SquaredDistance(center, i)).First();
+                var distance = Math.Sqrt(SquaredDistance(center, nearest));
+                return (Name: g.Key, Count: g.Sum(i => i.Count), Nearest: nearest, Distance: distance);
+            })
+            .OrderBy(g => g.Distance)
+            .ThenBy(g => g.Name, StringComparer.Ordinal)
+            .Select(g => $"{g.Count} {g.Name} at ({g.Nearest.X}, {g.Nearest.Y}, {g.Nearest.Z}), {g.Distance:0.#} blocks away");
+        return "I can see dropped items: " + string.Join("; ", groups) + ".";
+    }
+
+    private static long SquaredDistance(Position center, AreaItem item)
+    {
+        var dx = (long)item.X - center.X;
+        var dy = (long)item.Y - center.Y;
+        var dz = (long)item.Z - center.Z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
     private static Dictionary<string, char> AssignSymbols(IReadOnlyList<AreaBlock> blocks)
     {
         var used = new HashSet<char> { AirSymbol, BotSymbol };

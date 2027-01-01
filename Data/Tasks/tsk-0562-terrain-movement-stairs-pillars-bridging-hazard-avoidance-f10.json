@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0562-terrain-movement-stairs-pillars-bridging-hazard-avoidance-f10",
+  "key": "TSK-0562",
+  "title": "Terrain movement: stairs, pillars, bridging, hazard avoidance (F10)",
+  "description": "WP3 from the survival autonomy audit. Add stepping down and up, staircase and pillar building, bridging gaps, and avoiding falls, gravel, and lava. Builds on TSK-0464 and TSK-0465 (Done). Acceptance: mine to diamond level, collect 3 diamonds, and return to surface in 8 of 10 runs. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "High",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:navigation",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:49.7450952Z",
+  "updatedAtUtc": "2027-01-01T05:36:49.7450952Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}

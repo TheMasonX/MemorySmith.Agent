@@ -1,0 +1,32 @@
+﻿{
+  "id": "tsk-0567-stronghold-and-end-eyes-of-ender-portal-dragon-stretch",
+  "key": "TSK-0567",
+  "title": "Stronghold and End: eyes of ender, portal, dragon (stretch)",
+  "description": "WP8 from the survival autonomy audit. Craft eyes of ender, locate the stronghold, activate the End portal, destroy end crystals, and defeat the dragon. Stretch goal with high variance. Depends on WP7. Source: Data/Pages/Audits/msa-regressions-autonomy-deep-research-report.md",
+  "type": "Task",
+  "status": "Backlog",
+  "priority": "Medium",
+  "assigneeMode": "Custom",
+  "assigneeDirectoryId": null,
+  "assigneeCustomText": "Agent",
+  "reporter": "anonymous",
+  "labels": [
+    "domain:planning",
+    "type:feature"
+  ],
+  "attachments": [],
+  "externalLinks": [],
+  "linkedPages": [],
+  "comments": [],
+  "epicId": null,
+  "parentId": null,
+  "dueDateUtc": null,
+  "createdAtUtc": "2027-01-01T05:36:50.4247366Z",
+  "updatedAtUtc": "2027-01-01T05:36:50.4247366Z",
+  "completedAtUtc": null,
+  "revision": 1,
+  "isArchived": false,
+  "hasLoadError": false,
+  "loadError": null,
+  "sourceFilePath": null
+}
