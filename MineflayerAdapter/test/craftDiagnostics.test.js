@@ -21,3 +21,17 @@ test('says when an item cannot be crafted at all', () => {
   const { message } = describeMissingRecipe(botWith({}, []), 9, 'diamond', 1);
   assert.equal(message, 'No recipe found for: diamond (no crafting recipe exists)');
 });
+
+test('counts only the required metadata variant, matching recipesFor', () => {
+  const recipe = { result: { count: 1 }, delta: [{ id: 2, metadata: 1, count: -2 }] };
+  const bot = botWith({}, [recipe]);
+  bot.inventory.count = (id, metadata) => metadata == null ? 10 : 0;
+  assert.deepEqual(describeMissingRecipe(bot, 9, 'example', 1).missing, [{ item: 'coal', count: 2 }]);
+});
+
+test('reports no shortage when the required variant is held', () => {
+  const recipe = { result: { count: 1 }, delta: [{ id: 2, metadata: 1, count: -2 }] };
+  const bot = botWith({}, [recipe]);
+  bot.inventory.count = (id, metadata) => metadata === 1 ? 2 : 0;
+  assert.deepEqual(describeMissingRecipe(bot, 9, 'example', 1).missing, []);
+});

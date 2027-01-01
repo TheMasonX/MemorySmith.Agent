@@ -81,3 +81,11 @@ Create as Medium, labels `domain:adapter`, `type:bug`.
 - Changelog: continuous slot updates no longer postpone inventory snapshots indefinitely; publish at most once per 100 ms window by default.
 - Files: `MineflayerAdapter/inventorySync.js`, `MineflayerAdapter/test/inventorySync.test.js`.
 - Local isolated Node 22.16.0 validation: regression fails on original (0 instead of 2 publications), passes after fix; existing test also passes (2/2). Full adapter suite, lint and live Minecraft validation pending.
+
+## New task: crafting diagnostic metadata fidelity
+
+Create as Low, labels `domain:adapter`, `type:bug`.
+- Changelog: crafting shortfalls now use the same metadata filter as Mineflayer recipesFor.
+- Files: `MineflayerAdapter/craftDiagnostics.js`, `MineflayerAdapter/test/craftDiagnostics.test.js`.
+- Evidence: inspected locked Mineflayer 4.37.1 craft.js and prismarine-recipe 1.5.0 recipe.js. Delta entries already aggregate by ID and metadata; do not collapse variants by ID. Table availability is handled separately by the craft action.
+- Isolated Node 22.16.0 tests: original 2/4, fixed 4/4; syntax check passed. Full suite, lint and live game validation pending (npm DNS unavailable).

@@ -14,7 +14,7 @@ export function describeMissingRecipe(bot, itemId, itemName, count) {
       .filter(d => d.count < 0)
       .map(d => ({
         item: bot.registry.items[d.id]?.name ?? `item ${d.id}`,
-        count: -d.count * batches - bot.inventory.count(d.id, null),
+        count: -d.count * batches - bot.inventory.count(d.id, d.metadata),
       }))
       .filter(d => d.count > 0);
   });
