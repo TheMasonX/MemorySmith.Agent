@@ -1049,16 +1049,6 @@ public sealed class AgentBackgroundService(
                         logger.LogInformation("[scan] areaScanned rx={Rx} ry={Ry} rz={Rz} blocks={Count} items={Items}\n{Grid}",
                             ase.RadiusX, ase.RadiusY, ase.RadiusZ, ase.Blocks.Count, ase.Items.Count, grid);
                         CompleteCorrelatedActionByTool(ActionProtocol.ScanArea);
-                        if (_pendingAreaReply is { } areaDeadline)
-                        {
-                            _pendingAreaReply = null;
-                            if (_timeProvider.UtcNow <= areaDeadline)
-                            {
-                                foreach (var line in AreaScanRenderer.ChatMessages(
-                                    ase.Center, ase.RadiusX, ase.RadiusY, ase.RadiusZ, ase.Blocks, ase.Items))
-                                    _queue.Enqueue(ActionFactory.Create("Chat", ("message", line)));
-                            }
-                        }
                         break;
                     }
 
@@ -1348,9 +1338,7 @@ public sealed class AgentBackgroundService(
     private (BuildSnapshot Build, string Result, DateTimeOffset At)? _lastBuildScan;
     private (BuildSnapshot Build, DateTimeOffset Deadline)? _pendingBuildCheck;
     private (Position Target, DateTimeOffset Deadline)? _pendingBlockReply;
-    private DateTimeOffset? _pendingAreaReply;
     private (string Summary, string Grid, DateTimeOffset At, Position Center, IReadOnlyList<AreaBlock> Blocks, IReadOnlyList<AreaItem> Items)? _lastAreaScan;
-    private static readonly TimeSpan AreaScanReplyTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan LocatedBlockScanMaxAge = TimeSpan.FromMinutes(5);
 
     /// <summary>
@@ -1537,7 +1525,6 @@ public sealed class AgentBackgroundService(
 
         if (intent.Intent.Equals("scan_area", StringComparison.OrdinalIgnoreCase))
         {
-            _pendingAreaReply = _timeProvider.UtcNow.Add(AreaScanReplyTimeout);
             _queue.Enqueue(ActionFactory.Create("ScanArea", ("rx", ScanAreaTool.DefaultHorizontalRadius),
                 ("ry", ScanAreaTool.DefaultVerticalRadius), ("rz", ScanAreaTool.DefaultHorizontalRadius)));
             pendingResponse = "Scanning around me now.";

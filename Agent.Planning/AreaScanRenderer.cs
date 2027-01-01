@@ -33,17 +33,6 @@ public static class AreaScanRenderer
         return sb.ToString();
     }
 
-    /// <summary>Chat-sized messages: summary, one line per layer, then the legend.</summary>
-    public static IReadOnlyList<string> ChatMessages(Position center, int rx, int ry, int rz, IReadOnlyList<AreaBlock> blocks, IReadOnlyList<AreaItem> items)
-    {
-        var symbols = AssignSymbols(blocks);
-        var messages = new List<string> { Summarize(center, rx, ry, rz, blocks, items) };
-        messages.AddRange(Layers(center, rx, ry, rz, blocks, items, symbols)
-            .Select(layer => $"y={layer.Y}: {string.Join(" / ", layer.Rows)}"));
-        messages.Add(LegendText(symbols, items));
-        return messages;
-    }
-
     private static List<(int Y, string[] Rows)> Layers(
         Position center, int rx, int ry, int rz,
         IReadOnlyList<AreaBlock> blocks, IReadOnlyList<AreaItem> items, Dictionary<string, char> symbols)

@@ -143,16 +143,6 @@ public sealed class AreaScanTests
     }
 
     [Test]
-    public void ChatMessages_SplitsIntoSummaryLayersAndLegend()
-    {
-        var messages = AreaScanRenderer.ChatMessages(Center, 1, 1, 1, [], []);
-
-        Assert.That(messages, Has.Count.EqualTo(1 + 3 + 1));
-        Assert.That(messages[1], Does.StartWith("y=65:"));
-        Assert.That(messages[^1], Does.StartWith("Legend:"));
-    }
-
-    [Test]
     public void ItemDropped_DecrementsInventoryAndLeavesWorldFactOnly()
     {
         var state = new WorldState().With(b => b.AddInventoryItem("oak_log", 5));
