@@ -1,5 +1,5 @@
 import { gotoOrEscape, walkable, navigatePlayer, verifiedGoto } from './playerNavigation.js';
-import { consumeFood, gearUp, equipmentSummary } from './survivalEquipment.js';
+import { consumeFood, edibleFood, gearUp, equipmentSummary } from './survivalEquipment.js';
 import { shelterActivity } from './shelterActivity.js';
 /**
  * MineflayerAdapter — Node.js bridge between the MemorySmith.Agent C# host
@@ -81,6 +81,9 @@ const RECONNECT_BASE_DELAY_MS = 2000;   // initial delay before first reconnect
 const SHUTDOWN_FLUSH_MS = 250;          // time for the quit packet to leave before exiting
 const RECONNECT_MAX_DELAY_MS   = 60000; // max backoff (1 minute)
 const RECONNECT_BACKOFF_FACTOR = 2;     // exponential multiplier
+const AUTO_EAT_HEALTH_THRESHOLD = 10;   // half-hearts — eat automatically at or below this HP
+const AUTO_EAT_COOLDOWN_MS = 5000;      // minimum gap between automatic eat attempts
+const MAX_FOOD_LEVEL = 20;              // Minecraft hunger bar maximum
 
 // ── Sprint 19: Structured file logging ────────────────────────────────────────
 // Sprint 52 modularization: logStructured() lives in ./logger.js.
@@ -588,6 +591,7 @@ let _lastKnownBlockBelow = null;
 let _lastEntityScanAt = 0;
 
 let nextGearCheck = 0;
+let nextAutoEatCheck = 0;
 function scanNearbyEntities() {
   try {
     if (!bot?.entity) return;
@@ -632,6 +636,13 @@ function scanNearbyEntities() {
           Date.now() >= nextGearCheck && observed.some(e => e.hostile && e.distance <= 16)) {
         nextGearCheck = Date.now() + 5000;
         enqueueCommand({action:'equipArmor', arguments:{automatic:true}});
+      }
+      const isLowHealth = bot.health > 0 && bot.health <= AUTO_EAT_HEALTH_THRESHOLD;
+      const isHungry = bot.food < MAX_FOOD_LEVEL;
+      if (!dispatching && bot.game.gameMode === 'survival' && isLowHealth && isHungry &&
+          Date.now() >= nextAutoEatCheck && edibleFood(bot.inventory.items())) {
+        nextAutoEatCheck = Date.now() + AUTO_EAT_COOLDOWN_MS;
+        enqueueCommand({action:'consume', arguments:{automatic:true}});
       }
       sendEvent('entityObserved', {
         entities: observed,
