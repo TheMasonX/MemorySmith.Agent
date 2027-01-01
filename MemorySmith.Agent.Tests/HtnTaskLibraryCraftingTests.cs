@@ -70,6 +70,18 @@ public sealed class HtnTaskLibraryCraftingTests
             "Should craft only the deficit (20 - 12 = 8).");
     }
 
+    [Test]
+    public void DecomposeBuild_PlankShortfallWithoutLogs_MinesLogsBeforeCraftingPlanks()
+    {
+        var bp      = MakeBlueprint(new MaterialEntry("oak_planks", 40));
+        var actions = Library().DecomposeBuild(bp, SingleBlock, new BuildOrigin(0, 0, 0, BuildOriginSource.AutoScanned), new WorldState());
+
+        var logMine = actions.FirstOrDefault(a => ToolIs(a, "MineBlock") && ArgIs(a, "block", "oak_log"));
+        Assert.That(logMine, Is.Not.Null, "Plank shortfall must mine the logs that craft it.");
+        Assert.That(logMine!.Arguments["count"], Is.EqualTo(10),
+            "40 planks at 4 planks per log need 10 logs.");
+    }
+
     // ── crafting_table step ───────────────────────────────────────────────────
 
     [Test]

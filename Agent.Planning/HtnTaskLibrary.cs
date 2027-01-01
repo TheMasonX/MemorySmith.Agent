@@ -493,6 +493,10 @@ public sealed class HtnTaskLibrary
                     materials[material] = required - 1;
             }
 
+            // Crafted planks consume raw logs. Without mining them here the CraftItem
+            // for planks fails with "missing oak_log" and the build replans forever.
+            AddLogsForPlankShortfall(materials, state);
+
             foreach (var (block, quantity) in materials)
             {
                 if (!DirectMineBlocks.Contains(block)) continue;
@@ -566,6 +570,25 @@ public sealed class HtnTaskLibrary
     }
 
     // ── Auto-origin resolution ────────────────────────────────────────────────
+
+    /// <summary>
+    /// Adds the raw log count needed to craft any plank shortfall to the log requirement,
+    /// so the mining loop collects logs before the plank CraftItem is emitted.
+    /// </summary>
+    private static void AddLogsForPlankShortfall(
+        Dictionary<string, int> materials,
+        WorldState state)
+    {
+        foreach (var plank in materials.Keys.Where(PlankToLogMap.ContainsKey).ToList())
+        {
+            var plankShortfall = materials[plank] - state.Inventory.GetValueOrDefault(plank);
+            if (plankShortfall <= 0) continue;
+
+            var logsForPlanks = (plankShortfall + PlanksPerLog - 1) / PlanksPerLog;
+            var logType = PlankToLogMap[plank];
+            materials[logType] = materials.GetValueOrDefault(logType) + logsForPlanks;
+        }
+    }
 
     private static void ResolveAutoOrigin(WorldState state, ref int x, ref int y, ref int z)
     {

@@ -196,7 +196,8 @@ public sealed class HtnPlannerBuildTests
         var state  = WithAutoOrigin(new WorldState());
 
         var plan    = await new HtnPlanner(new HtnTaskLibrary()).PlanAsync(goal, state);
-        var mining  = plan.Actions.Where(a => a.Tool == "MineBlock").ToList();
+        var mining  = plan.Actions.Where(a => a.Tool == "MineBlock"
+            && a.Arguments["block"]?.ToString() == "oak_planks").ToList();
 
         Assert.That(mining, Is.Empty,
             "oak_planks is crafted — DecomposeBuild must not emit MineBlock for it");
